@@ -67,6 +67,20 @@ row number over a stated order as the key (`_SEQ` or `ASEQ`), following the
 keys rule of yamaa PR #4775. The comparison drops `_SEQ`, or compares the rows
 as a multiset. *Files:* the specs' `keys`, `scripts/verify_compare.py`.
 
+**C4591001 EUA interim ADC19EF follows the submitted file** (2026-11-28;
+replaces the 2026-11-27 decision for this dataset). *Scope:* the 1,156
+PRCDCSAD rows (presence of CDC-defined symptoms) that `adc19ef-ia.sas` as
+released writes and the submitted interim ADC19EF does not hold. The spec
+drops them in its final filter, so the dataset reproduces the file exactly.
+This departs from the released program to match the file: the program's
+final step keeps PRCDCSAD, and no released document was found that states
+the interim parameter list (the interim delivery has no define). With the
+rows kept, every other row and cell matched, so these rows were the whole
+difference. The dataset is reported "exact", with a program note that says
+the spec follows the file over the program. *Files:*
+`c4591001/s1-ia/spec/yamaa/adc19ef.yaml`, `results/differences.yaml`
+(`program_notes`).
+
 **Engine limitations go to yamaa** (2026-11-22). *Scope:* every yamaa
 limitation found here. Each one is filed as a yamaa issue with a minimal
 synthetic repro of invented data that does not mention this project, the
@@ -93,6 +107,21 @@ as verifying the full spec. *Files:* `studies.yaml` (`partitions`),
 compared and is counted per column. A dataset that matches only because of it
 reads "exact under the comparison rules", never strict. *Files:*
 `scripts/verify_compare.py` (`REDACTED`).
+
+**Submitted cells holding more than one value** (2026-11-28). *Scope:* a
+submitted cell with a line break in a column the received define declares
+integer or float. The cell holds more than one value, so the submitted file
+has no single value there to compare with. Like a redacted cell, it is not
+compared and is counted per column, and it is left out of the analysis set.
+The check reads only the submitted file and the received define, before any
+comparison, so whether the cell would match plays no part. On 2026-11-28 it
+matched one cell in the release: C4591001 EUA S1 ADMH, one AENDY value
+written three times (it was a submitted-file defect until then, below). Text
+dates and times in such columns (the JMP and XPT conversions write SAS dates
+as text) are values, not malformed cells. *Files:*
+`scripts/verify_compare.py` (`MALFORMED`, `declared_numeric`),
+`scripts/reproduce.py` (`verify_one`), `scripts/site/collect_results.py`,
+`scripts/site/build_pages.py` (`input_scope`).
 
 ## Reporting
 
@@ -129,9 +158,12 @@ failures). *Files:* `results/differences.yaml` (`program_notes`).
 
 **Matches except a defect of the submitted file** (2026-11-27). *Scope:*
 differences that come from the submitted file itself, not from the spec or a
-missing input: a malformed cell (C4591001 EUA ADMH, one AENDY value written
-three times), or rows the released program writes that the file lacks
-(C4591001 EUA interim ADC19EF, 1,156 PRCDCSAD rows). The spec follows the
+missing input: rows the released program writes that the file lacks
+(C4591001 EUA interim ADC19EF, 1,156 PRCDCSAD rows). Since 2026-11-28 no
+dataset is reported so: the C4591001 EUA ADMH cell that holds one AENDY
+value three times is a submitted cell holding more than one value (above),
+set apart before the comparison, and the interim ADC19EF spec follows the
+file (Specs, above). The spec follows the
 released program. The dataset is reported as "matches except a submitted-file
 defect", a category apart from exact and from missing input, and only while
 its differences stay within the declared columns and cell counts. *Files:*

@@ -4,7 +4,7 @@ yamaa 0.9.0 (`d8c6947`) - collected 2026-11-28 - terms: [glossary](../glossary.m
 
 Two questions, answered separately for every cut that has specs:
 
-- **ADaM datasets.** Does the yamaa spec, run on the submitted SDTM, reproduce the submitted ADaM dataset cell for cell? (`scripts/reproduce.py verify`, with `scripts/verify_compare.py`: rows keyed, numeric tolerance 1e-10, strings compared after removing spaces, and submitted cells FDA redacted to `(b)(6)` under FOIA exemption 6 not compared but counted.)
+- **ADaM datasets.** Does the yamaa spec, run on the submitted SDTM, reproduce the submitted ADaM dataset cell for cell? (`scripts/reproduce.py verify`, with `scripts/verify_compare.py`: rows keyed, numeric tolerance 1e-10, strings compared after removing spaces, and submitted cells FDA redacted to `(b)(6)` under FOIA exemption 6, or holding more than one value, not compared but counted.)
 - **Define-XML.** Does the define yamaa composes from those same specs, with a reproduced-mode metadata layer, match the received define element by element? (`scripts/define/compare_define.py`)
 
 | Study and cut | Datasets reproduced | Columns reproduced | Cells reproduced | Define-XML elements reproduced | Define vs data findings |
@@ -22,8 +22,8 @@ Two questions, answered separately for every cut that has specs:
 | [C4591001 6-month cut, ages 12-15 (BLA 125742 S211)](c4591001.md#s211-6mth) | **9 / 9** (100%) | **949 / 949** (100%)<br>18 without input | **13.07M / 13.07M** (100%) | **1,675 / 1,675** (100%), 0 unexplained<br>submitted-define defects: method OID with a non-breaking space (2) | [9 in 7 datasets](define-data.md#c4591001-s211-6mth) |
 | [C4591001 Supplementary datasets (BLA 125742 S1 Supp)](c4591001.md#s1-supp) | **4 / 4** (100%) | **645 / 645** (100%)<br>14 without input | **357.79M / 357.79M** (100%) | No define | No define |
 | [C4591001 XB datasets (BLA 125742 S6)](c4591001.md#s6) | **2 / 2** (100%) | **261 / 261** (100%)<br>13 without input | **10.25M / 10.25M** (100%) | **569 / 569** (100%), 0 unexplained | [1 in 1 dataset](define-data.md#c4591001-s6) |
-| [C4591001 EUA safety and final efficacy (EUA 27034 S1)](c4591001.md#s1-safety-fa-eff) | **8 / 9** (88.9%)<br>1 matches except a submitted-file defect | **834 / 835** (99.9%)<br>26 without input | **321.66M / 321.66M** (99.9%)<br>1 differ | **1,530 / 1,530** (100%), 0 unexplained | [12 in 8 datasets](define-data.md#c4591001-s1-safety-fa-eff) |
-| [C4591001 EUA interim efficacy analysis (EUA 27034 S1)](c4591001.md#s1-ia) | **2 / 3** (66.7%)<br>1 matches except a submitted-file defect | **256 / 256** (100%)<br>6 without input | **46.01M / 46.01M** (100%) | No define | No define |
+| [C4591001 EUA safety and final efficacy (EUA 27034 S1)](c4591001.md#s1-safety-fa-eff) | **9 / 9** (100%) | **835 / 835** (100%)<br>26 without input | **321.66M / 321.66M** (100%) | **1,530 / 1,530** (100%), 0 unexplained | [12 in 8 datasets](define-data.md#c4591001-s1-safety-fa-eff) |
+| [C4591001 EUA interim efficacy analysis (EUA 27034 S1)](c4591001.md#s1-ia) | **3 / 3** (100%) | **256 / 256** (100%)<br>6 without input | **46.01M / 46.01M** (100%) | No define | No define |
 
 ## Where the program and the submitted file disagree
 
@@ -32,6 +32,7 @@ Each released program was ported as written. In these datasets the program's tex
 | Study and cut | Dataset | What disagrees |
 | --- | --- | --- |
 | mRNA-1273-P301 BLA interim analysis (BLA 125752 S3) | ADSLSF | a11adslsf.sas keeps one record per screen-failure date (by usubjid subjid dsstdtc; if last.dsstdtc), so the two subjects who failed screening on two dates get two records each, while the program's own note says the last reason is kept. The submitted ADSLSF has one record for each, the later one; the spec follows the note. |
+| C4591001 EUA interim efficacy analysis (EUA 27034 S1) | ADC19EF | The spec drops PRCDCSAD (presence of CDC-defined symptoms), which adc19ef-ia.sas as released writes and the submitted interim file does not hold: 1,156 rows, the only difference between the program-faithful spec and the file (every other row and cell matched). The program's final step keeps PRCDCSAD and no step removes it, so the file was not made by the program text as released; no released document was found that states the interim parameter list. The spec follows the file here, not the program (owner decision 2026-11-28; before it, 2026-11-27, the spec followed the program and the dataset was reported as a defect of the submitted file). |
 
 ## How the specs are organised
 
@@ -53,7 +54,7 @@ Each cut's spec is the executable reproduction. A later cut of a study is a **la
 | C4591001 s1-supp | 4 | 4 | 1,354 |
 | C4591001 s6 | 2 | 1 | 785 |
 | C4591001 s1-safety-fa-eff | 9 | 9 | 5,033 |
-| C4591001 s1-ia | 3 | 2 | 952 |
+| C4591001 s1-ia | 3 | 2 | 956 |
 
 Three tiers of inheritance keep each statement in one place:
 
@@ -75,7 +76,7 @@ A yamaa layer can add or replace members but cannot remove a column or intermedi
 | mRNA-1273-P301 s80 | ADMB | 13 S5 columns (RTPCRBL, the _AVISIT helpers) are not in S80. |
 | mRNA-1273-P301 s80 | ADRISK | S5 carries RTPCRBL, three helper columns and the SC_LAST and SUPP_P intermediates; S80 has none of them. |
 | C4591001 s211-6mth | ADXB | The 6-month program reads MB WGSCLINE records instead of XB and drops four of S6's flags with their intermediates (no 1-month ADXB). |
-| C4591001 s1-ia | ADC19EF | adc19ef-ia.sas ends by dropping parameters whose rows the earlier steps read; helper/adc19ef_all.yaml is the layer over the EUA spec, and this spec only applies that final filter |
+| C4591001 s1-ia | ADC19EF | adc19ef-ia.sas ends by dropping parameters whose rows the earlier steps read; helper/adc19ef_all.yaml is the layer over the EUA spec, and this spec applies that final filter and also drops PRCDCSAD, which the submitted file lacks (program note) |
 
 **Helper specs.** Where the sponsor's program builds an intermediate table in several passes, a helper spec in `spec/yamaa/helper/` builds it and the dataset spec reads its output through a schema link (`<work-dir>/<file>`, `schema:`); `scripts/reproduce.py verify` runs the helper first. C4591001 ADSYMPT reads the visit-collapse walk (`adsympt_visits.yaml`, a calculated-history group over its own rows, and `adsympt_vismap.yaml`), and C4591001 ADSL reads the infection-evidence events behind EV1MD2FL (`adsl_ev1.yaml`). A later cut's spec that inherits the dataset spec inherits its helpers too: they run on that cut's data.
 

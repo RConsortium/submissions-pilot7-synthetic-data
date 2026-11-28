@@ -6,7 +6,7 @@ import { AGREEMENTS, confirmation, columnRows, columnSummary, columnsTable, disc
   findingRecord, resolveRoute, reviewBody } from "../../../docs/assets/phmpt/review.js";
 
 const evidence = {
-  schema_version: 3,
+  schema_version: 4,
   meta: { yamaa_commit: "abc1234", source_commit: "def567890123", collected: "2026-01-01",
     define: { source_commit: "0123456789ab", collected: "2025-12-31" } },
   gaps: { "repeated-order": { title: "Repeated codelist `OrderNumber`", yamaa_issue: 1 } },

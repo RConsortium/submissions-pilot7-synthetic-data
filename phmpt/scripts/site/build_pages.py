@@ -257,7 +257,8 @@ def rules_text(compare: dict) -> str:
     num = f"numbers are equal within {tol:g}" if tol else "numbers must be equal"
     txt = ("strings are compared with spaces removed" if compare.get("string_remove_spaces")
            else "strings must be equal, spaces included")
-    return f"{num}, {txt}, and submitted cells FDA redacted to `(b)(6)` are not compared"
+    return (f"{num}, {txt}, and submitted cells FDA redacted to `(b)(6)` or holding more than one value are not "
+            "compared")
 
 
 SCOPE_HEAD = ("Datasets reproduced | Columns reproduced | Cells reproduced | Define-XML elements reproduced | "
@@ -336,6 +337,10 @@ def adam_notes(r: dict) -> str:
     if r.get("redacted_cells"):
         notes.append(f"{r['redacted_cells']:,} cells redacted to `(b)(6)` in the submitted file, not compared ("
                      + cells_list(r["redacted_columns"]) + ")")
+    if r.get("malformed_cells"):
+        notes.append(f"{r['malformed_cells']:,} submitted cell{'s hold' if r['malformed_cells'] > 1 else ' holds'} "
+                     "more than one value (a line break in a column the define declares integer or float), not "
+                     "compared (" + cells_list(r["malformed_columns"]) + ")")
     if r.get("adam_inputs"):
         notes.append("reads the submitted " + ", ".join(f"`{d}`" for d in r["adam_inputs"]) + " as input")
     if r.get("carried_columns"):
@@ -367,9 +372,8 @@ DIFF_GROUPS = {  # heading, glossary anchor, what the group means
                    "The release lacks a domain, so the spec reads another release's snapshot of it. The "
                    "differences are the subjects whose data differ between the two snapshots."),
     "defect": ("Defects of the submitted file", "submitted-defect",
-               "The submitted file itself is defective or was not produced by its released program: a "
-               "malformed cell, or rows the released program writes that the file lacks. The spec follows the "
-               "program."),
+               "The submitted file was not produced by its released program: it lacks rows the released "
+               "program writes. The spec follows the program."),
     "carried": ("Columns carried from the submitted dataset", "carried",
                 "These columns are copied from the submitted dataset, not derived, and are not counted as "
                 "derived."),
@@ -480,8 +484,9 @@ def input_scope(study: str, cut: str, r: dict) -> dict:
     rows are built from a domain the release lacks (`substitute` with `rows_differ`) is outside; a column
     is outside when its derivation reads an input the release does not hold (`columns`, `cells`) or it is
     carried from the submitted dataset; a submitted row is outside when the absent input decides whether
-    it exists (`rows_differ`) and no derived row matches it. Submitted cells FDA redacted to (b)(6) have
-    no value to compare with and leave the cells.
+    it exists (`rows_differ`) and no derived row matches it. Submitted cells FDA redacted to (b)(6), and
+    submitted cells holding more than one value (`malformed`: a line break in a column the received define
+    declares integer or float), have no value to compare with and leave the cells.
 
     Within the set a cell counts as reproduced only when the comparison accounted for it. Older reports
     did not when the column sets differ (scripts/verify_compare.py stopped before the rows and cells), nor
@@ -490,7 +495,8 @@ def input_scope(study: str, cut: str, r: dict) -> dict:
     and none of its columns or cells is counted as reproduced. `open` and `defect` count the differing
     cells and the submitted rows yamaa does not write, still to fix or from a defect of the file."""
     s = {"rows": r.get("rows", 0), "cols": r.get("cols", 0), "cells": r.get("cells", 0), "checked": True,
-         "in": True, "compared": True, "lack_cols": [], "lack_rows": 0, "redacted": 0, "open_cols": [],
+         "in": True, "compared": True, "lack_cols": [], "lack_rows": 0, "redacted": 0, "malformed": 0,
+         "open_cols": [],
          "defect_cols": [], "open_cells": 0, "defect_cells": 0, "open_rows": 0, "defect_rows": 0,
          "status": "reproduced"}
     if r["verdict"] == "not checkable":
@@ -521,6 +527,7 @@ def input_scope(study: str, cut: str, r: dict) -> dict:
     s["defect_cells"] = sum(mm[c] for c in s["defect_cols"])
     s["open_cells"] = sum(mm[c] for c in s["open_cols"])
     s["redacted"] = sum(n for c, n in (r.get("redacted_columns") or {}).items() if c not in lack)
+    s["malformed"] = sum(n for c, n in (r.get("malformed_columns") or {}).items() if c not in lack)
     s["status"] = ("open" if r["verdict"] == "mismatch" else
                    "defect" if r["verdict"] in RESULT_DEFECT else "reproduced")
     # Reports written before verify_compare.py compared the common columns and recorded keyed rows on one
@@ -613,6 +620,10 @@ def column_rows(key: str, cut: str, r: dict) -> tuple[list[dict], list[str]]:
                                    "this dataset counts as fully reproduced.")
         else:
             status, why = "reproduced", None
+        bad = (r.get("malformed_columns") or {}).get(c, 0)
+        if bad and why is None:
+            why = (f"{bad:,} submitted cell{'s hold' if bad > 1 else ' holds'} more than one value (a line break in "
+                   "a column the define declares integer or float), not compared.")
         layer, line = where.get(c, (None, None)) if c not in not_written else (None, None)
         out.append({"name": c, "status": status, "cells": cells,
                     "redacted": (r.get("redacted_columns") or {}).get(c, 0), "layer": layer, "line": line,
@@ -627,7 +638,7 @@ def scope_totals(items) -> dict:
     t = {k: 0 for k in ("datasets", "out", "unchecked", "in", "complete", "partial", "reproduced",
                         "reproduced_complete", "defect", "open", "not compared", "not_compared_any", "cols",
                         "cols_out", "cols_lack", "carried", "cols_in", "cols_rep", "cols_nc", "cells",
-                        "cells_out", "cells_lack", "redacted", "cells_in", "cells_rep", "cells_nc",
+                        "cells_out", "cells_lack", "redacted", "malformed", "cells_in", "cells_rep", "cells_nc",
                         "cells_diff", "rows_lack")}
     for study, cut, r in items:
         s = input_scope(study, cut, r)
@@ -650,13 +661,14 @@ def scope_totals(items) -> dict:
             t["reproduced_complete"] += 1
         cols_in = s["cols"] - len(s["lack_cols"])
         rows_in = s["rows"] - s["lack_rows"]
-        cells_in = rows_in * cols_in - s["redacted"]
+        cells_in = rows_in * cols_in - s["redacted"] - s["malformed"]
         t["carried"] += len(set(r.get("carried_columns") or []) & set(s["lack_cols"]))
         t["cols_lack"] += len(s["lack_cols"])
         t["rows_lack"] += s["lack_rows"]
         t["cols_in"] += cols_in
         t["cells_lack"] += s["cells"] - rows_in * cols_in
         t["redacted"] += s["redacted"]
+        t["malformed"] += s["malformed"]
         t["cells_in"] += cells_in
         if not s["compared"]:
             t["not_compared_any"] += 1
@@ -834,7 +846,7 @@ def findings_index(adam: dict, define: dict) -> str:
          "- **ADaM datasets.** Does the yamaa spec, run on the submitted SDTM, reproduce the submitted "
          "ADaM dataset cell for cell? (`scripts/reproduce.py verify`, with `scripts/verify_compare.py`: rows keyed, "
          "numeric tolerance 1e-10, strings compared after removing spaces, and submitted cells FDA "
-         "redacted to `(b)(6)` under FOIA exemption 6 not compared but counted.)",
+         "redacted to `(b)(6)` under FOIA exemption 6, or holding more than one value, not compared but counted.)",
          "- **Define-XML.** Does the define yamaa composes from those same specs, with a reproduced-mode "
          "metadata layer, match the received define element by element? "
          "(`scripts/define/compare_define.py`)", ""]
@@ -1038,7 +1050,8 @@ def key_findings(adam: dict, define: dict, module5: dict) -> list[str]:
             parts.append(f"{len(opened)} with a diagnosed cause still to fix (" + ", ".join(link(*x) for x in opened)
                          + ")" + (f"; {len(noreason)} differing column{'s have' if len(noreason) > 1 else ' has'} "
                                   f"no recorded reason yet: {', '.join(noreason)}" if noreason else ""))
-        L.append(f"- **{len(uncompared) + len(defects) + len(opened)} datasets in the analysis set are not counted as "
+        k = len(uncompared) + len(defects) + len(opened)
+        L.append(f"- **{plural(k, 'dataset')} in the analysis set {'is' if k == 1 else 'are'} not counted as "
                  "fully reproduced:** " + "; ".join(parts) + "."
                  + (" The datasets that still differ were compared on keys, which did not record the rows on one "
                     "side only, so none of their cells is counted as reproduced either."
@@ -1146,7 +1159,9 @@ def analysis_set_section(adam: dict, module5: dict) -> list[str]:
         f"**{t['cols_in']:,}** ({pct(t['cols_in'], t['cols'])}) | **{t['cols_rep']:,}** ({pct(t['cols_rep'], t['cols_in'])}) |",
         f"| Cells | {millions(t['cells'])} | {millions(t['cells'] - t['cells_in'])}: {millions(t['cells_out'])} in "
         f"those {t['out']} datasets, {millions(t['cells_lack'])} in columns and rows without input, "
-        f"{t['redacted']:,} submitted cells FDA redacted to `(b)(6)` | **{millions(t['cells_in'])}** "
+        f"{t['redacted']:,} submitted cells FDA redacted to `(b)(6)`"
+        + (f", {t['malformed']:,} holding more than one value" if t["malformed"] else "")
+        + f" | **{millions(t['cells_in'])}** "
         f"({pct(t['cells_in'], t['cells'])}) | **{millions(t['cells_rep'])}** ({pct(t['cells_rep'], t['cells_in'])}) |",
         "", "</div>", "",
         f"- **Studies.** Only {len(data)} of the {n} studies released ADaM datasets in Module 5. "
@@ -1164,7 +1179,8 @@ def analysis_set_section(adam: dict, module5: dict) -> list[str]:
         f"- **Rows and cells.** Where an absent input decides whether a row exists (the WHODRUG ATC expansion of "
         f"C4591001 ADCM, records the released EUA SDTM lacks), the submitted rows with no derived counterpart are "
         f"outside: {t['rows_lack']:,} rows. The cells are those of the analysis-set columns on the analysis-set "
-        "rows, less the submitted cells FDA redacted, which have no value to compare with.",
+        "rows, less the submitted cells FDA redacted or holding more than one value, which have no value to "
+        "compare with.",
         f"- **Fully reproduced** means equal to the submitted value under the study's comparison rules, as the "
         f"comparison recorded it. A column counts when all of its analysis-set cells do, so a submitted row yamaa "
         f"does not write counts against every column. A dataset counts when all of its analysis-set cells do and "
@@ -1191,10 +1207,12 @@ def inputs_page(adam: dict) -> str:
          f"The [analysis set]({g}results.md#analysis-set) holds the part of the release that has every input its values "
          "are derived from. This page lists what it leaves out and why: datasets built from a domain the release "
          "lacks, columns and rows that read an absent input, columns carried from the submitted dataset, and "
-         "submitted cells FDA redacted. It then lists the problems of the submitted files themselves, which stay "
+         "submitted cells FDA redacted or holding more than one value. It then lists the problems of the submitted "
+         "files themselves, which stay "
          "in the analysis set. Each absent input is recorded, with the owner's decision and the reason, in "
          "`results/differences.yaml`; terms: [glossary](../glossary.md).", ""]
-    cat = {k: [0, 0, 0, 0] for k in ("domain", "absent", "carried", "rows", "redacted")}  # datasets, columns, rows, cells
+    cat = {k: [0, 0, 0, 0] for k in ("domain", "absent", "carried", "rows", "redacted", "malformed")}
+    # each [datasets, columns, rows, cells]
     for key, st, cut, r in items:
         s = input_scope(key, cut, r)
         if not s["checked"]:
@@ -1216,14 +1234,16 @@ def inputs_page(adam: dict) -> str:
             cat["rows"][0] += 1
             cat["rows"][2] += s["lack_rows"]
             cat["rows"][3] += s["lack_rows"] * (s["cols"] - len(s["lack_cols"]))
-        if s["redacted"]:
-            cat["redacted"][0] += 1
-            cat["redacted"][3] += s["redacted"]
+        for k in ("redacted", "malformed"):
+            if s[k]:
+                cat[k][0] += 1
+                cat[k][3] += s[k]
     label = {"domain": "[Datasets built from a domain the release lacks](#domain)",
              "absent": "[Columns that read an absent input](#absent)",
              "carried": "[Columns carried from the submitted dataset](#carried)",
              "rows": "[Rows an absent input decides](#absent)",
-             "redacted": "[Submitted cells FDA redacted](#redacted)"}
+             "redacted": "[Submitted cells FDA redacted](#redacted)",
+             "malformed": "[Submitted cells holding more than one value](#malformed)"}
     L += ["## Summary", "",
           "| Outside the analysis set | Datasets | Columns | Rows | Cells |", "| --- | ---: | ---: | ---: | ---: |"]
     for k, (nd, nc, nr, ncell) in cat.items():
@@ -1291,12 +1311,24 @@ def inputs_page(adam: dict) -> str:
                      + ", ".join(f"`{c}` {n:,}" for c, n in r["redacted_columns"].items() if c not in s["lack_cols"])
                      + " |")
 
+    L += ["", "## Submitted cells holding more than one value {#malformed}", "",
+          "These submitted cells hold a line break in a column the received define declares integer or float, so "
+          "they hold more than one value and there is no single value to compare the derived one with. The check "
+          "reads only the submitted file and the define, before any comparison; like redacted cells, they are left "
+          f"out of the analysis-set cells ([decision]({BLOB}/DECISIONS.md#verification)).", "",
+          "| Study and cut | Dataset | Cells | Columns |", "| --- | --- | ---: | --- |"]
+    malformed = [(st, cut, r, s) for key, st, cut, r in items for s in [input_scope(key, cut, r)]
+                 if s["in"] and s["malformed"]]
+    L += [f"| {st['title']} {st['cut_titles'][cut]} | {r['dataset']} | {s['malformed']:,} | "
+          + ", ".join(f"`{c}` {n:,}" for c, n in r["malformed_columns"].items() if c not in s["lack_cols"]) + " |"
+          for st, cut, r, s in malformed] or ["| None | | | |"]
+
     L += ["", "## Problems of the submitted files", "",
           "These stay in the analysis set: the inputs are there, but the submitted files disagree with each other or "
           "with themselves.", "", "### Defects of the submitted files", ""]
     defects = differences().get("submitted_defect") or []
     if defects:
-        L += ["The submitted dataset is malformed or was not produced by its released program; the spec follows "
+        L += ["The submitted dataset was not produced by its released program; the spec follows "
               "the program, and the dataset is counted as differing only where the file is defective.", "",
               "| Study | Cuts | Dataset | Defect |", "| --- | --- | --- | --- |"]
         L += [f"| {adam['studies'][e['study']]['title']} | {', '.join(e['cuts'])} | {e['dataset']} | "
@@ -1735,6 +1767,10 @@ def define_data_chart(adam: dict) -> list[str]:
                   '<a href="findings/define-data/">define vs data</a> lists them all.')
 
 
+def plural(n: int, noun: str) -> str:
+    return f"{n:,} {noun}{'s' * (n != 1)}"
+
+
 def open_items(adam: dict, define: dict) -> list[str]:
     info = studies_info()
     rows = all_rows(adam)
@@ -1745,13 +1781,16 @@ def open_items(adam: dict, define: dict) -> list[str]:
     data_cuts = [f"{info[k]['title']} `{c}`" for k in adam["studies"] for c in info[k].get("data_cuts", [])]
     out = []
     if status["open"]:
-        out.append(f"**{len(status['open'])} datasets still differ** with a diagnosed cause to fix: "
+        out.append(f"**{plural(len(status['open']), 'dataset')} still differ"
+                   + "s" * (len(status["open"]) == 1) + "** with a diagnosed cause to fix: "
                    + ", ".join(link(*x) for x in status["open"]) + ".")
     if status["defect"]:
-        out.append(f"**{len(status['defect'])} datasets differ only where the submitted file is defective**; "
+        out.append(f"**{plural(len(status['defect']), 'dataset')} differ" + "s" * (len(status["defect"]) == 1)
+                   + " only where the submitted file is defective**; "
                    "the spec follows the program: " + ", ".join(link(*x) for x in status["defect"]) + ".")
     if status["not compared"]:
-        out.append(f"**{len(status['not compared'])} datasets are not fully compared**: "
+        out.append(f"**{plural(len(status['not compared']), 'dataset')} "
+                   + ("is" if len(status["not compared"]) == 1 else "are") + " not fully compared**: "
                    + ", ".join(link(*x) for x in status["not compared"]) + ".")
     if nospec:
         out.append(f"**{len(nospec)} received datasets have no spec yet**: {', '.join(nospec)}.")
@@ -1942,7 +1981,8 @@ def glossary_terms() -> list:
              "ADaM datasets, columns, rows and cells whose every input is in the release and whose submitted value "
              "can be compared. A dataset is outside when the release lacks the domain its rows are built from; a "
              "column when its derivation reads an absent input or it is carried; a row when an absent input decides "
-             "whether it exists; a cell when FDA redacted the submitted value. Whether a value reproduces plays no "
+             "whether it exists; a cell when FDA redacted the submitted value or the submitted cell holds more than "
+             "one value. Whether a value reproduces plays no "
              "part ([inputs outside the analysis set](findings/inputs.md))."),
             ("absent-input", "Absent input",
              "An input a derivation reads that the release does not hold: a licensed dictionary or sponsor file that "
@@ -1965,16 +2005,23 @@ def glossary_terms() -> list:
             ("comparison-rules", "Comparison rules",
              "How a study's datasets are compared (`compare` in `studies.yaml`): rows are matched on the dataset's "
              "keys; numbers are equal within 1e-10 and strings are compared with spaces removed (every study but "
-             "BNT162-01, which is compared strictly); a submitted cell redacted to `(b)(6)` is not compared."),
+             "BNT162-01, which is compared strictly); a submitted cell redacted to `(b)(6)`, or holding more than "
+             "one value, is not compared."),
             ("exact", "Exact",
              "yamaa's output equals the submitted dataset cell for cell: same rows, same columns, same values."),
             ("exact-under-rules", "Exact under the comparison rules",
              "Equal once the comparison rules are applied, but not strictly equal: some numbers differ by less than "
-             "1e-10, some strings only by spaces, or some submitted cells are redacted to `(b)(6)`. Counted as exact."),
+             "1e-10, some strings only by spaces, or some submitted cells are redacted to `(b)(6)` or hold more than "
+             "one value. Counted as exact."),
             ("redacted", "(b)(6) redacted cell",
              "A submitted value FDA replaced with `(b)(6)` (FOIA exemption 6, personal privacy) before release. It is "
              "not compared and is counted per column. When FDA redacted an SDTM value, the ADaM values derived from "
              "it cannot be recovered: see missing input."),
+            ("malformed", "Cell holding more than one value",
+             "A submitted cell with a line break in a column the received define declares integer or float (C4591001 "
+             "EUA S1 ADMH: one AENDY cell holds its value three times). The submitted file has no single value there, "
+             "so the cell is not compared and is counted per column, like a redacted cell. The check reads only the "
+             "submitted file and the define, before any comparison."),
             ("missing-input", "Matches except missing input",
              "Every difference comes from an input the release lacks: a licensed dictionary that was not submitted "
              "(WHODRUG), a sponsor file the program reads, or SDTM values FDA redacted. The spec derives the columns "
@@ -1985,8 +2032,8 @@ def glossary_terms() -> list:
              "everything the two snapshots disagree on, so they are reported apart from missing input, with the "
              "number of subjects that reproduce exactly."),
             ("submitted-defect", "Matches except a defect of the submitted file",
-             "Every difference comes from the submitted file itself: a malformed cell, or rows its released program "
-             "writes that the file lacks, so the file was not produced by the program text as released. The spec "
+             "Every difference comes from the submitted file itself: rows its released program writes that the "
+             "file lacks, so the file was not produced by the program text as released. The spec "
              "follows the program. Recorded under `submitted_defect` in `results/differences.yaml`, and reported apart "
              "from exact; a dataset that also lacks an input reads \"matches except missing input and a defect of "
              "the submitted file\"."),
@@ -2005,7 +2052,8 @@ def glossary_terms() -> list:
              "cannot supply the program's input. The dataset's notes name it."),
             ("program-note", "Program and submitted file disagree",
              "The released program's text and the submitted file disagree: the file was not produced by the program "
-             "as released, or the program contradicts its own stated intent (the spec then follows the intent). "
+             "as released, or the program contradicts its own stated intent (the spec then follows the intent). Where "
+             "the spec departs from the program to match the file (C4591001 EUA interim ADC19EF), the note says so. "
              "Recorded as a note; it does not change the verdict."),
             ("hold", "On hold", "A dataset the owner has put on hold; its result is shown with the hold noted."),
         ]),

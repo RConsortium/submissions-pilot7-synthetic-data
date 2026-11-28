@@ -150,6 +150,7 @@ export function evidenceRows(evidence, f, rec) {
     if (rec.within_tolerance_cells) rows.push(["Equal within 1e-10", n(rec.within_tolerance_cells)]);
     if (rec.space_only_cells) rows.push(["Differ only by spaces", n(rec.space_only_cells)]);
     if (rec.redacted_cells) rows.push(["Redacted to (b)(6), not compared", `${n(rec.redacted_cells)} (${counts(rec.redacted_columns)})`]);
+    if (rec.malformed_cells) rows.push(["Holding more than one value, not compared", `${n(rec.malformed_cells)} (${counts(rec.malformed_columns)})`]);
     if (rec.carried_columns.length) rows.push(["Carried from the submitted data, not derived", rec.carried_columns.map((c) => `<code>${esc(c)}</code>`).join(", ")]);
     if (rec.missing_columns.length) rows.push(["Not derived", rec.missing_columns.map((c) => `<code>${esc(c)}</code>`).join(", ")]);
     if (rec.missing_input) rows.push(["Missing input", `${esc(rec.missing_input.missing)}. ${esc(rec.missing_input.reason)}`]);

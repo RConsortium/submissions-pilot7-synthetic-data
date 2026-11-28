@@ -84,8 +84,8 @@ def apply_differences(study: str, cut: str, row: dict, diffs: dict) -> dict:
         row["program_notes"] = notes
     if row.get("verdict") != "mismatch":
         return row
-    # The accepted entries together may explain every difference (C4591001 EUA
-    # ADMH: redacted dates, and one defective cell of the submitted file).
+    # The accepted entries together may explain every difference: the cells of
+    # every entry that matches the dataset add up, whatever its kind.
     accepted = [(key, verdict, what, e) for key, verdict, what in ACCEPTED for e in diffs.get(key, []) if match(e)]
     if accepted and covers([e for *_, e in accepted]):
         kinds = []
@@ -150,6 +150,10 @@ def dataset_row(study: str, cut: str, spec: Path, reports: Path, diffs: dict) ->
         # compared (scripts/verify_compare.py, REDACTED); they are counted.
         redacted_cells=sum(c.get("redacted_skipped", 0) for c in cols.values()),
         redacted_columns={k: v["redacted_skipped"] for k, v in cols.items() if v.get("redacted_skipped")},
+        # Submitted cells that hold more than one value (a line break in a column the received define
+        # declares integer or float) are not compared either (verify_compare.MALFORMED); they are counted.
+        malformed_cells=sum(c.get("malformed_skipped", 0) for c in cols.values()),
+        malformed_columns={k: v["malformed_skipped"] for k, v in cols.items() if v.get("malformed_skipped")},
         shape_matches=r["out_rows"] == r["expected_rows"] and r["out_cols"] == r["expected_cols"],
         multiset=bool(r.get("multiset_comparison")),
         rows_only_out=r.get("rows_only_in_out", 0), rows_only_expected=r.get("rows_only_in_expected", 0),

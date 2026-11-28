@@ -1,6 +1,6 @@
 # Inputs outside the analysis set
 
-The [analysis set](../results.md#analysis-set) holds the part of the release that has every input its values are derived from. This page lists what it leaves out and why: datasets built from a domain the release lacks, columns and rows that read an absent input, columns carried from the submitted dataset, and submitted cells FDA redacted. It then lists the problems of the submitted files themselves, which stay in the analysis set. Each absent input is recorded, with the owner's decision and the reason, in `results/differences.yaml`; terms: [glossary](../glossary.md).
+The [analysis set](../results.md#analysis-set) holds the part of the release that has every input its values are derived from. This page lists what it leaves out and why: datasets built from a domain the release lacks, columns and rows that read an absent input, columns carried from the submitted dataset, and submitted cells FDA redacted or holding more than one value. It then lists the problems of the submitted files themselves, which stay in the analysis set. Each absent input is recorded, with the owner's decision and the reason, in `results/differences.yaml`; terms: [glossary](../glossary.md).
 
 ## Summary
 
@@ -11,6 +11,7 @@ The [analysis set](../results.md#analysis-set) holds the part of the release tha
 | [Columns carried from the submitted dataset](#carried) | 2 | 31 | 0 | 181,805 |
 | [Rows an absent input decides](#absent) | 7 | 0 | 38,049 | 4,174,070 |
 | [Submitted cells FDA redacted](#redacted) | 13 | 0 | 0 | 3,298 |
+| [Submitted cells holding more than one value](#malformed) | 1 | 0 | 0 | 1 |
 
 A dataset can appear in more than one row. Together they leave 970 of 17,089 columns and 1,878.15M of 7,350.32M cells outside the analysis set.
 
@@ -110,18 +111,21 @@ FDA replaced these submitted ADaM values with `(b)(6)` (FOIA exemption 6) before
 | C4591001 1-month cut (BLA 125742 S211) | ADMH | 24 | `ASTDT` 8, `ASTDY` 8, `ADURN` 8 |
 | C4591001 EUA safety and final efficacy (EUA 27034 S1) | ADMH | 28 | `ASTDT` 9, `ASTDY` 9, `ADURN` 10 |
 
+## Submitted cells holding more than one value {#malformed}
+
+These submitted cells hold a line break in a column the received define declares integer or float, so they hold more than one value and there is no single value to compare the derived one with. The check reads only the submitted file and the define, before any comparison; like redacted cells, they are left out of the analysis-set cells ([decision](https://github.com/RConsortium/submissions-pilot7-synthetic-data/blob/main/phmpt/DECISIONS.md#verification)).
+
+| Study and cut | Dataset | Cells | Columns |
+| --- | --- | ---: | --- |
+| C4591001 EUA safety and final efficacy (EUA 27034 S1) | ADMH | 1 | `AENDY` 1 |
+
 ## Problems of the submitted files
 
 These stay in the analysis set: the inputs are there, but the submitted files disagree with each other or with themselves.
 
 ### Defects of the submitted files
 
-The submitted dataset is malformed or was not produced by its released program; the spec follows the program, and the dataset is counted as differing only where the file is defective.
-
-| Study | Cuts | Dataset | Defect |
-| --- | --- | --- | --- |
-| C4591001 | s1-safety-fa-eff | ADMH | one AENDY cell holds its value three times, separated by line breaks |
-| C4591001 | s1-ia | ADC19EF | the file lacks the PRCDCSAD rows its released program writes |
+None recorded.
 
 ### Program and submitted file disagree
 
@@ -130,6 +134,7 @@ The released program's text and the submitted dataset disagree. The note does no
 | Study | Cuts | Dataset | What disagrees |
 | --- | --- | --- | --- |
 | mRNA-1273-P301 | s3 | ADSLSF | a11adslsf.sas keeps one record per screen-failure date (by usubjid subjid dsstdtc; if last.dsstdtc), so the two subjects who failed screening on two dates get two records each, while the program's own note says the last reason is kept. The submitted ADSLSF has one record for each, the later one; the spec follows the note. |
+| C4591001 | s1-ia | ADC19EF | The spec drops PRCDCSAD (presence of CDC-defined symptoms), which adc19ef-ia.sas as released writes and the submitted interim file does not hold: 1,156 rows, the only difference between the program-faithful spec and the file (every other row and cell matched). The program's final step keeps PRCDCSAD and no step removes it, so the file was not made by the program text as released; no released document was found that states the interim parameter list. The spec follows the file here, not the program (owner decision 2026-11-28; before it, 2026-11-27, the spec followed the program and the dataset was reported as a defect of the submitted file). |
 
 ### Define-XML and data disagree
 

@@ -9,8 +9,10 @@
 #                  decision 2026-11-26), a category of its own beside "exact".
 #                  `missing` names the absent input.
 #   submitted_defect  differences that come from a defect of the submitted
-#                  file itself (a malformed cell, or rows its released
-#                  program writes that the file lacks). The dataset is
+#                  file itself (rows its released program writes that the
+#                  file lacks). A cell holding more than one value is not
+#                  listed here: the comparison sets it apart before comparing
+#                  (scripts/verify_compare.py, MALFORMED). The dataset is
 #                  reported "matches except a submitted-file defect" (owner
 #                  decision 2026-11-27). `defect` names it.
 #   open           differences still to fix, with their diagnosed cause. The
@@ -568,43 +570,14 @@ missing_input:
 # Defects of the submitted files (owner decision 2026-11-27): the dataset
 # matches its released program except where the submitted file itself is
 # defective or was not produced by that program. `defect` names it.
-submitted_defect:
-- study: c4591001
-  dataset: ADMH
-  cuts: [s1-safety-fa-eff]
-  cells: {AENDY: 1}
-  defect: "one AENDY cell holds its value three times, separated by line breaks"
-  reason: >-
-    One submitted AENDY cell holds -25083 three times separated by line
-    breaks; the derived value is -25083, as in every other record.
-  decided: "2026-11-27"
-
-- study: c4591001
-  dataset: ADC19EF
-  cuts: [s1-ia]
-  rows_differ: true
-  defect: "the file lacks the PRCDCSAD rows its released program writes"
-  reason: >-
-    The submitted interim file is inconsistent with its released
-    program: yamaa writes 1,156 PRCDCSAD rows
-    (presence of CDC-defined symptoms) that the file does not have, and
-    every other cell matches. adc19ef-ia.sas gives FATIGUE, HEADACHE,
-    RIHNRA and NAUSEA grp = 2 (symp_all_1; the interim ADSYMPT has 1,494
-    such records); symp_all_4 keeps the last record of each analysis
-    visit and group (keepflg, grp < 20) and symp2 to symp5 keep every one;
-    adc19ef_1 names it PARAMCD = 'PRCDCSAD' and writes it with an
-    unconditional output, then writes the CDCONST record of the same
-    record; adc19ef_3 keeps every record with a PARAMCD; the final step
-    drops only PARAMCD in ("CDCONST", "ST1PD", "ST17PD", "ST2PD",
-    "ST214PD", "ST214CD", "ST214SE", "ST1PDA", "ST17PDA", "ST2PDA",
-    "ST214PDA") and the CDC flag columns, and the closing proc sort has
-    no nodupkey. No macro, %include or where clause touches these rows.
-    The CDCONST records did exist when the file was made: ST1CD ends at
-    the first CDC onset, before ST1SE, for 109 subjects without a severe
-    onset. The file was therefore not produced by the program text as
-    released; nothing in the program or the data supports dropping the
-    rows, so the spec keeps them.
-  decided: "2026-11-27"
+submitted_defect: []
+# No dataset is reported so since 2026-11-28. C4591001 EUA S1 ADMH was listed
+# here for one AENDY cell holding its value three times; the comparison now
+# sets such a cell apart before comparing (owner decision 2026-11-28,
+# "Submitted cells holding more than one value"). C4591001 EUA interim
+# ADC19EF was listed here for the 1,156 PRCDCSAD rows its released program
+# writes and the file lacks; its spec now drops them (owner decision
+# 2026-11-28, program_notes below).
 
 # Differences still to fix, with their diagnosed cause.
 # (The C4591001 supplement's ADCEVD and ADFACEVD were open until 2026-11-28;
@@ -628,3 +601,19 @@ program_notes:
     two dates get two records each, while the program's own note says the
     last reason is kept. The submitted ADSLSF has one record for each, the
     later one; the spec follows the note.
+
+- study: c4591001
+  dataset: ADC19EF
+  cuts: [s1-ia]
+  note: >-
+    The spec drops PRCDCSAD (presence of CDC-defined symptoms), which
+    adc19ef-ia.sas as released writes and the submitted interim file does
+    not hold: 1,156 rows, the only difference between the program-faithful
+    spec and the file (every other row and cell matched). The program's
+    final step keeps PRCDCSAD and no step removes it, so the file was not
+    made by the program text as released; no released document was found
+    that states the interim parameter list. The spec follows the file here,
+    not the
+    program (owner decision 2026-11-28; before it, 2026-11-27, the spec
+    followed the program and the dataset was reported as a defect of the
+    submitted file).

@@ -36,7 +36,7 @@ A large dataset runs in USUBJID partitions streamed through disk, so that every 
 
 ### Analysis set {#analysis-set}
 
-The part of the release the results are counted on, fixed from the release before any comparison: the ADaM datasets, columns, rows and cells whose every input is in the release and whose submitted value can be compared. A dataset is outside when the release lacks the domain its rows are built from; a column when its derivation reads an absent input or it is carried; a row when an absent input decides whether it exists; a cell when FDA redacted the submitted value. Whether a value reproduces plays no part ([inputs outside the analysis set](findings/inputs.md)).
+The part of the release the results are counted on, fixed from the release before any comparison: the ADaM datasets, columns, rows and cells whose every input is in the release and whose submitted value can be compared. A dataset is outside when the release lacks the domain its rows are built from; a column when its derivation reads an absent input or it is carried; a row when an absent input decides whether it exists; a cell when FDA redacted the submitted value or the submitted cell holds more than one value. Whether a value reproduces plays no part ([inputs outside the analysis set](findings/inputs.md)).
 
 ### Absent input {#absent-input}
 
@@ -58,7 +58,7 @@ A define-vs-data difference the release may have made: a column type or label, o
 
 ### Comparison rules {#comparison-rules}
 
-How a study's datasets are compared (`compare` in `studies.yaml`): rows are matched on the dataset's keys; numbers are equal within 1e-10 and strings are compared with spaces removed (every study but BNT162-01, which is compared strictly); a submitted cell redacted to `(b)(6)` is not compared.
+How a study's datasets are compared (`compare` in `studies.yaml`): rows are matched on the dataset's keys; numbers are equal within 1e-10 and strings are compared with spaces removed (every study but BNT162-01, which is compared strictly); a submitted cell redacted to `(b)(6)`, or holding more than one value, is not compared.
 
 ### Exact {#exact}
 
@@ -66,11 +66,15 @@ yamaa's output equals the submitted dataset cell for cell: same rows, same colum
 
 ### Exact under the comparison rules {#exact-under-rules}
 
-Equal once the comparison rules are applied, but not strictly equal: some numbers differ by less than 1e-10, some strings only by spaces, or some submitted cells are redacted to `(b)(6)`. Counted as exact.
+Equal once the comparison rules are applied, but not strictly equal: some numbers differ by less than 1e-10, some strings only by spaces, or some submitted cells are redacted to `(b)(6)` or hold more than one value. Counted as exact.
 
 ### (b)(6) redacted cell {#redacted}
 
 A submitted value FDA replaced with `(b)(6)` (FOIA exemption 6, personal privacy) before release. It is not compared and is counted per column. When FDA redacted an SDTM value, the ADaM values derived from it cannot be recovered: see missing input.
+
+### Cell holding more than one value {#malformed}
+
+A submitted cell with a line break in a column the received define declares integer or float (C4591001 EUA S1 ADMH: one AENDY cell holds its value three times). The submitted file has no single value there, so the cell is not compared and is counted per column, like a redacted cell. The check reads only the submitted file and the define, before any comparison.
 
 ### Matches except missing input {#missing-input}
 
@@ -82,7 +86,7 @@ The release lacks a domain, so the spec reads another release's snapshot of it. 
 
 ### Matches except a defect of the submitted file {#submitted-defect}
 
-Every difference comes from the submitted file itself: a malformed cell, or rows its released program writes that the file lacks, so the file was not produced by the program text as released. The spec follows the program. Recorded under `submitted_defect` in `results/differences.yaml`, and reported apart from exact; a dataset that also lacks an input reads "matches except missing input and a defect of the submitted file".
+Every difference comes from the submitted file itself: rows its released program writes that the file lacks, so the file was not produced by the program text as released. The spec follows the program. Recorded under `submitted_defect` in `results/differences.yaml`, and reported apart from exact; a dataset that also lacks an input reads "matches except missing input and a defect of the submitted file".
 
 ### Open (N cells differ) {#open}
 
@@ -106,7 +110,7 @@ A spec may read another submitted ADaM dataset where the program does, or where 
 
 ### Program and submitted file disagree {#program-note}
 
-The released program's text and the submitted file disagree: the file was not produced by the program as released, or the program contradicts its own stated intent (the spec then follows the intent). Recorded as a note; it does not change the verdict.
+The released program's text and the submitted file disagree: the file was not produced by the program as released, or the program contradicts its own stated intent (the spec then follows the intent). Where the spec departs from the program to match the file (C4591001 EUA interim ADC19EF), the note says so. Recorded as a note; it does not change the verdict.
 
 ### On hold {#hold}
 
