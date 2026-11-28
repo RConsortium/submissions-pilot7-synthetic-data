@@ -362,8 +362,10 @@ def cmd_define(args):
 # ---------------------------------------------------------------- fetch
 def cmd_fetch(args):
     sys.path.insert(0, str(ROOT / "scripts"))
-    from fetch_phmpt import fetch  # noqa: PLC0415
+    from fetch_phmpt import fetch, fetch_programs  # noqa: PLC0415
 
+    if args.programs:
+        return fetch_programs(scope(args), args.dry_run, args.refresh)
     return fetch([(s, c) for s, c in scope(args, with_data_cuts=True)], args.dataset, args.out_data, args.dry_run,
                  args.jmp, args.refresh)
 
@@ -406,6 +408,9 @@ def main() -> int:
             p.add_argument("--jmp", action="store_true",
                            help="also keep each JMP-only file (data/sources.csv `format` jmp) as <path>.jmp beside "
                                 "its conversion, to compare the two in JMP")
+            p.add_argument("--programs", action="store_true",
+                           help="fetch the sponsor programs of data/programs.csv instead, into "
+                                "<study>/spec/source/program/, for the publication gate (--source)")
     args = ap.parse_args()
     return {"fetch": cmd_fetch, "verify": cmd_verify, "define": cmd_define, "site": cmd_site}[args.cmd](args) or 0
 

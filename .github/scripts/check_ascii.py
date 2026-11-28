@@ -2,6 +2,7 @@
 """Require ASCII source text while preserving clinical reference artifacts."""
 
 import argparse
+import fnmatch
 import os
 from pathlib import Path
 import sys
@@ -23,10 +24,17 @@ REFERENCE_FILES = {
     'submission-pilot3/spec/define/define-adam.xml',
     'submission-pilot5/spec/define/define-adam.xml',
 }
+# The folders phmpt/.gitignore keeps out of git: what the PHMPT kit fetches
+# from phmpt.org (data, defines, sponsor programs) and its run outputs. They
+# are original files that are never committed (phmpt/DECISIONS.md).
+PHMPT_LOCAL = [p.split('/') for p in (
+    'phmpt/.local-run', 'phmpt/*/data/lists', 'phmpt/*/*/data',
+    'phmpt/*/*/spec/define', 'phmpt/*/spec/source',
+)]
 
 
 def skip_directory(relative):
-    """Exclude archives, build output, and each study's clinical data folder."""
+    """Exclude archives, build output, each study's clinical data folder, and the PHMPT kit's fetched files."""
     parts = relative.parts
     return (
         (len(parts) == 1 and parts[0] in SKIPPED_ROOTS)
@@ -38,6 +46,8 @@ def skip_directory(relative):
             and not parts[0].startswith('.')
             and parts[0] != 'docs'
         )
+        or any(len(parts) == len(p) and all(fnmatch.fnmatchcase(a, b) for a, b in zip(parts, p))
+               for p in PHMPT_LOCAL)
     )
 
 

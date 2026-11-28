@@ -1,0 +1,32 @@
+#!/bin/sh
+# Run the PHMPT publication gate before every push, and stop the push on a
+# violation. Enable it once per clone, from the repository root:
+#
+#   git config core.hooksPath .github/hooks
+#
+# It checks the files of phmpt/ and docs/phmpt/ that git would commit, in the
+# work tree (CI checks the pushed commit). When the kit holds fetched inputs
+# (python scripts/reproduce.py fetch, fetch --programs), it also checks them
+# against those: the subject identifiers of the fetched DMs and the word runs
+# of the sponsor programs and received defines (--source phmpt). It uses the
+# kit's Python (phmpt/.local-run/venv) when there is one.
+set -eu
+cat >/dev/null  # git sends the refs being pushed; the gate checks the work tree
+cd "$(git rev-parse --show-toplevel)"
+py=python3
+[ ! -x phmpt/.local-run/venv/bin/python ] || py=phmpt/.local-run/venv/bin/python
+"$py" -c 'import yaml' 2>/dev/null || {
+    echo "pre-push: the PHMPT gate needs PyYAML: pip install pyyaml, or sh phmpt/reproduce.sh setup" >&2
+    exit 1
+}
+set --
+for f in phmpt/*/spec/source/program/*/* phmpt/*/*/spec/define/define-adam.xml phmpt/*/*/data/sdtm/dm.parquet; do
+    if [ -e "$f" ]; then
+        set -- --source phmpt
+        break
+    fi
+done
+"$py" .github/scripts/check_phmpt_bundle.py . "$@" || {
+    echo "pre-push: the PHMPT gate failed (above); the push is stopped" >&2
+    exit 1
+}

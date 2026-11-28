@@ -194,3 +194,69 @@ def convert_jmp_input(original, dest, r) -> str | None:
 def pq_rows(p) -> int:
     import pyarrow.parquet as pq
     return pq.ParquetFile(p).metadata.num_rows
+
+
+# ---------------------------------------------------------------- sponsor programs
+def program_path(r) -> Path:
+    """Where a program of data/programs.csv is kept: <study>/spec/source/program/adam/<member>.
+
+    Every program listed is an ADaM program (A_P in its Bates name). No spec
+    reads one: the publication gate compares the bundle's prose with them
+    (rule 5 of .github/scripts/check_phmpt_bundle.py). The folder is ignored
+    by .gitignore, and the gate refuses any file in it.
+    """
+    return ROOT / r["study"] / "spec/source/program/adam" / r["member"]
+
+
+def fetch_programs(scope, dry_run=False, refresh=False) -> int:
+    """Fetch the sponsor programs of data/programs.csv in scope (`fetch --programs`).
+
+    data/programs.csv cites each program as data/sources.csv cites a dataset:
+    the cut whose submission holds it, the PHMPT zip, the member and its size
+    in bytes. A program already present with that size is kept; a fetched one
+    of another size is reported and not kept.
+    """
+    want = set(scope)
+    with open(ROOT / "data/programs.csv", newline="") as fh:
+        rows = [r for r in csv.DictReader(fh) if (r["study"], r["cut"]) in want]
+    keep = set() if refresh else {r["member"] for r in rows
+                                  if program_path(r).is_file() and program_path(r).stat().st_size == int(r["bytes"])}
+    todo = [r for r in rows if r["member"] not in keep]
+    print(f"{len(todo)} sponsor programs to fetch"
+          + (f"; {len(keep)} already present, kept (--refresh fetches them again)" if keep else ""))
+    if dry_run:
+        for r in rows:
+            kept = "  present, kept" if r["member"] in keep else ""
+            print(f"  {program_path(r).relative_to(ROOT)}  <-  {r['zip'].rsplit('/', 1)[-1]}{kept}")
+        return 0
+    if not todo:
+        return 0
+    import io
+
+    import zipfile_deflate64  # noqa: F401  registers Deflate64 with zipfile
+    from httpzip import HTTPRangeFile
+
+    by_zip: dict[str, list] = {}
+    for r in todo:
+        by_zip.setdefault(r["zip"], []).append(r)
+    bad = 0
+    for url, items in by_zip.items():
+        z = zipfile.ZipFile(io.BufferedReader(HTTPRangeFile(url), buffer_size=1 << 20))
+        names = {norm(i.filename.rsplit("/", 1)[-1]): i.filename for i in z.infolist()}
+        for r in items:
+            member, dest = names.get(norm(r["member"])), program_path(r)
+            if member is None:
+                print(f"  {r['member']} is not in {url}"); bad += 1; continue
+            dest.parent.mkdir(parents=True, exist_ok=True)
+
+            def write(path, member=member, size=int(r["bytes"])):
+                with z.open(member) as src, open(path, "wb") as dst:
+                    shutil.copyfileobj(src, dst)
+                if path.stat().st_size != size:
+                    raise ValueError(f"{path.stat().st_size:,} bytes, not the {size:,} data/programs.csv records")
+            try:
+                write_complete(dest, write)
+            except ValueError as e:
+                print(f"  {dest.relative_to(ROOT)}: {e}"); bad += 1
+    print(f"{len(todo) - bad} sponsor programs fetched" + (f", {bad} failed" if bad else ""))
+    return 1 if bad else 0
