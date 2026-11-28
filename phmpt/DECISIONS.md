@@ -179,12 +179,13 @@ each by PHMPT zip, member and size, as `data/sources.csv` cites an input;
 `<study>/spec/source/program/`. No spec reads them. The publication gate
 compares the prose of every PHMPT file with them and with the received
 defines, and looks for the subject identifiers of every DM (`--source`): in
-CI on each pull request that changes the reproduction, and before each push
-with the hook enabled. The gate refuses any file under `<study>/spec/source/`,
+CI on each pull request that changes a file of `phmpt/` or `docs/phmpt/`
+(since 2026-11-28 a job of its own, so that a change to text alone is
+checked too), and before each push with the hook enabled. The gate refuses any file under `<study>/spec/source/`,
 and its messages give a file and line, never the matched words. *Files:*
 `data/programs.csv`, `scripts/fetch_phmpt.py` (`fetch_programs`),
 `.github/scripts/check_phmpt_bundle.py`, `.github/hooks/pre-push`,
-`.github/workflows/phmpt-check.yml`.
+`.github/workflows/phmpt-gate.yml`.
 
 **Pilot 7 is the source** (2026-11-27; replaces the export route of
 "Publishing to Pilot 7" below). *Scope:* every file of the PHMPT
