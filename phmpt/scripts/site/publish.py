@@ -113,10 +113,16 @@ def evidence() -> dict:
     define = json.loads((ROOT / "data/reproduction/define.json").read_text())
     info = yaml.safe_load((ROOT / "studies.yaml").read_text())
     src = sources()
-    meta = adam["meta"]
+    # adam.json and define.json each record the run they come from; they may differ (a define
+    # rerun is minutes, a dataset rerun hours), so each finding names its own. One yamaa only.
+    meta, dmeta = adam["meta"], define["meta"]
+    if dmeta["yamaa_commit"] != meta["yamaa_commit"]:
+        raise SystemExit(f"data/reproduction/: adam.json is from yamaa {meta['yamaa_commit']} and define.json "
+                         f"from {dmeta['yamaa_commit']}; collect both with the yamaa in yamaa.lock")
     out = {"schema_version": gate.SCHEMA_VERSION,
            "meta": {"yamaa_commit": meta["yamaa_commit"], "source_commit": meta["source_commit"],
-                    "collected": meta["collected"]},
+                    "collected": meta["collected"],
+                    "define": {"source_commit": dmeta["source_commit"], "collected": dmeta["collected"]}},
            # Schema 1 keeps the key `gaps`; it holds the defects of the submitted define.
            "gaps": {g: {"title": f"{label}. {text}", "yamaa_issue": n} for g, (label, text, n) in pages.DEFECTS.items()},
            "studies": {}, "findings": []}

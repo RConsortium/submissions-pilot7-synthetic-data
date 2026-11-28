@@ -87,6 +87,8 @@ export function reviewBody(evidence, finding, review, pageUrl) {
   const url = new URL(pageUrl);
   url.search = "";
   url.hash = finding.id;
+  // A define finding comes from the define results, which may be from another run than the datasets.
+  const run = finding.kind === "dataset" ? evidence.meta : evidence.meta.define;
   return [
     `## PHMPT review: \`${finding.id}\``,
     "",
@@ -96,7 +98,7 @@ export function reviewBody(evidence, finding, review, pageUrl) {
     "",
     `**Claim:** ${finding.claim}`,
     `**Verdict reported:** ${finding.verdict}`,
-    `**Evidence:** yamaa \`${evidence.meta.yamaa_commit}\`, results at \`${evidence.meta.source_commit}\`, collected ${evidence.meta.collected}`,
+    `**Evidence:** yamaa \`${evidence.meta.yamaa_commit}\`, results at \`${run.source_commit}\`, collected ${run.collected}`,
     `[Open the finding](${url.href})`,
     "",
     "_Do not paste rows, subject identifiers or program text from PHMPT files; describe the difference instead._",
