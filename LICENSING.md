@@ -102,11 +102,13 @@ names, labels, codelist values) and replace the received defines' method and
 origin texts with a placeholder.
 
 The code, specifications and generated pages in these folders are original
-work under the root MIT License. `phmpt/NOTICE.md` repeats this in the
-folder, and `.github/scripts/check_phmpt_bundle.py` checks every change to
-them: an allowlist of paths with no data or document files, ASCII text, a
-closed schema for `docs/phmpt/evidence.json`, and no subject identifier
-pattern of the four studies. The export runs the same check with the data at
+work under the root MIT License, except the JMP reader
+`phmpt/scripts/convert_jmp.py`, a port of third-party MIT code (see [Other
+third-party notices](#other-third-party-notices)). `phmpt/NOTICE.md` repeats
+this in the folder, and `.github/scripts/check_phmpt_bundle.py` checks every
+change to them: an allowlist of paths with no data or document files, ASCII
+text, a closed schema for `docs/phmpt/evidence.json`, and no subject
+identifier pattern of the four studies. The export runs the same check with the data at
 hand, adding every subject identifier and a comparison with the sponsors'
 programs and defines. This section records the project's reading; it is not
 legal advice.
@@ -127,6 +129,11 @@ legal advice.
   for the data it covers.
 - `docs/stylesheets/extra.css` retains the [yamaa MIT
   notice](docs/stylesheets/LICENSE-yamaa.txt).
+- `phmpt/scripts/convert_jmp.py` is a Python port of the reader in
+  [JMPReader.jl](https://github.com/jaakkor2/JMPReader.jl) (commit `9fd68aa`),
+  Copyright (C) 2024 Jaakko Ruohio, MIT License. The file retains that
+  copyright and permission notice in full; Pilot 7's changes are under the
+  root MIT License.
 - `submission-pilot6/program/adam/upstream/` holds unchanged R programs and
   utilities from the [Pilot 6 repository](https://github.com/RConsortium/submissions-pilot6-adams-tlfs),
   which publishes no license. They are not original Pilot 7 code, are not

@@ -23,14 +23,12 @@
 #
 # JMP-only inputs. PHMPT released 40 inputs only as JMP tables (format jmp in
 # data/sources.csv): files of every mRNA-1273-P301 cut and four C4591001
-# files. fetch cannot read them, and a dataset that reads one fails until you
-# supply your own conversion:
-#   1. python scripts/reproduce.py fetch --study <study> --cut <cut> --jmp
-#      saves each original next to where its conversion belongs.
-#   2. Convert each to Parquet at its path in data/sources.csv, with the
-#      table's columns, values and types (sources.csv gives the counts).
-#   3. python scripts/cut_jmp_strings.py cuts every text value at its first
-#      NUL byte. What follows a NUL can be text FDA redacted: never publish it.
+# files. fetch converts each to Parquet itself (scripts/convert_jmp.py, a
+# port of JMPReader.jl) and checks its row and column counts against
+# data/sources.csv. It reads the original (up to 870 MB, the P301 S5 VS) into
+# the system's temporary folder and deletes it once converted, so the 36 P301
+# conversions need about 1 GB of free disk there and 0.15 GB where they are
+# kept; the largest takes about 2.4 GB of memory and seconds to convert.
 #
 # Keep PHMPT data local. .gitignore keeps the fetched data and .local-run/
 # out of git. Never commit them, and never paste rows, subject identifiers or
@@ -88,14 +86,6 @@ study() {
             { echo "reproduce.sh: fetch failed for $s $c; rerun to retry" >&2; return 1; }
     done
     [ "$s" != c4591001 ] || step convert_lists "$py" scripts/convert_lists.py
-    "$py" - "$s" <<'EOF'
-import csv, os, sys
-miss = [r["path"] for r in csv.DictReader(open("data/sources.csv", newline=""))
-        if r["study"] == sys.argv[1] and r["format"] == "jmp" and not os.path.exists(r["path"])]
-if miss:
-    print(f"note: {len(miss)} JMP-only inputs have no conversion; the datasets that read them will fail "
-          "(see JMP-only inputs at the top of phmpt/reproduce.sh):", *miss, sep="\n  ")
-EOF
     step define "$py" scripts/reproduce.py define --study "$s" --transcribe
     step verify "$py" scripts/reproduce.py verify --study "$s"
     step "the comparison with the published results" \

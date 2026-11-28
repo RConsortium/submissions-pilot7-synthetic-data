@@ -128,7 +128,6 @@ Apart from yamaa, each received define was checked against the datasets released
 - **2 datasets still differ** with a diagnosed cause to fix: [C4591001 `s1-supp` ADCEVD](findings/c4591001.md#s1-supp), [C4591001 `s1-supp` ADFACEVD](findings/c4591001.md#s1-supp).
 - **2 datasets differ only where the submitted file is defective**; the spec follows the program: [C4591001 `s1-safety-fa-eff` ADMH](findings/c4591001.md#s1-safety-fa-eff), [C4591001 `s1-ia` ADC19EF](findings/c4591001.md#s1-ia).
 - **2 released folders have SDTM but no ADaM datasets**, so nothing to reproduce: mRNA-1273-P301 `s27`, C4591001 `s9-safety-fa-eff`.
-- **40 input files are on PHMPT only as JMP tables**, which the kit cannot fetch; [`phmpt/reproduce.sh`](https://github.com/RConsortium/submissions-pilot7-synthetic-data/blob/main/phmpt/reproduce.sh) says how to supply a conversion.
 
 ## Confirm a finding
 
@@ -175,7 +174,7 @@ Apart from yamaa, each received define was checked against the datasets released
 - **Not every match is exact.** *Matches except missing input*, *reproduced on a substitute input* and *matches except a defect of the submitted file* are reported apart from exact, with the absent input or the defect named and every differing cell counted.
 - **Carried columns are not derived.** In mRNA-1273-P201 Addendum 1 (BLA 125752 S3), 5 ADIS columns and 26 ADSL columns are copied from the submitted datasets, because the input they are derived from is not in the release. Some specs also read another submitted ADaM dataset as input where the program does; the dataset's notes name it.
 - **The define text was transcribed, not authored.** The labels, methods, comments and origins in the composed defines come from the received defines through the reproduced-mode layer. Define agreement shows that yamaa can express and write every element of those documents, apart from the named defects of the submitted define, which yamaa does not copy; it does not show that yamaa authored that text.
-- **Some inputs are not in an open format.** 40 input files are on PHMPT only as JMP tables. The published results used reviewed conversions kept in the frozen development repository; to rerun a dataset that reads one, you supply your own conversion (steps in [`phmpt/reproduce.sh`](https://github.com/RConsortium/submissions-pilot7-synthetic-data/blob/main/phmpt/reproduce.sh)).
+- **Some inputs are not in an open format.** 40 input files are on PHMPT only as JMP tables, whose file format is not published. The kit converts them itself with [`phmpt/scripts/convert_jmp.py`](https://github.com/RConsortium/submissions-pilot7-synthetic-data/blob/main/phmpt/scripts/convert_jmp.py), a Python port of the open-source reader [JMPReader.jl](https://github.com/jaakkor2/JMPReader.jl), and checks each conversion's row and column counts. The conversion rests on that reader, not on a published specification; it was checked against the reviewed conversions the published results used ([decision](https://github.com/RConsortium/submissions-pilot7-synthetic-data/blob/main/phmpt/DECISIONS.md#data)).
 - **A successful run is not a review.** Every result is a draft until a person reviews it.
 
 ## Responsibilities

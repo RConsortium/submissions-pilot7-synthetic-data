@@ -144,7 +144,7 @@ A define difference that is neither a defect of the submitted define nor an elem
 
 ### JMP-only input {#jmp-only}
 
-A file PHMPT released only as a JMP table, not as a SAS transport file. JMP's format has no open reader, so the kit cannot fetch it ([`phmpt/reproduce.sh`](https://github.com/RConsortium/submissions-pilot7-synthetic-data/blob/main/phmpt/reproduce.sh) says how to supply a conversion).
+A file PHMPT released only as a JMP table, not as a SAS transport file. JMP's file format is not published; the kit's fetch converts the table to Parquet with [`scripts/convert_jmp.py`](https://github.com/RConsortium/submissions-pilot7-synthetic-data/blob/main/phmpt/scripts/convert_jmp.py), a Python port of the open-source reader JMPReader.jl, and keeps it only with the row and column counts `data/sources.csv` records. Every text value is cut at its first NUL byte, as JMP shows it.
 
 ### Study-level lists {#study-lists}
 

@@ -1104,10 +1104,8 @@ def key_findings(adam: dict, define: dict, module5: dict) -> list[str]:
     if data_cuts:
         work.append(f"{len(data_cuts)} released folders with SDTM but no ADaM datasets and no specs "
                     f"({', '.join(data_cuts)})")
-    jmp = sum(1 for r in sources() if r["format"] == "jmp")
-    work.append(f"{jmp} input files PHMPT released only as JMP tables, which the kit cannot fetch "
-                    f"({runner()} says how to supply a conversion)")
-    L.append("- **Still open:** " + "; ".join(work) + ".")
+    if work:
+        L.append("- **Still open:** " + "; ".join(work) + ".")
     return L
 
 
@@ -1522,9 +1520,12 @@ def what_it_shows(adam: dict) -> list[str]:
          "composed defines come from the received defines through the reproduced-mode layer. Define agreement "
          "shows that yamaa can express and write every element of those documents, apart from the named defects "
          "of the submitted define, which yamaa does not copy; it does not show that yamaa authored that text."]
-    L.append(f"- **Some inputs are not in an open format.** {jmp} input files are on PHMPT only as JMP tables. "
-                 "The published results used reviewed conversions kept in the frozen development repository; to rerun "
-                 f"a dataset that reads one, you supply your own conversion (steps in {runner()}).")
+    L.append(f"- **Some inputs are not in an open format.** {jmp} input files are on PHMPT only as JMP tables, "
+             "whose file format is not published. The kit converts them itself with "
+             f"[`phmpt/scripts/convert_jmp.py`]({BLOB}/scripts/convert_jmp.py), a Python port of the open-source "
+             "reader [JMPReader.jl](https://github.com/jaakkor2/JMPReader.jl), and checks each conversion's row and "
+             "column counts. The conversion rests on that reader, not on a published specification; it was checked "
+             f"against the reviewed conversions the published results used ([decision]({BLOB}/DECISIONS.md#data)).")
     L += ["- **A successful run is not a review.** Every result is a draft until a person reviews it.", ""]
     return L
 
@@ -1757,7 +1758,6 @@ def open_items(adam: dict, define: dict) -> list[str]:
     nospec = [f"{st['title']} `{cut}` {ds}" for key, st in adam["studies"].items()
               for cut, rep in define["studies"][key].items() for ds in rep.get("datasets_without_spec", [])]
     data_cuts = [f"{info[k]['title']} `{c}`" for k in adam["studies"] for c in info[k].get("data_cuts", [])]
-    jmp = sum(1 for r in sources() if r["format"] == "jmp")
     out = []
     if status["open"]:
         out.append(f"**{len(status['open'])} datasets still differ** with a diagnosed cause to fix: "
@@ -1773,8 +1773,6 @@ def open_items(adam: dict, define: dict) -> list[str]:
     if data_cuts:
         out.append(f"**{len(data_cuts)} released folders have SDTM but no ADaM datasets**, so nothing to reproduce: "
                    f"{', '.join(data_cuts)}.")
-    out.append(f"**{jmp} input files are on PHMPT only as JMP tables**, which the kit cannot fetch; {runner()} says "
-               "how to supply a conversion.")
     return [f"- {x}" for x in out] + [""]
 
 
@@ -2036,9 +2034,11 @@ def glossary_terms() -> list:
         ]),
         ("Inputs", [
             ("jmp-only", "JMP-only input",
-             "A file PHMPT released only as a JMP table, not as a SAS transport file. JMP's format has no open "
-             "reader, so the kit cannot fetch it"
-             + f" ({runner()} says how to supply a conversion)."),
+             "A file PHMPT released only as a JMP table, not as a SAS transport file. JMP's file format is not "
+             "published; the kit's fetch converts the table to Parquet with "
+             f"[`scripts/convert_jmp.py`]({BLOB}/scripts/convert_jmp.py), a Python port of the open-source reader "
+             "JMPReader.jl, and keeps it only with the row and column counts `data/sources.csv` records. Every text "
+             "value is cut at its first NUL byte, as JMP shows it."),
             ("study-lists", "Study-level lists",
              "Spreadsheets the C4591001 programs read (subject lists, term lists, a BMI scale), released as .xlsx. "
              "`scripts/convert_lists.py` copies their cells to `c4591001/data/lists/`."),

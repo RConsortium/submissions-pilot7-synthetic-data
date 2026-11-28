@@ -31,10 +31,11 @@ sh phmpt/reproduce.sh setup              # once: build yamaa at yamaa.lock, inst
 sh phmpt/reproduce.sh mrna-1273-p201     # fetch, define, verify, compare with the published results
 ```
 
-40 input files exist on PHMPT only as JMP tables, so a dataset that reads
-one needs a conversion of your own; the script's header says how. Keep what
-the kit fetches and writes local: never commit it, and never paste rows,
-subject identifiers or program text from it into a review discussion.
+40 input files exist on PHMPT only as JMP tables; fetch converts them to
+Parquet with `scripts/convert_jmp.py`, a Python port of the MIT-licensed
+[JMPReader.jl](https://github.com/jaakkor2/JMPReader.jl) ([`NOTICE.md`](NOTICE.md)).
+Keep what the kit fetches and writes local: never commit it, and never paste
+rows, subject identifiers or program text from it into a review discussion.
 
 ## Change a spec or a result
 
