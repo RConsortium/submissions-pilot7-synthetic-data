@@ -17,7 +17,7 @@ export const AGREEMENTS = {
 export const KINDS = { dataset: "ADaM dataset", define: "Define-XML", "define-defect": "Defect of the submitted define" };
 const REPO = "https://github.com/RConsortium/submissions-pilot7-synthetic-data";
 /** How a finding is confirmed: CI reruns it from PHMPT (`ci` in evidence.json), or a reviewer reruns it locally. */
-export const CI = { ci: "In CI on every pull request", local: "On your machine only" };
+export const CI = { ci: "In CI when its reproduction changes", local: "On your machine only" };
 const BLOB = `${REPO}/blob/main/phmpt/`;
 const DRAFTS = "phmpt-review-drafts";
 

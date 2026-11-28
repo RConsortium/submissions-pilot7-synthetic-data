@@ -52,15 +52,56 @@ COMPARE_INPUTS = {'.github/scripts/compare_adam.py',
                   'submission-pilot5/program/adam/adam-compare-keys.json'}
 PHMPT_WORKER = '.github/workflows/phmpt-check.yml'
 PHMPT_EVIDENCE = 'docs/phmpt/evidence.json'
+# Files under phmpt/ that phmpt-check.yml never reads: the page builders and
+# the results they collect (`reproduce.py site`), the spec-authoring helpers,
+# the engine repros filed with yamaa, the zip citations and the local runner.
+# A verdict they change reaches the check through docs/phmpt/evidence.json.
+# Of scripts/site/, the job reads httpzip.py (fetch) and check_verdicts.py.
+PHMPT_UNREAD = ('phmpt/scripts/site/', 'phmpt/data/reproduction/', 'phmpt/scripts/specs/',
+                'phmpt/scripts/define/repro/', 'phmpt/data/differences.yaml',
+                'phmpt/data/zips.txt', 'phmpt/reproduce.sh')
+PHMPT_READ = {'phmpt/scripts/site/httpzip.py', 'phmpt/scripts/site/check_verdicts.py'}
 
 
-def phmpt_changed(changed):
-    """The PHMPT kit (specs, scripts, pins) or the results it is checked against changed."""
-    return bool(changed & {PHMPT_WORKER, PHMPT_EVIDENCE}) or any(
-        path.startswith('phmpt/') and Path(path).suffix != '.md' for path in changed)
+def phmpt_verdicts(text):
+    """{study: {cut: what phmpt-check.yml compares a rerun with}} in an evidence.json text.
+
+    That is each cut's define verdict, unexplained and identical counts, and
+    each dataset's spec, verdict and mismatched cells: all that
+    check_verdicts.py --evidence and the job's report check read. Any other
+    field changes the pages only.
+    """
+    studies = json.loads(text)['studies'] if text else {}
+    return {study: {cut: ([results['define'][key] for key in ('verdict', 'unexplained', 'identical')]
+                          if results.get('define') else None,
+                          sorted([row['spec'], row['verdict'], row.get('mismatched_cells', 0)]
+                                 for row in results['datasets']))
+                    for cut, results in entry['cuts'].items()}
+            for study, entry in studies.items()}
 
 
-def select_checks(root, changed):
+def phmpt_changed(changed, contents=None):
+    """phmpt-check.yml reads a changed file, or a verdict it compares a rerun with changed.
+
+    contents(path) gives a changed file's text before and after (None where
+    absent); without it, any change to evidence.json counts.
+    """
+    if PHMPT_WORKER in changed:
+        return True
+    if PHMPT_EVIDENCE in changed:
+        if contents is None:
+            return True
+        try:
+            before, after = (phmpt_verdicts(text) for text in contents(PHMPT_EVIDENCE))
+        except (ValueError, KeyError, TypeError):  # unreadable: rerun rather than skip
+            return True
+        if before != after:
+            return True
+    return any(path.startswith('phmpt/') and Path(path).suffix != '.md'
+               and (path in PHMPT_READ or not path.startswith(PHMPT_UNREAD)) for path in changed)
+
+
+def select_checks(root, changed, contents=None):
     changed = set(changed)
     entries = catalog(root)
     synthetic = synthetic_catalog(root)
@@ -111,7 +152,7 @@ def select_checks(root, changed):
         'compare': bool(changed & (COMPARE_INPUTS | {'.github/workflows/ci.yml'}))
                    or any(path.startswith('submission-pilot5/data/adam/') and path.endswith('.parquet') for path in changed),
         'publication': publication,
-        'phmpt': phmpt_changed(changed),
+        'phmpt': phmpt_changed(changed, contents),
         'website': publication or any(path.startswith('docs/') for path in changed)
                    or bool(changed & {'mkdocs.yml', '.github/scripts/build_study_docs.py',
                                       '.github/scripts/build_index_table.py',
@@ -126,6 +167,13 @@ def changed_paths(root, base, head):
         cwd=root).decode().split('\0') if path]
 
 
+def git_text(root, rev, path):
+    """path's text at rev, or None when rev has no such file (any other Git failure raises)."""
+    if not subprocess.check_output(['git', 'ls-tree', '--name-only', rev, '--', path], cwd=root):
+        return None
+    return subprocess.check_output(['git', 'show', f'{rev}:{path}'], cwd=root).decode()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--base', required=True)
@@ -133,7 +181,8 @@ def main():
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
     # No API pagination or file-count cap; renames expose both the old and new scope.
-    scope = select_checks(root, changed_paths(root, args.base, args.head))
+    scope = select_checks(root, changed_paths(root, args.base, args.head),
+                          lambda path: (git_text(root, args.base, path), git_text(root, args.head, path)))
     print(json.dumps(scope, indent=2))
     if os.environ.get('GITHUB_OUTPUT'):
         with open(os.environ['GITHUB_OUTPUT'], 'a') as output:

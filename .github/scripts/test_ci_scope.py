@@ -1,14 +1,29 @@
 """Regression tests for selecting sufficient checks without unrelated studies."""
 
+import copy
 import json
 from pathlib import Path
 import subprocess
 import tempfile
 import unittest
 
-from ci_scope import PLAN, PY_PLAN, R_PLAN, WORKER, changed_paths, select_checks
+from ci_scope import PHMPT_EVIDENCE, PLAN, PY_PLAN, R_PLAN, WORKER, changed_paths, git_text, select_checks
 from run_core import ROOT
 from preview_site import prepare_preview
+
+
+# The shape of docs/phmpt/evidence.json that phmpt-check.yml compares a rerun with.
+EVIDENCE = {'meta': {'generated': '2026-11-28'}, 'studies': {'bnt162-01': {'title': 'BNT162-01', 'cuts': {'27034': {
+    'title': 'EUA 27034 S1',
+    'define': {'verdict': 'matches', 'unexplained': 0, 'identical': 900, 'classes': {}},
+    'datasets': [{'dataset': 'ADAE', 'spec': 'bnt162-01/27034/spec/yamaa/adae.yaml', 'verdict': 'exact',
+                  'mismatched_cells': 0, 'note': ''},
+                 {'dataset': 'ADSL', 'spec': 'bnt162-01/27034/spec/yamaa/adsl.yaml',
+                  'verdict': 'exact under comparison rules', 'mismatched_cells': 0, 'note': ''}]}}}}}
+
+
+def evidence_cut(evidence):
+    return evidence['studies']['bnt162-01']['cuts']['27034']
 
 
 class ScopeTests(unittest.TestCase):
@@ -62,6 +77,79 @@ class ScopeTests(unittest.TestCase):
                      'docs/phmpt/findings/c4591001.md', 'docs/assets/phmpt/review.js'):
             with self.subTest(path=path):
                 self.assertFalse(self.scope(path)['phmpt'])
+
+    def test_phmpt_files_the_check_never_reads_need_no_phmpt_check(self):
+        for path in ('phmpt/scripts/site/build_pages.py', 'phmpt/scripts/site/publish.py',
+                     'phmpt/scripts/site/collect_results.py', 'phmpt/scripts/site/inventory_columns.py',
+                     'phmpt/data/reproduction/adam.json', 'phmpt/data/differences.yaml',
+                     'phmpt/data/zips.txt', 'phmpt/scripts/specs/inherit_cut.py',
+                     'phmpt/scripts/define/repro/run.py', 'phmpt/reproduce.sh'):
+            with self.subTest(path=path):
+                self.assertFalse(self.scope(path)['phmpt'])
+
+    def test_phmpt_check_reruns_for_every_file_it_reads(self):
+        for path in ('phmpt/scripts/site/httpzip.py', 'phmpt/scripts/site/check_verdicts.py',
+                     'phmpt/data/sources.csv', 'phmpt/requirements.txt',
+                     'phmpt/scripts/fetch_phmpt.py', 'phmpt/scripts/define/compare_define.py',
+                     'phmpt/scripts/convert_xpt.py'):
+            with self.subTest(path=path):
+                self.assertTrue(self.scope(path)['phmpt'])
+
+    def test_evidence_reruns_the_phmpt_check_only_when_a_compared_verdict_changes(self):
+        def append_dataset(evidence):
+            evidence_cut(evidence)['datasets'].append(
+                {'dataset': 'ADVS', 'spec': 'bnt162-01/27034/spec/yamaa/advs.yaml', 'verdict': 'exact'})
+        cases = {
+            'a page field': (lambda e: evidence_cut(e)['datasets'][0].update(note='Reviewed.'), False),
+            'run metadata': (lambda e: e['meta'].update(generated='2026-11-29'), False),
+            'a cut title': (lambda e: evidence_cut(e).update(title='EUA 27034 S1 (2020)'), False),
+            'a define field the check ignores': (lambda e: evidence_cut(e)['define'].update(classes={'a': 1}), False),
+            'the order of the datasets': (lambda e: evidence_cut(e)['datasets'].reverse(), False),
+            'a dataset verdict': (lambda e: evidence_cut(e)['datasets'][0].update(verdict='mismatch'), True),
+            'mismatched cells': (lambda e: evidence_cut(e)['datasets'][0].update(mismatched_cells=3), True),
+            'a define count': (lambda e: evidence_cut(e)['define'].update(unexplained=1), True),
+            'a dataset': (append_dataset, True),
+            'a study': (lambda e: e['studies'].update(c4591001={'cuts': {}}), True),
+        }
+        for name, (edit, rerun) in cases.items():
+            with self.subTest(name):
+                head = copy.deepcopy(EVIDENCE)
+                edit(head)
+                scope = select_checks(self.root, [PHMPT_EVIDENCE],
+                                      lambda path, head=head: (json.dumps(EVIDENCE), json.dumps(head)))
+                self.assertIs(scope['phmpt'], rerun)
+        for name, texts in {'unreadable': (json.dumps(EVIDENCE), '{'), 'added': (None, json.dumps(EVIDENCE)),
+                            'deleted': (json.dumps(EVIDENCE), None)}.items():
+            with self.subTest(name):
+                self.assertTrue(select_checks(self.root, [PHMPT_EVIDENCE], lambda path: texts)['phmpt'])
+        # A page-only evidence change still reruns when a file the check reads changed with it.
+        scope = select_checks(self.root, [PHMPT_EVIDENCE, 'phmpt/yamaa.lock'],
+                              lambda path: (json.dumps(EVIDENCE), json.dumps(EVIDENCE)))
+        self.assertTrue(scope['phmpt'])
+
+    def test_evidence_compared_between_the_git_base_and_head(self):
+        def git(*args):
+            return subprocess.check_output(['git', *args], cwd=self.root, text=True)
+        def commit(evidence):
+            path = self.root / PHMPT_EVIDENCE
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(evidence))
+            git('add', PHMPT_EVIDENCE)
+            git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'evidence')
+        def scope():
+            return select_checks(self.root, changed_paths(self.root, 'HEAD^', 'HEAD'),
+                                 lambda path: (git_text(self.root, 'HEAD^', path), git_text(self.root, 'HEAD', path)))
+        git('init', '--quiet')
+        commit(EVIDENCE)
+        self.assertIsNone(git_text(self.root, 'HEAD', 'docs/phmpt/missing.json'))
+        page = copy.deepcopy(EVIDENCE)
+        evidence_cut(page)['datasets'][0]['note'] = 'Reviewed.'
+        commit(page)
+        self.assertFalse(scope()['phmpt'])
+        verdict = copy.deepcopy(page)
+        evidence_cut(verdict)['datasets'][0]['verdict'] = 'mismatch'
+        commit(verdict)
+        self.assertTrue(scope()['phmpt'])
 
     def test_website_only_needs_layout_preview(self):
         scope = self.scope('docs/index.md', 'mkdocs.yml')
