@@ -1,0 +1,260 @@
+# Rerun the whole PHMPT reproduction from the files FDA released on
+# phmpt.org, one job per study cut with specs, and require every result to
+# equal the one docs/phmpt/evidence.json publishes. Each job fetches its cut
+# (and what the cut reads from another cut or from the study lists), verifies
+# every dataset, transcribes, composes and compares the cut's define, and
+# checks that every result in scope has a report and the published verdict.
+#
+# phmpt-check.yml reruns every define and the datasets of the studies with
+# `ci: true` on the pull requests that change the reproduction. This workflow
+# reruns everything, the large mRNA-1273-P301 and C4591001 cuts included, once
+# a week (so a change on PHMPT's side shows up within a week) and on demand
+# (Actions > PHMPT weekly rerun > Run workflow, for one study or one cut).
+# A pull request that changes this file runs it too.
+#
+# What a job fetches and writes is participant-level data or derived from it,
+# so it stays on the runner: nothing is cached, uploaded or printed beyond
+# counts and verdicts. The yamaa wheel for phmpt/yamaa.lock is restored from
+# the cache that ci.yml fills on main; the `yamaa` job (phmpt-check.yml,
+# build-only) only looks it up, and builds it once if the cache dropped it
+# (GitHub drops an entry unused for 7 days).
+#
+# Each runner has 4 CPUs, 16 GB of memory and a 6-hour limit. studies.yaml
+# `partitions` keep the largest datasets within the memory; the jobs remove
+# preinstalled toolchains they do not use and keep temporary files on /mnt,
+# so the largest SAS transport file (P301 S3 ADAR, 7.2 GB) fits on disk.
+name: PHMPT weekly rerun
+
+on:
+  schedule:
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+    inputs:
+      study:
+        description: One study (a key of phmpt/studies.yaml); empty for all.
+        type: string
+        default: ''
+      cut:
+        description: One cut of that study; empty for all its cuts.
+        type: string
+        default: ''
+  pull_request:
+    paths:
+      - .github/workflows/phmpt-rerun.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phmpt-rerun-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  setup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+      key: ${{ steps.lock.outputs.key }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /phmpt/studies.yaml
+            /phmpt/yamaa.lock
+          sparse-checkout-cone-mode: false
+      - name: Read the yamaa commit in phmpt/yamaa.lock
+        id: lock
+        # The key phmpt-check.yml's yamaa job saves the wheel under.
+        run: |
+          commit=$(awk '/^commit:/{print $2}' phmpt/yamaa.lock)
+          echo "key=phmpt-yamaa-wheel-$commit-ubuntu-24.04-py3.12" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install PyYAML==6.0.3
+      - name: One job per study cut with specs
+        id: matrix
+        env:
+          STUDY: ${{ inputs.study }}
+          CUT: ${{ inputs.cut }}
+        # `over`: the cuts whose define layers the cut's define shares, earliest first.
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          import os
+          import yaml
+          studies = yaml.safe_load(open('phmpt/studies.yaml'))
+          want_study, want_cut = os.environ['STUDY'], os.environ['CUT']
+          include = []
+          for study, info in studies.items():
+              for cut, entry in info['cuts'].items():
+                  if want_study and study != want_study or want_cut and cut != want_cut:
+                      continue
+                  over, c = [], entry.get('over')
+                  while c:
+                      over.insert(0, c)
+                      c = info['cuts'][c].get('over')
+                  include.append({'study': study, 'cut': cut, 'over': ' '.join(over)})
+          if not include:
+              raise SystemExit(f'no cut with specs for study {want_study!r} cut {want_cut!r}')
+          print('matrix=' + json.dumps({'include': include}))
+          PY
+
+  # Looks the wheel up (seconds); builds and caches it only when the cache lacks it.
+  yamaa:
+    uses: ./.github/workflows/phmpt-check.yml
+    with:
+      build-only: true
+
+  rerun:
+    name: ${{ matrix.study }} ${{ matrix.cut }}
+    needs: [setup, yamaa]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.setup.outputs.matrix) }}
+    env:
+      STUDY: ${{ matrix.study }}
+      CUT: ${{ matrix.cut }}
+      OVER: ${{ matrix.over }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: phmpt
+    steps:
+      - name: Free disk space
+        working-directory: /
+        # Toolchains this job does not use (about 30 GB); temporary files go to /mnt.
+        run: |
+          df -h / /mnt || true
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup \
+            /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/boost
+          sudo mkdir -p /mnt/phmpt-tmp
+          sudo chown "$(id -u):$(id -g)" /mnt/phmpt-tmp
+          echo "TMPDIR=/mnt/phmpt-tmp" >> "$GITHUB_ENV"
+          df -h / /mnt/phmpt-tmp
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /phmpt/
+            /docs/phmpt/evidence.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Restore the yamaa wheel
+        uses: actions/cache/restore@v4
+        with:
+          path: .build/yamaa-wheels
+          key: ${{ needs.setup.outputs.key }}
+          fail-on-cache-miss: true
+      - name: Install yamaa and the kit
+        run: python -m pip install ../.build/yamaa-wheels/*.whl -r requirements.txt
+      - name: Fetch the cut
+        # A file fetched before is kept, so a retry after a network error reads only what is missing.
+        run: |
+          for attempt in 1 2 3; do
+            python scripts/reproduce.py fetch --study "$STUDY" --cut "$CUT" && exit 0
+            echo "fetch failed (attempt $attempt of 3)" >&2
+            sleep 60
+          done
+          exit 1
+      - name: Fetch what the cut reads from another cut and the study lists
+        id: inputs
+        # The inputs of every spec and helper of the cut: a <study-dir> file of another
+        # cut, a domain a supplement takes from the cut it supplements (`sdtm_from`),
+        # and the study's lists (<list-dir>, scripts/convert_lists.py).
+        run: |
+          python - <<'PY'
+          import os
+          import subprocess
+          import sys
+          import time
+          from pathlib import Path
+          sys.path.insert(0, 'scripts')
+          import reproduce as r
+
+          def run(*args):
+              for attempt in (1, 2, 3):  # as in the step before
+                  if subprocess.run([sys.executable, *args]).returncode == 0:
+                      return
+                  print(f'{args[0]} failed (attempt {attempt} of 3)', file=sys.stderr, flush=True)
+                  time.sleep(60)
+              raise SystemExit(1)
+
+          study, cut = os.environ['STUDY'], os.environ['CUT']
+          base = r.studies()[study]['cuts'][cut].get('sdtm_from')
+          specs = [s for s in sorted((r.cut_dir(study, cut) / 'spec/yamaa').glob('*.yaml')) if s.stem != 'project']
+          fetch, lists = set(), False
+          for spec in {h for s in specs for h in r.helpers(s) + [s]}:
+              for v in (r.resolved(spec).get('input') or {}).values():
+                  path = v['path'] if isinstance(v, dict) else v
+                  if '<list-dir>/' in path:
+                      lists = True
+                  elif '<study-dir>/' in path:
+                      fetch.add((path.split('<study-dir>/', 1)[1].split('/', 1)[0], Path(path).stem))
+                  elif base and ('<sdtm-dir>/' in path or '<adam-dir>/' in path) \
+                          and not r.input_path(study, cut, path).exists():
+                      fetch.add((base, Path(path).stem))
+          for other, stem in sorted(fetch):
+              print(f'{other} {stem}:', flush=True)
+              run('scripts/reproduce.py', 'fetch', '--study', study, '--cut', other, '--dataset', stem)
+          if lists:
+              run('scripts/convert_lists.py')
+          PY
+      - name: Verify every dataset of the cut
+        id: verify
+        run: |
+          timer=()
+          if [ -x /usr/bin/time ]; then timer=(/usr/bin/time -f 'verify: %e s, largest process %M KB'); fi
+          "${timer[@]}" python scripts/reproduce.py verify --study "$STUDY" --cut "$CUT"
+      - name: Transcribe, compose and compare the cut's define
+        if: ${{ !cancelled() && steps.inputs.outcome == 'success' }}
+        # The earlier cuts first, since a cut's define shares their layers.
+        run: |
+          for c in $OVER $CUT; do
+            python scripts/reproduce.py fetch --study "$STUDY" --cut "$c" --dataset define-adam
+            python scripts/reproduce.py define --study "$STUDY" --cut "$c" --transcribe
+          done
+      - name: Require a report for every result of the cut
+        if: ${{ !cancelled() && steps.inputs.outcome == 'success' }}
+        # check_verdicts.py --evidence skips a result that has no report.
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import sys
+          from pathlib import Path
+          study, cut = os.environ['STUDY'], os.environ['CUT']
+          reports = Path('.local-run/reports')
+          results = json.loads(Path('../docs/phmpt/evidence.json').read_text())['studies'][study]['cuts'][cut]
+          want = [f'define-{study}-{cut}.json'] * bool(results['define'])
+          want += [f"{study}-{cut}-{Path(row['spec']).stem}.json"
+                   for row in results['datasets'] if row['verdict'] != 'not checkable']
+          missing = [name for name in want if not (reports / name).exists()]
+          print(f'{len(want) - len(missing)} of {len(want)} results have a report')
+          print(*(f'missing report: {name}' for name in missing), sep='\n')
+          sys.exit(1 if missing else 0)
+          PY
+      - name: Compare with the published results
+        if: ${{ !cancelled() && steps.inputs.outcome == 'success' }}
+        run: python scripts/site/check_verdicts.py --evidence ../docs/phmpt/evidence.json --study "$STUDY" --cut "$CUT"
+      - name: Time per dataset, and disk used
+        if: ${{ !cancelled() }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          study, cut = os.environ['STUDY'], os.environ['CUT']
+          rows = [json.loads(p.read_text()) for p in Path('.local-run/reports').glob(f'{study}-{cut}-*.json')]
+          for r in sorted(rows, key=lambda r: -r.get('seconds', 0)):
+              print(f"{r['dataset']:10} {r.get('seconds', 0):7.0f} s {r.get('partitions', 1):3} partitions  {r['status']}")
+          print(f"{sum(r.get('seconds', 0) for r in rows):,.0f} s in {len(rows)} datasets")
+          PY
+          df -h / /mnt/phmpt-tmp
+          du -sh "$STUDY" .local-run 2>/dev/null || true
