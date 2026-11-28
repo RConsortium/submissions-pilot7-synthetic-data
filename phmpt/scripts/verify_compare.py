@@ -41,6 +41,15 @@ EXAMPLES = 5
 # submitted cell holding exactly this text is not compared; it is counted
 # per column as `redacted_skipped` (owner decision 2026-11-25).
 REDACTED = "(b)(6)"
+# A submitted cell that holds a line break in a column the received define
+# declares integer or float holds more than one value (C4591001 EUA S1 ADMH:
+# one AENDY cell holds its value three times), so the submitted file has no
+# single value there to compare with. Like a redacted cell it is not compared;
+# it is counted per column as `malformed_skipped` (owner decision 2026-11-28).
+# The check reads only the submitted file and the received define, never the
+# yamaa output: such a cell is set apart whether or not it would match.
+NUMERIC_TYPES = ("integer", "float")
+MALFORMED = "a line break in a column the received define declares integer or float"
 
 
 def _series(table, name: str) -> pd.Series:
@@ -118,13 +127,35 @@ def _cell(x, y, tol, remove_spaces) -> int:
     return 0 if x == y else 3
 
 
-def _classify(a: pd.Series, b: pd.Series, tol: float, remove_spaces: bool) -> np.ndarray:
-    """Per cell: 0 equal, 1 within tolerance, 2 space-only, 3 mismatch, 4 redacted (skipped)."""
+def _classify(a: pd.Series, b: pd.Series, tol: float, remove_spaces: bool, numeric: bool = False) -> np.ndarray:
+    """Per cell: 0 equal, 1 within tolerance, 2 space-only, 3 mismatch, 4 redacted (skipped), 5 malformed
+    (skipped). `numeric`: the received define declares the column integer or float."""
     res = _classify_values(a, b, tol, remove_spaces)
     if _kind(b) == "obj":
-        red = (b.reset_index(drop=True).astype(object) == REDACTED).to_numpy()
+        bo = b.reset_index(drop=True).astype(object)
+        red = (bo == REDACTED).to_numpy()
         res[red & (res != 0)] = 4
+        if numeric:
+            res[bo.map(lambda v: isinstance(v, str) and ("\n" in v or "\r" in v)).to_numpy(dtype=bool)] = 5
     return res
+
+
+def declared_numeric(define: Path, dataset: str) -> frozenset:
+    """The columns of `dataset` the received define declares integer or float; none without a define."""
+    if not define.exists():
+        return frozenset()
+    import xml.etree.ElementTree as ET
+
+    def tag(e):
+        return e.tag.rsplit("}", 1)[-1]
+
+    root = ET.parse(define).getroot()
+    items = {e.get("OID"): e for e in root.iter() if tag(e) == "ItemDef"}
+    for g in root.iter():
+        if tag(g) == "ItemGroupDef" and (g.get("Name") or "").upper() == dataset.upper():
+            refs = [items.get(r.get("ItemOID")) for r in g if tag(r) == "ItemRef"]
+            return frozenset(i.get("Name") for i in refs if i is not None and i.get("DataType") in NUMERIC_TYPES)
+    return frozenset()
 
 
 def _classify_values(a: pd.Series, b: pd.Series, tol: float, remove_spaces: bool) -> np.ndarray:
@@ -273,7 +304,8 @@ def _column_entry(cls, a: pd.Series, b: pd.Series, keys: pd.Series) -> dict:
         num = lambda s: pd.to_numeric(s.iloc[w], errors="coerce").to_numpy(dtype="float64")  # noqa: E731
         max_abs = float(np.nanmax(np.abs(num(a) - num(b))))
     entry = {"mismatches": int(len(mism)), "within_tolerance": within, "max_abs_diff": max_abs,
-             "space_only_diffs": int((cls == 2).sum()), "redacted_skipped": int((cls == 4).sum())}
+             "space_only_diffs": int((cls == 2).sum()), "redacted_skipped": int((cls == 4).sum()),
+             "malformed_skipped": int((cls == 5).sum())}
     if len(mism):
         entry["examples"] = [{"key": keys.iat[i].replace("\x1f", " | "), "out": a.iat[i], "expected": b.iat[i]}
                              for i in mism[:EXAMPLES]]
@@ -281,8 +313,9 @@ def _column_entry(cls, a: pd.Series, b: pd.Series, keys: pd.Series) -> dict:
 
 
 def compare(out_table, exp_table, keys: list[str], tol: float, remove_spaces: bool,
-            exclude: tuple = ()):
-    """Compare `out_table` with `exp_table` aligned on `keys` (verify.py rules)."""
+            exclude: tuple = (), numeric: frozenset = frozenset()):
+    """Compare `out_table` with `exp_table` aligned on `keys` (verify.py rules). `numeric`: the columns the
+    received define declares integer or float (declared_numeric), where a cell can be malformed."""
     lines: list[str] = []
     out_cols = [c for c in out_table.column_names if c not in exclude]
     exp_cols = list(exp_table.column_names)
@@ -338,7 +371,7 @@ def compare(out_table, exp_table, keys: list[str], tol: float, remove_spaces: bo
             for col in exp_cols:
                 if col in keys:
                     continue
-                cls = _classify(_series(po, col), _series(px, col), tol, remove_spaces)
+                cls = _classify(_series(po, col), _series(px, col), tol, remove_spaces, col in numeric)
                 entry = _column_entry(cls, _series(po, col), _series(px, col), kp)
                 if entry["mismatches"]:
                     ok = False
@@ -364,7 +397,7 @@ def compare(out_table, exp_table, keys: list[str], tol: float, remove_spaces: bo
             continue
         a = _series(out_table, col).iloc[o_idx]
         b = _series(exp_table, col).iloc[e_idx]
-        cls = _classify(a, b, tol, remove_spaces)
+        cls = _classify(a, b, tol, remove_spaces, col in numeric)
         entry = _column_entry(cls, a, b, ko.iloc[o_idx].reset_index(drop=True))
         if entry["mismatches"]:
             ok = False
@@ -374,6 +407,9 @@ def compare(out_table, exp_table, keys: list[str], tol: float, remove_spaces: bo
                          f"{entry['max_abs_diff']:.3g}), {entry['space_only_diffs']} space-only")
         if entry["redacted_skipped"]:
             lines.append(f"{col}: {entry['redacted_skipped']} submitted {REDACTED} cells not compared")
+        if entry["malformed_skipped"]:
+            lines.append(f"{col}: {entry['malformed_skipped']} submitted cells holding more than one value "
+                         "not compared")
         report["columns"][col] = entry
     return report, ok, lines
 
@@ -419,7 +455,8 @@ def _stable(value) -> int:
 
 
 def verify_run(spec_path, input_paths: dict, expected_path, keys: list[str], tol: float,
-               remove_spaces: bool, partitions: int = 1, linked: frozenset = frozenset()):
+               remove_spaces: bool, partitions: int = 1, linked: frozenset = frozenset(),
+               numeric: frozenset = frozenset()):
     """Run a spec on its input files and compare the output with the expected file.
 
     Every study's verify.py resolves its input files and calls this. With
@@ -433,7 +470,9 @@ def verify_run(spec_path, input_paths: dict, expected_path, keys: list[str], tol
 
     Inputs named in `linked` are artifacts another yamaa spec produced (a
     schema link, INPUT-10): their time columns stay times, as the producing
-    contract declares them.
+    contract declares them. `numeric` names the columns the received define
+    declares integer or float (declared_numeric), where a submitted cell holding
+    a line break is set apart as malformed.
 
     Returns (status, issues, report, ok, lines, derived_keys, align_keys).
     """
@@ -464,7 +503,7 @@ def verify_run(spec_path, input_paths: dict, expected_path, keys: list[str], tol
         if derived:
             lines.append(f"derived row-identity key column(s) set aside: {derived}; aligning on {align}")
         rep, ok, more = compare(out, pq.read_table(expected_path), align, tol, remove_spaces,
-                                exclude=tuple(derived))
+                                exclude=tuple(derived), numeric=numeric)
         return "succeeded", [], rep, ok, lines + more, derived, align
 
     import shutil
@@ -496,7 +535,7 @@ def verify_run(spec_path, input_paths: dict, expected_path, keys: list[str], tol
                 if derived:
                     lines.append(f"derived row-identity key column(s) set aside: {derived}; aligning on {align}")
             rep, ok_k, more = compare(out, pq.read_table(exp_parts[k]), align, tol, remove_spaces,
-                                      exclude=tuple(derived))
+                                      exclude=tuple(derived), numeric=numeric)
             del out
             ok = ok and ok_k
             lines += [f"[partition {k + 1}/{partitions}] {m}" for m in more]
@@ -555,7 +594,7 @@ def _merge_reports(a: dict, b: dict) -> dict:
             a["columns"][col] = e
             continue
         x = a["columns"][col]
-        for f in ("mismatches", "within_tolerance", "space_only_diffs", "redacted_skipped"):
+        for f in ("mismatches", "within_tolerance", "space_only_diffs", "redacted_skipped", "malformed_skipped"):
             x[f] = x.get(f, 0) + e.get(f, 0)
         x["max_abs_diff"] = max(x["max_abs_diff"], e["max_abs_diff"])
         if e.get("examples"):

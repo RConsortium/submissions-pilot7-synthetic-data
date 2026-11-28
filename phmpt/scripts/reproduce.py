@@ -237,7 +237,7 @@ def verify_one(study, cut, spec: Path, report: Path, partitions: int) -> int:
     rules = info["compare"]
     dataset = spec.stem
     rep = {"study": study, "cut": cut, "dataset": dataset.upper(), "spec": str(spec.relative_to(ROOT)),
-           "comparison": {**rules, "redacted_not_compared": vc.REDACTED}}
+           "comparison": {**rules, "redacted_not_compared": vc.REDACTED, "malformed_not_compared": vc.MALFORMED}}
     expected = expected_path(study, cut, dataset)
     if expected is None:
         rep.update(status="no expected", reason=f"no submitted {dataset} in {cut}/data/")
@@ -264,10 +264,13 @@ def verify_one(study, cut, spec: Path, report: Path, partitions: int) -> int:
             print(f"  {cut}/{dataset}: missing input {p.relative_to(ROOT)}")
             return 2
         inputs[name] = p
+    # The received define says which columns are integer or float; a submitted cell there that holds a
+    # line break holds more than one value and is not compared (verify_compare.MALFORMED).
+    numeric = vc.declared_numeric(cut_dir(study, cut) / "spec/define/define-adam.xml", dataset)
     t0 = time.time()
     status, issues, cmp, ok, lines, derived, align = vc.verify_run(
         spec, inputs, expected, sp["keys"], float(rules["numeric_tolerance"]),
-        bool(rules["string_remove_spaces"]), partitions, linked_inputs(sp))
+        bool(rules["string_remove_spaces"]), partitions, linked_inputs(sp), numeric)
     rep["seconds"] = round(time.time() - t0, 1)
     rep["partitions"] = partitions
     if status != "succeeded":
@@ -281,14 +284,16 @@ def verify_one(study, cut, spec: Path, report: Path, partitions: int) -> int:
     n_within = sum(c["within_tolerance"] for c in cols)
     n_space = sum(c["space_only_diffs"] for c in cols)
     n_red = sum(c.get("redacted_skipped", 0) for c in cols)
+    n_mal = sum(c.get("malformed_skipped", 0) for c in cols)
     n_mism = sum(c["mismatches"] for c in cols)
-    strict = bool(ok and not (n_within or n_space or n_red))
+    strict = bool(ok and not (n_within or n_space or n_red or n_mal))
     rep.update(cmp, derived_keys_set_aside=derived, alignment_keys=align, lines=lines[:200],
                exact_match=bool(ok), strict_exact_match=strict,
                status="exact" if strict else "exact under comparison rules" if ok else "mismatch")
     report.write_text(json.dumps(rep, indent=2, default=str))
     print(f"  {cut}/{dataset}: {rep['status']}  {cmp['expected_rows']:,} rows, {n_mism:,} cells differ"
-          + (f", {n_red:,} redacted not compared" if n_red else ""))
+          + (f", {n_red:,} redacted not compared" if n_red else "")
+          + (f", {n_mal:,} holding more than one value not compared" if n_mal else ""))
     return 0 if ok else 1
 
 

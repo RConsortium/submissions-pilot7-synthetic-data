@@ -118,6 +118,7 @@ _DATASET = {
     "rows": _INT, "cols": _INT, "cells": _INT, "out_rows": _INT, "out_cols": _INT,
     "mismatched_cells": _INT, "within_tolerance_cells": _INT, "space_only_cells": _INT,
     "redacted_cells": _INT, "mismatched_columns": _COUNTS, "redacted_columns": _COUNTS,
+    "malformed_cells": _INT, "malformed_columns": _COUNTS,
     "missing_columns": [_STR], "extra_columns": [_STR], "carried_columns": [_STR],
     "multiset": _BOOL, "rows_unpaired": _INT, "partitions": _INT,
     "missing_input": ({"missing": _STR, "reason": _STR, "decided": _STR, "columns": [_STR],
@@ -151,8 +152,10 @@ EVIDENCE = {
     "findings": [{"id": _STR, "kind": _STR, "study": _STR, "cut": _STR, "dataset": (_STR, None),
                   "verdict": _STR, "claim": _STR, "page": _STR, "ci": RERUN, "reproduce": [_STR]}],
 }
-SCHEMA_VERSION = 3  # 2 (2026-11-28): meta.define, the provenance of the define results;
-# 3 (2026-11-28): a finding's `ci` names who reruns it (RERUN), no longer whether CI does (a bool)
+SCHEMA_VERSION = 4  # 2 (2026-11-28): meta.define, the provenance of the define results;
+# 3 (2026-11-28): a finding's `ci` names who reruns it (RERUN), no longer whether CI does (a bool);
+# 4 (2026-11-28): a dataset's `malformed_cells` and `malformed_columns`, submitted cells holding more than
+# one value, not compared (phmpt/scripts/verify_compare.py, MALFORMED)
 
 
 class Row:
