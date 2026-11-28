@@ -1,0 +1,682 @@
+# Resolved by yamaa 0.9.0 from the layers its .inspection.json lists, by
+# scripts/specs/resolve_specs.py. Edit the layers, not this file, then rerun it.
+yamaa: '1.0'
+type: spec
+model: ADaM
+domain: ADSLVAI
+keys:
+- STUDYID
+- USUBJID
+input:
+  SRC:
+    path: <adam-dir>/adsl.parquet
+    relative_to: declaring
+    empty_string: missing
+  IS:
+    path: <sdtm-dir>/is.parquet
+    relative_to: declaring
+    empty_string: missing
+  MB:
+    path: <sdtm-dir>/mb.parquet
+    relative_to: declaring
+    empty_string: missing
+  SUPPDV:
+    path: <sdtm-dir>/suppdv.parquet
+    relative_to: declaring
+    empty_string: missing
+  CO:
+    path: <sdtm-dir>/co.parquet
+    relative_to: declaring
+    empty_string: missing
+output:
+  path: <work-dir>/adsl_vai.parquet
+  relative_to: declaring
+  columns:
+  - STUDYID
+  - USUBJID
+  - SUBJID
+  - SITEID
+  - AGE
+  - AGEU
+  - SEX
+  - SEXN
+  - RACE
+  - RACEN
+  - SAFFL
+  - RANDFL
+  - ARM
+  - ARMCD
+  - ACTARM
+  - ACTARMCD
+  - TRTSDT
+  - TRTEDT
+  - TRTSTM
+  - TRTETM
+  - TRT01A
+  - TRT01AN
+  - TRT01P
+  - TRT01PN
+  - TR01SDT
+  - TR01STM
+  - TR01SDTM
+  - TR01EDT
+  - TR01ETM
+  - TR01EDTM
+  - COHORTN
+  - COHORT
+  - VAX101DT
+  - VAX102DT
+  - DOSALVL
+  - DOSALVLN
+  - DOSPLVL
+  - DOSPLVLN
+  - PHASE
+  - PHASEN
+  - COVBLST
+  - EVAL01FL
+  - EVAL02FL
+  - AAI01FL
+  - AAI02FL
+  - AGEGR1
+  - AGEGR1N
+  - AGEGR2
+  - AGEGR2N
+  - TRTPR
+  - TRTPRN
+  - TRTAR
+  - TRTARN
+  - PD1POSDT
+  - TR02SDT
+  - TR02SDTM
+  - TR02EDT
+  - TR02EDTM
+  - TRT02P
+  - TRT02PN
+  - TRT02A
+  - TRT02AN
+  - VAX201DT
+intermediates:
+- id: _SUBJ
+  dataset: SRC
+  key:
+  - USUBJID
+  derivations:
+    _CN:
+      type: float
+      derivation: SRC.COHORTN
+    _V1:
+      type: date
+      derivation: SRC.VAX101DT
+    _V2:
+      type: date
+      derivation: SRC.VAX102DT
+- id: DV_POP3
+  dataset: SUPPDV
+  key:
+  - USUBJID
+  filter: SUPPDV.QNAM = 'CAPE' AND str_contains(SUPPDV.QVAL, 'POP3')
+  order_by:
+  - variable: SUPPDV.QVAL
+    direction: asc
+  keep: first
+  derivations:
+    _QVAL:
+      type: str
+      derivation: SUPPDV.QVAL
+- id: DV_POP5
+  dataset: SUPPDV
+  key:
+  - USUBJID
+  filter: SUPPDV.QNAM = 'CAPE' AND str_contains(SUPPDV.QVAL, 'POP5')
+  order_by:
+  - variable: SUPPDV.QVAL
+    direction: asc
+  keep: first
+  derivations:
+    _QVAL:
+      type: str
+      derivation: SUPPDV.QVAL
+- id: I8_IS
+  dataset: IS
+  key:
+  - USUBJID
+  filter: IS.ISTESTCD <> 'C19NIG' AND IS.ISORRES IS NOT NULL AND IS.ISORRES <> '' AND IS.ISORRES <> 'IND'
+    AND IS.ISORRES <> 'QNS' AND IS.ISORRES <> 'NOT DONE' AND IS.ISTEST IS NOT NULL AND IS._P = 1
+  order_by:
+  - variable: IS.ISSEQ
+    direction: asc
+  keep: first
+  derivations:
+    _CN:
+      type: float
+      derivation: _SUBJ._CN
+    _P:
+      type: int
+      derivation:
+        case:
+        - when: (IS.VISIT = 'V8_MONTH6_S') OR ((IS.VISIT = 'V5_WEEK1_POSTVAX2_S_R' OR IS.VISIT = 'V6_WEEK2_POSTVAX2_S_R'
+            OR IS.VISIT = 'V7_MONTH1_S_R') AND _CN = 1.16) OR ((IS.VISIT = 'V3_MONTH1_POSTVAX2_L' OR IS.VISIT
+            = 'V4_MONTH6_L' OR IS.VISIT = 'V5_WEEK1_POSTVAX2_S' OR IS.VISIT = 'V6_MONTH24_L' OR IS.VISIT
+            = 'V6_WEEK2_POSTVAX2_S' OR IS.VISIT = 'V7_MONTH1_S') AND (_CN IS NULL OR _CN <> 1.16))
+          then: 1
+        - otherwise: 0
+    _X:
+      type: int
+      derivation: 1
+- id: SUBC
+  dataset: CO
+  key:
+  - USUBJID
+  filter: str_contains(CO.VISIT, '_MONTH1_') AND CO.COREF = 'Sample Collected' AND CO.COVAL = 'N'
+  order_by:
+  - variable: CO.COSEQ
+    direction: asc
+  keep: first
+  derivations:
+    _X:
+      type: int
+      derivation: 1
+- id: COV_IS
+  dataset: IS
+  key:
+  - USUBJID
+  filter: IS.ISTESTCD <> 'C19NIG' AND IS.ISORRES IS NOT NULL AND IS.ISORRES <> '' AND IS.ISORRES <> 'IND'
+    AND IS.ISORRES <> 'QNS' AND IS.ISORRES <> 'NOT DONE' AND str_contains(IS.VISIT, 'COVID') AND IS._SUB
+    = 1 AND IS._D >= 28 AND IS._D <= 42
+  order_by:
+  - variable: IS.ISSEQ
+    direction: asc
+  keep: first
+  derivations:
+    _SUB:
+      type: int
+      derivation:
+        case:
+        - when: SUBC._X IS NOT NULL
+          then: 1
+        - otherwise: 0
+    _DT:
+      type: date
+      derivation:
+        to_date:
+          source: IS.ISDTC
+    _V2:
+      type: date
+      derivation: _SUBJ._V2
+    _D:
+      type: int
+      derivation:
+        diff:
+          type: date
+          start: _V2
+          end: _DT
+          unit: day
+          closed: right
+    _X:
+      type: int
+      derivation: 1
+- id: PD1POS
+  dataset: MB
+  key:
+  - USUBJID
+  filter: MB.MBTESTCD = 'RTCOV2NS' AND MB.MBSTRESC = 'POS' AND MB._DT > MB._V1 AND MB._DT <= MB._V2
+  order_by:
+  - variable: MB._DT
+    direction: asc
+  keep: first
+  derivations:
+    _DTC:
+      type: str
+      derivation:
+        str_substr:
+          source: MB.MBDTC
+          start: 1
+          length: 10
+    _DT:
+      type: date
+      derivation:
+        to_date:
+          source: _DTC
+    _V1:
+      type: date
+      derivation: _SUBJ._V1
+    _V2:
+      type: date
+      derivation: _SUBJ._V2
+columns:
+- name: STUDYID
+  type: str
+  label: STUDYID
+- name: USUBJID
+  type: str
+  label: USUBJID
+- name: SUBJID
+  type: str
+  label: SUBJID
+- name: SITEID
+  type: str
+  label: SITEID
+- name: AGE
+  type: float
+  label: AGE
+- name: AGEU
+  type: str
+  label: AGEU
+- name: SEX
+  type: str
+  label: SEX
+- name: SEXN
+  type: float
+  label: SEXN
+- name: RACE
+  type: str
+  label: RACE
+- name: RACEN
+  type: float
+  label: RACEN
+- name: SAFFL
+  type: str
+  label: SAFFL
+- name: RANDFL
+  type: str
+  label: RANDFL
+- name: ARM
+  type: str
+  label: ARM
+- name: ARMCD
+  type: str
+  label: ARMCD
+- name: ACTARM
+  type: str
+  label: ACTARM
+- name: ACTARMCD
+  type: str
+  label: ACTARMCD
+- name: TRTSDT
+  type: date
+  label: TRTSDT
+- name: TRTEDT
+  type: date
+  label: TRTEDT
+- name: TRTSTM
+  type: str
+  label: TRTSTM
+- name: TRTETM
+  type: str
+  label: TRTETM
+- name: TRT01A
+  type: str
+  label: TRT01A
+- name: TRT01AN
+  type: float
+  label: TRT01AN
+- name: TRT01P
+  type: str
+  label: TRT01P
+- name: TRT01PN
+  type: float
+  label: TRT01PN
+- name: TR01SDT
+  type: date
+  label: TR01SDT
+- name: TR01STM
+  type: str
+  label: TR01STM
+- name: TR01SDTM
+  type: datetime
+  label: TR01SDTM
+- name: TR01EDT
+  type: date
+  label: TR01EDT
+- name: TR01ETM
+  type: str
+  label: TR01ETM
+- name: TR01EDTM
+  type: datetime
+  label: TR01EDTM
+- name: COHORTN
+  type: float
+  label: COHORTN
+- name: COHORT
+  type: str
+  label: COHORT
+- name: VAX101DT
+  type: date
+  label: VAX101DT
+- name: VAX102DT
+  type: date
+  label: VAX102DT
+- name: DOSALVL
+  type: str
+  label: DOSALVL
+- name: DOSALVLN
+  type: float
+  label: DOSALVLN
+- name: DOSPLVL
+  type: str
+  label: DOSPLVL
+- name: DOSPLVLN
+  type: float
+  label: DOSPLVLN
+- name: PHASE
+  type: str
+  label: PHASE
+- name: PHASEN
+  type: float
+  label: PHASEN
+- name: COVBLST
+  type: str
+  label: COVBLST
+- name: _INCL8
+  type: str
+- name: _INCL9
+  type: str
+- name: EVAL01FL
+  type: str
+  label: EVAL01FL
+- name: EVAL02FL
+  type: str
+  label: EVAL02FL
+- name: AAI01FL
+  type: str
+  label: AAI01FL
+- name: AAI02FL
+  type: str
+  label: AAI02FL
+- name: AGEGR1
+  type: str
+  label: AGEGR1
+- name: AGEGR1N
+  type: float
+  label: AGEGR1N
+- name: AGEGR2
+  type: str
+  label: AGEGR2
+- name: AGEGR2N
+  type: float
+  label: AGEGR2N
+- name: _AGEST
+  type: str
+- name: TRTPR
+  type: str
+  label: TRTPR
+- name: TRTPRN
+  type: float
+  label: TRTPRN
+- name: TRTAR
+  type: str
+  label: TRTAR
+- name: TRTARN
+  type: float
+  label: TRTARN
+- name: PD1POSDT
+  type: date
+  label: PD1POSDT
+- name: TR02SDT
+  type: date
+  label: TR02SDT
+- name: TR02SDTM
+  type: datetime
+  label: TR02SDTM
+- name: TR02EDT
+  type: date
+  label: TR02EDT
+- name: TR02EDTM
+  type: datetime
+  label: TR02EDTM
+- name: TRT02P
+  type: str
+  label: TRT02P
+- name: TRT02PN
+  type: float
+  label: TRT02PN
+- name: TRT02A
+  type: str
+  label: TRT02A
+- name: TRT02AN
+  type: float
+  label: TRT02AN
+- name: VAX201DT
+  type: date
+  label: VAX201DT
+rows:
+- id: subjects
+  dataset: SRC
+  filter: PHASEN = 1 OR PHASEN = 2
+  derivations:
+    STUDYID:
+      value: SRC.STUDYID
+    USUBJID:
+      value: SRC.USUBJID
+    SUBJID:
+      value: SRC.SUBJID
+    SITEID:
+      value: SRC.SITEID
+    AGE:
+      value: SRC.AGE
+    AGEU:
+      value: SRC.AGEU
+    SEX:
+      value: SRC.SEX
+    SEXN:
+      value: SRC.SEXN
+    RACE:
+      value: SRC.RACE
+    RACEN:
+      value: SRC.RACEN
+    SAFFL:
+      value: SRC.SAFFL
+    RANDFL:
+      value: SRC.RANDFL
+    ARM:
+      value: SRC.ARM
+    ARMCD:
+      value: SRC.ARMCD
+    ACTARM:
+      value: SRC.ACTARM
+    ACTARMCD:
+      value: SRC.ACTARMCD
+    TRTSDT:
+      value: SRC.TRTSDT
+    TRTEDT:
+      value: SRC.TRTEDT
+    TRTSTM:
+      value: SRC.TRTSTM
+    TRTETM:
+      value: SRC.TRTETM
+    TRT01A:
+      value: SRC.TRT01A
+    TRT01AN:
+      value: SRC.TRT01AN
+    TRT01P:
+      value: SRC.TRT01P
+    TRT01PN:
+      value: SRC.TRT01PN
+    TR01SDT:
+      value: SRC.TR01SDT
+    TR01STM:
+      value: SRC.TR01STM
+    TR01SDTM:
+      value: SRC.TR01SDTM
+    TR01EDT:
+      value: SRC.TR01EDT
+    TR01ETM:
+      value: SRC.TR01ETM
+    TR01EDTM:
+      value: SRC.TR01EDTM
+    COHORTN:
+      value: SRC.COHORTN
+    COHORT:
+      value: SRC.COHORT
+    VAX101DT:
+      value: SRC.VAX101DT
+    VAX102DT:
+      value: SRC.VAX102DT
+    DOSALVL:
+      value: SRC.DOSALVL
+    DOSALVLN:
+      value: SRC.DOSALVLN
+    DOSPLVL:
+      value: SRC.DOSPLVL
+    DOSPLVLN:
+      value: SRC.DOSPLVLN
+    PHASE:
+      value: SRC.PHASE
+    PHASEN:
+      value: SRC.PHASEN
+    COVBLST:
+      value: SRC.COVBLST
+    _INCL8:
+      value:
+        case:
+        - when: (I8_IS._X IS NOT NULL OR COV_IS._X IS NOT NULL) AND SRC.VAX102DT IS NOT NULL
+          then: '''Y'''
+        - otherwise: '''N'''
+    _INCL9:
+      value:
+        case:
+        - when: SRC.INCL9FL = 'Y' OR (PHASEN <> 1 AND COV_IS._X IS NOT NULL)
+          then: '''Y'''
+        - otherwise: '''N'''
+    EVAL01FL:
+      value:
+        case:
+        - when: PHASEN = 1 AND SRC.INCL1FL = 'Y' AND SRC.INCL2FL = 'Y' AND SRC.INCL4FL = 'Y' AND SRC.INCL5FL
+            = 'Y' AND SRC.SAFFL = 'Y' AND DV_POP3._QVAL IS NULL
+          then: '''Y'''
+        - otherwise: '''N'''
+    EVAL02FL:
+      value:
+        case:
+        - when: SRC.INCL1FL = 'Y' AND SRC.INCL2FL = 'Y' AND SRC.INCL7FL = 'Y' AND SRC.VAX103DT IS NULL
+            AND _INCL8 = 'Y' AND SRC.SAFFL = 'Y' AND _INCL9 = 'Y' AND DV_POP3._QVAL IS NULL
+          then: '''Y'''
+        - otherwise: '''N'''
+    AAI01FL:
+      value:
+        case:
+        - when: PHASEN = 1 AND SRC.RANDFL = 'Y' AND SRC.SAFFL = 'Y' AND (SRC.VAX101DT IS NOT NULL OR SRC.VAX102DT
+            IS NOT NULL) AND SRC.INCL3FL = 'Y' AND (DV_POP3._QVAL IS NULL OR DV_POP5._QVAL IS NULL)
+          then: '''Y'''
+        - otherwise: '''N'''
+    AAI02FL:
+      value:
+        case:
+        - when: SRC.RANDFL = 'Y' AND SRC.SAFFL = 'Y' AND SRC.VAX102DT IS NOT NULL AND _INCL8 = 'Y' AND
+            (DV_POP3._QVAL IS NULL OR DV_POP5._QVAL IS NULL)
+          then: '''Y'''
+        - otherwise: '''N'''
+    AGEGR1:
+      value:
+        case:
+        - when: SRC.AGE <= 55
+          then: '''18-55 Years'''
+        - when: PHASEN = 1
+          then: '''65-85 Years'''
+        - otherwise: '''56-85 Years'''
+    AGEGR1N:
+      value:
+        case:
+        - when: SRC.AGE <= 55
+          then: 1
+        - when: PHASEN = 1
+          then: 2
+        - otherwise: 3
+    AGEGR2:
+      value:
+        case:
+        - when: SRC.AGETR01 >= 18 AND SRC.AGETR01 <= 34
+          then: '''18-34 Years'''
+        - when: SRC.AGETR01 >= 35 AND SRC.AGETR01 <= 55
+          then: '''35-55 Years'''
+    AGEGR2N:
+      value:
+        case:
+        - when: SRC.AGETR01 >= 18 AND SRC.AGETR01 <= 34
+          then: 1
+        - when: SRC.AGETR01 >= 35 AND SRC.AGETR01 <= 55
+          then: 2
+    _AGEST:
+      value:
+        case:
+        - when: SRC.AGE <= 55
+          then: '''18-55'''
+        - otherwise: '''56-85'''
+    TRTPR:
+      value:
+        case:
+        - when: PHASEN = 1 AND str_contains(TRT01P, '^BNT162b1')
+          then: '''BNT162b1'''
+        - when: PHASEN = 1 AND str_contains(TRT01P, '^BNT162b2')
+          then: '''BNT162b2'''
+        - when: PHASEN = 1
+          then: TRT01P
+        - when: TRT01P IS NOT NULL
+          then:
+            str_template:
+              template: '{TRT01P} (*ESC*){{unicode 2013}} {_AGEST}'
+    TRTPRN:
+      value:
+        case:
+        - when: PHASEN = 1 AND str_contains(TRT01P, '^BNT162b1')
+          then: 11
+        - when: PHASEN = 1 AND str_contains(TRT01P, '^BNT162b2')
+          then: 12
+        - when: PHASEN = 1
+          then: 13
+        - when: TRT01P = 'Placebo' AND _AGEST = '18-55'
+          then: 3
+        - when: TRT01P = 'Placebo'
+          then: 4
+        - when: _AGEST = '18-55'
+          then: 1
+        - otherwise: 2
+    TRTAR:
+      value:
+        case:
+        - when: PHASEN = 1 AND str_contains(TRT01A, '^BNT162b1')
+          then: '''BNT162b1'''
+        - when: PHASEN = 1 AND str_contains(TRT01A, '^BNT162b2')
+          then: '''BNT162b2'''
+        - when: PHASEN = 1
+          then: TRT01A
+        - when: TRT01A IS NOT NULL
+          then:
+            str_template:
+              template: '{TRT01A} (*ESC*){{unicode 2013}} {_AGEST}'
+    TRTARN:
+      value:
+        case:
+        - when: PHASEN = 1 AND str_contains(TRT01A, '^BNT162b1')
+          then: 11
+        - when: PHASEN = 1 AND str_contains(TRT01A, '^BNT162b2')
+          then: 12
+        - when: PHASEN = 1
+          then: 13
+        - when: TRT01A = 'Placebo' AND _AGEST = '18-55'
+          then: 3
+        - when: TRT01A = 'Placebo'
+          then: 4
+        - when: _AGEST = '18-55'
+          then: 1
+        - otherwise: 2
+    PD1POSDT:
+      value: PD1POS._DT
+    TR02SDT:
+      value: null
+    TR02SDTM:
+      value: null
+    TR02EDT:
+      value: null
+    TR02EDTM:
+      value: null
+    TRT02P:
+      value: null
+    TRT02PN:
+      value: null
+    TRT02A:
+      value: null
+    TRT02AN:
+      value: null
+    VAX201DT:
+      value: null

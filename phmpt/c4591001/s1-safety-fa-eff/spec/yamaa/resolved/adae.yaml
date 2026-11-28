@@ -1,0 +1,3428 @@
+# Resolved by yamaa 0.9.0 from the layers its .inspection.json lists, by
+# scripts/specs/resolve_specs.py. Edit the layers, not this file, then rerun it.
+yamaa: '1.0'
+type: spec
+model: ADaM
+domain: ADAE
+keys:
+- STUDYID
+- USUBJID
+- AESEQ
+input:
+  AE:
+    path: ../../../s1/spec/yamaa/<sdtm-dir>/ae.parquet
+    relative_to: declaring
+    empty_string: missing
+  SUPPAE:
+    path: ../../../s1/spec/yamaa/<sdtm-dir>/suppae.parquet
+    relative_to: declaring
+    empty_string: missing
+  EX:
+    path: ../../../s1/spec/yamaa/<sdtm-dir>/ex.parquet
+    relative_to: declaring
+    empty_string: missing
+  ADSL:
+    path: ../../../s1/spec/yamaa/<adam-dir>/adsl.parquet
+    relative_to: declaring
+    empty_string: missing
+    key:
+    - STUDYID
+    - USUBJID
+output:
+  path: ../../../s1/spec/yamaa/<adam-dir>/adae-yamaa.parquet
+  relative_to: declaring
+  columns:
+  - SUBJID
+  - SITEID
+  - ARM
+  - ARMCD
+  - ACTARM
+  - ACTARMCD
+  - AGE
+  - AGEU
+  - AGEGR1
+  - AGEGR1N
+  - AGEGR2
+  - AGEGR2N
+  - AGEGR3
+  - AGEGR3N
+  - RACE
+  - RACEN
+  - SEX
+  - SEXN
+  - ETHNIC
+  - ETHNICN
+  - COUNTRY
+  - ARACE
+  - ARACEN
+  - TRTSDT
+  - TRTSTM
+  - TRTSDTM
+  - TRTEDT
+  - TRTETM
+  - TRTEDTM
+  - TRT01A
+  - TRT01AN
+  - TRT01P
+  - TRT01PN
+  - VAX101DT
+  - VAX101TM
+  - VAX102DT
+  - VAX102TM
+  - VAX103DT
+  - VAX103TM
+  - SAFFL
+  - COHORT
+  - COHORTN
+  - DOSALVL
+  - DOSALVLN
+  - DOSPLVL
+  - DOSPLVLN
+  - VAX101
+  - VAX102
+  - VAX103
+  - V01DT
+  - V02DT
+  - RANDFL
+  - PHASE
+  - PHASEN
+  - DS30KFL
+  - COVBLST
+  - MULENRFL
+  - STUDYID
+  - USUBJID
+  - AESEQ
+  - AECAT
+  - AESPID
+  - AETERM
+  - AEDECOD
+  - AEBDSYCD
+  - AEBODSYS
+  - AELLT
+  - AELLTCD
+  - AEPTCD
+  - AEHLT
+  - AEHLTCD
+  - AEHLGT
+  - AEHLGTCD
+  - AESOC
+  - AESOCCD
+  - AESTDTC
+  - AESTDY
+  - AEENDTC
+  - AEENDY
+  - AEENRTPT
+  - AEENTPT
+  - AETOXGR
+  - DICTVER
+  - ADESFL
+  - ASTDT
+  - ASTDTF
+  - ASTDY
+  - ASTTM
+  - ASTDTM
+  - AENDT
+  - AENDY
+  - AENTM
+  - AENDTM
+  - ADURN
+  - ADURU
+  - AESER
+  - AESCONG
+  - AESDISAB
+  - AESDTH
+  - AESHOSP
+  - AESLIFE
+  - AESMIE
+  - AEMERES
+  - AEREL
+  - AERELNST
+  - AERELTXT
+  - AEACN
+  - AECMGIV
+  - AENDGIV
+  - AEOUT
+  - AESUBJDC
+  - AEREFID
+  - AERELN
+  - AREL
+  - ARELN
+  - AETOXGRN
+  - ATOXGR
+  - ATOXGRN
+  - AEMEFL
+  - AETPDOS
+  - AEIMMFL
+  - APERIOD
+  - APERIODC
+  - APERSDT
+  - APERSTM
+  - APERSDTM
+  - APEREDT
+  - APERETM
+  - APEREDTM
+  - VPHASE
+  - VPHASEN
+  - INWDFL
+  - PREFL
+  - VAXNO
+  order_by:
+  - variable: USUBJID
+    direction: asc
+  - variable: AESEQ
+    direction: asc
+intermediates:
+- id: EX_PRD2
+  dataset: EX
+  key:
+  - USUBJID
+  filter: (str_contains(EX.VISIT, '_VAX3') OR str_contains(EX.VISIT, '_VAX4')) AND EX.EXSTDTC IS NOT NULL
+  order_by:
+  - variable: EX._EXSTDT
+    direction: asc
+  keep: first
+  derivations:
+    _EXSTDT:
+      type: date
+      derivation:
+        to_date:
+          source: EX.EXSTDTC
+- id: EX_VAX_DTM
+  dataset: EX
+  key:
+  - USUBJID
+  filter: EX.EXTPTREF IN ('VACCINATION 1', 'VACCINATION 2', 'VACCINATION 3', 'VACCINATION 4', 'UNPLANNED
+    VACCINATION') AND EX.EXSTDTC IS NOT NULL
+  order_by:
+  - variable: EX._EXSTDT
+    direction: asc
+  keep: first
+  pivot:
+    name: _EXTN_TXT
+    value: _DTM
+    fields:
+    - VAX101
+    - VAX102
+    - VAX10U
+    - VAX201
+    - VAX202
+    - VAX20U
+  derivations:
+    _PRD2DT:
+      type: date
+      derivation: EX_PRD2._EXSTDT
+    _EXSTDT:
+      type: date
+      derivation:
+        to_date:
+          source: EX.EXSTDTC
+    _PERIODN:
+      type: int
+      derivation:
+        case:
+        - when: _PRD2DT IS NULL
+          then: 1
+        - when: _EXSTDT < _PRD2DT
+          then: 1
+        - otherwise: 2
+    _EXTMP:
+      type: int
+      derivation:
+        mapping:
+          source:
+            variable: EX.EXTPTREF
+          dict:
+            VACCINATION 1: 1
+            VACCINATION 3: 3
+            VACCINATION 2: 2
+            VACCINATION 4: 2
+            UNPLANNED VACCINATION: 3
+          case_sensitive: true
+          unmapped: null
+    _EXTN:
+      type: int
+      derivation: _PERIODN * 100 + _EXTMP
+    _EXTN_TXT:
+      type: str
+      derivation:
+        case:
+        - when: _EXTN = 101
+          then: '''VAX101'''
+        - when: _EXTN = 102
+          then: '''VAX102'''
+        - when: _EXTN = 103
+          then: '''VAX10U'''
+        - when: _EXTN = 201
+          then: '''VAX201'''
+        - when: _EXTN = 202
+          then: '''VAX202'''
+        - when: _EXTN = 203
+          then: '''VAX20U'''
+        - otherwise: ''''''
+    _DTM:
+      type: datetime
+      derivation:
+        impute:
+          type: datetime
+          source: EX.EXSTDTC
+          time: first
+- id: SUPPAE_P
+  dataset: SUPPAE
+  key:
+  - STUDYID
+  - USUBJID
+  - AESEQ
+  filter: SUPPAE.QNAM IN ('DICTVER', 'AESUBJDC', 'AECMGIV', 'AENDGIV', 'AEMERES', 'AERELTXT', 'AEMEFL',
+    'AEAENO') AND SUPPAE.IDVAR = 'AESEQ'
+  pivot:
+    name: QNAM
+    value: QVAL
+    fields:
+    - DICTVER
+    - AESUBJDC
+    - AECMGIV
+    - AENDGIV
+    - AEMERES
+    - AERELTXT
+    - AEMEFL
+    - AEAENO
+  derivations:
+    AESEQ:
+      type: int
+      derivation: SUPPAE.IDVARVAL
+- id: ADSL_R
+  dataset: ADSL
+  key:
+  - STUDYID
+  - USUBJID
+  derivations:
+    _TRTSDT:
+      type: date
+      derivation: ADSL.TRTSDT
+    _TRTSTM:
+      type: time
+      derivation: ADSL.TRTSTM
+    _TRTSDTM:
+      type: datetime
+      derivation: ADSL.TRTSDTM
+    _TR01SDT:
+      type: date
+      derivation: ADSL.TR01SDT
+    _TR01STM:
+      type: time
+      derivation: ADSL.TR01STM
+    _TR01SDTM:
+      type: datetime
+      derivation: ADSL.TR01SDTM
+    _TR01EDTM:
+      type: datetime
+      derivation: ADSL.TR01EDTM
+    _TR02SDT:
+      type: date
+      derivation: null
+    _TR02STM:
+      type: time
+      derivation: null
+    _TR02SDTM:
+      type: datetime
+      derivation: null
+    _TR02EDTM:
+      type: datetime
+      derivation: null
+    _VAX101DT:
+      type: date
+      derivation: ADSL.VAX101DT
+    _VAX102DT:
+      type: date
+      derivation: ADSL.VAX102DT
+    _VAX10UDT:
+      type: date
+      derivation: ADSL.VAX103DT
+    _VAX201DT:
+      type: date
+      derivation: null
+    _VAX202DT:
+      type: date
+      derivation: null
+    _V01DT:
+      type: date
+      derivation: ADSL.V01DT
+    _V02DT:
+      type: date
+      derivation: ADSL.V02DT
+    _V03DT:
+      type: date
+      derivation: null
+    _V04DT:
+      type: date
+      derivation: null
+    _UNBLNDDT:
+      type: date
+      derivation: null
+    _TRT01AN:
+      type: int
+      derivation: ADSL.TRT01AN
+    _TRT02AN:
+      type: int
+      derivation: null
+- id: _AE
+  dataset: AE
+  key:
+  - STUDYID
+  - USUBJID
+  - AESEQ
+  derivations:
+    _SDTM:
+      type: datetime
+      derivation:
+        impute:
+          type: datetime
+          source: AE.AESTDTC
+          month: 1
+          day: first
+          time: first
+    _SDT:
+      type: date
+      derivation:
+        to_date:
+          source: _SDTM
+    _SDTF:
+      type: str
+      derivation:
+        imputation_flag:
+          source: _SDTM
+          part: date
+          seconds_collected: true
+    _STMF:
+      type: str
+      derivation:
+        imputation_flag:
+          source: _SDTM
+          part: time
+          seconds_collected: true
+    _EDTM:
+      type: datetime
+      derivation:
+        impute:
+          type: datetime
+          source: AE.AEENDTC
+          month: 12
+          day: last
+          time: last
+    _EDTF:
+      type: str
+      derivation:
+        imputation_flag:
+          source: _EDTM
+          part: date
+          seconds_collected: true
+    _ENTMF:
+      type: str
+      derivation:
+        imputation_flag:
+          source: _EDTM
+          part: time
+          seconds_collected: true
+    _AENDT:
+      type: date
+      derivation:
+        case:
+        - when: _EDTF IS NULL
+          then:
+            to_date:
+              source: _EDTM
+    _AENTM:
+      type: time
+      derivation:
+        case:
+        - when: _ENTMF IS NULL OR _ENTMF = 'S'
+          then:
+            to_time:
+              source: _EDTM
+    _AENDTM:
+      type: datetime
+      derivation:
+        case:
+        - when: _AENTM IS NOT NULL
+          then: _EDTM
+    _ASTDT_RAW:
+      type: date
+      derivation:
+        case:
+        - when: AE.AESTDTC IS NULL AND AE.AEENDTC IS NULL
+          then: ADSL_R._TRTSDT
+        - otherwise: _SDT
+    _ASTDTF_RAW:
+      type: str
+      derivation:
+        case:
+        - when: AE.AESTDTC IS NULL AND AE.AEENDTC IS NULL
+          then: '''Y'''
+        - otherwise: _SDTF
+    _ASTTM_RAW:
+      type: time
+      derivation:
+        case:
+        - when: AE.AESTDTC IS NULL AND AE.AEENDTC IS NULL AND ADSL_R._TRTSTM IS NOT NULL
+          then: ADSL_R._TRTSTM
+        - otherwise:
+            to_time:
+              source: _SDTM
+    _ASTTMF_RAW:
+      type: str
+      derivation:
+        case:
+        - when: AE.AESTDTC IS NULL AND AE.AEENDTC IS NULL AND ADSL_R._TRTSTM IS NOT NULL
+          then: '''H'''
+        - otherwise: _STMF
+    _TOD:
+      type: int
+      derivation:
+        time_of_day:
+          source: _SDTM
+    _DM101:
+      type: int
+      derivation:
+        diff:
+          type: date
+          start: _ASTDT_RAW
+          end: ADSL_R._VAX101DT
+          unit: month
+          closed: right
+    _DY101:
+      type: int
+      derivation:
+        diff:
+          type: date
+          start: _ASTDT_RAW
+          end: ADSL_R._VAX101DT
+          unit: year
+          closed: right
+    _DM102:
+      type: int
+      derivation:
+        diff:
+          type: date
+          start: _ASTDT_RAW
+          end: ADSL_R._VAX102DT
+          unit: month
+          closed: right
+    _DY102:
+      type: int
+      derivation:
+        diff:
+          type: date
+          start: _ASTDT_RAW
+          end: ADSL_R._VAX102DT
+          unit: year
+          closed: right
+    _DM10U:
+      type: int
+      derivation:
+        diff:
+          type: date
+          start: _ASTDT_RAW
+          end: ADSL_R._VAX10UDT
+          unit: month
+          closed: right
+    _DY10U:
+      type: int
+      derivation:
+        diff:
+          type: date
+          start: _ASTDT_RAW
+          end: ADSL_R._VAX10UDT
+          unit: year
+          closed: right
+    _DM201:
+      type: int
+      derivation:
+        diff:
+          type: date
+          start: _ASTDT_RAW
+          end: ADSL_R._VAX201DT
+          unit: month
+          closed: right
+    _DY201:
+      type: int
+      derivation:
+        diff:
+          type: date
+          start: _ASTDT_RAW
+          end: ADSL_R._VAX201DT
+          unit: year
+          closed: right
+    _DM202:
+      type: int
+      derivation:
+        diff:
+          type: date
+          start: _ASTDT_RAW
+          end: ADSL_R._VAX202DT
+          unit: month
+          closed: right
+    _DY202:
+      type: int
+      derivation:
+        diff:
+          type: date
+          start: _ASTDT_RAW
+          end: ADSL_R._VAX202DT
+          unit: year
+          closed: right
+    _C_D101:
+      type: date
+      derivation:
+        case:
+        - when: _ASTDTF_RAW = 'D' AND _DM101 = 0 AND ADSL_R._VAX101DT >= _ASTDT_RAW AND (_AENDT IS NULL
+            OR _AENDT > ADSL_R._VAX101DT)
+          then: ADSL_R._VAX101DT
+    _C_D102:
+      type: date
+      derivation:
+        case:
+        - when: _ASTDTF_RAW = 'D' AND _DM102 = 0 AND ADSL_R._VAX102DT >= _ASTDT_RAW AND (_AENDT IS NULL
+            OR _AENDT > ADSL_R._VAX102DT)
+          then: ADSL_R._VAX102DT
+    _C_D10U:
+      type: date
+      derivation:
+        case:
+        - when: _ASTDTF_RAW = 'D' AND _DM10U = 0 AND ADSL_R._VAX10UDT >= _ASTDT_RAW AND (_AENDT IS NULL
+            OR _AENDT > ADSL_R._VAX10UDT)
+          then: ADSL_R._VAX10UDT
+    _C_D201:
+      type: date
+      derivation:
+        case:
+        - when: _ASTDTF_RAW = 'D' AND _DM201 = 0 AND ADSL_R._VAX201DT >= _ASTDT_RAW AND (_AENDT IS NULL
+            OR _AENDT > ADSL_R._VAX201DT)
+          then: ADSL_R._VAX201DT
+    _C_D202:
+      type: date
+      derivation:
+        case:
+        - when: _ASTDTF_RAW = 'D' AND _DM202 = 0 AND ADSL_R._VAX202DT >= _ASTDT_RAW AND (_AENDT IS NULL
+            OR _AENDT > ADSL_R._VAX202DT)
+          then: ADSL_R._VAX202DT
+    _C_M101:
+      type: date
+      derivation:
+        case:
+        - when: _ASTDTF_RAW = 'M' AND _DY101 = 0 AND ADSL_R._VAX101DT >= _ASTDT_RAW AND _AENDT IS NOT
+            NULL AND _AENDT < ADSL_R._VAX101DT
+          then: _ASTDT_RAW
+        - when: _ASTDTF_RAW = 'M' AND _DY101 = 0 AND ADSL_R._VAX101DT >= _ASTDT_RAW AND (_AENDT IS NULL
+            OR ADSL_R._VAX101DT <= _AENDT)
+          then: ADSL_R._VAX101DT
+    _C_M102:
+      type: date
+      derivation:
+        case:
+        - when: _ASTDTF_RAW = 'M' AND _DY102 = 0 AND ADSL_R._VAX102DT >= _ASTDT_RAW AND _AENDT IS NOT
+            NULL AND _AENDT < ADSL_R._VAX102DT
+          then: _ASTDT_RAW
+        - when: _ASTDTF_RAW = 'M' AND _DY102 = 0 AND ADSL_R._VAX102DT >= _ASTDT_RAW AND (_AENDT IS NULL
+            OR ADSL_R._VAX102DT <= _AENDT)
+          then: ADSL_R._VAX102DT
+    _C_M10U:
+      type: date
+      derivation:
+        case:
+        - when: _ASTDTF_RAW = 'M' AND _DY10U = 0 AND ADSL_R._VAX10UDT >= _ASTDT_RAW AND _AENDT IS NOT
+            NULL AND _AENDT < ADSL_R._VAX10UDT
+          then: _ASTDT_RAW
+        - when: _ASTDTF_RAW = 'M' AND _DY10U = 0 AND ADSL_R._VAX10UDT >= _ASTDT_RAW AND (_AENDT IS NULL
+            OR ADSL_R._VAX10UDT <= _AENDT)
+          then: ADSL_R._VAX10UDT
+    _C_M201:
+      type: date
+      derivation:
+        case:
+        - when: _ASTDTF_RAW = 'M' AND _DY201 = 0 AND ADSL_R._VAX201DT >= _ASTDT_RAW AND _AENDT IS NOT
+            NULL AND _AENDT < ADSL_R._VAX201DT
+          then: _ASTDT_RAW
+        - when: _ASTDTF_RAW = 'M' AND _DY201 = 0 AND ADSL_R._VAX201DT >= _ASTDT_RAW AND (_AENDT IS NULL
+            OR ADSL_R._VAX201DT <= _AENDT)
+          then: ADSL_R._VAX201DT
+    _C_M202:
+      type: date
+      derivation:
+        case:
+        - when: _ASTDTF_RAW = 'M' AND _DY202 = 0 AND ADSL_R._VAX202DT >= _ASTDT_RAW AND _AENDT IS NOT
+            NULL AND _AENDT < ADSL_R._VAX202DT
+          then: _ASTDT_RAW
+        - when: _ASTDTF_RAW = 'M' AND _DY202 = 0 AND ADSL_R._VAX202DT >= _ASTDT_RAW AND (_AENDT IS NULL
+            OR ADSL_R._VAX202DT <= _AENDT)
+          then: ADSL_R._VAX202DT
+    _ASTDT:
+      type: date
+      derivation:
+        first_available:
+          sources:
+          - variable: _C_D101
+          - variable: _C_D102
+          - variable: _C_D10U
+          - variable: _C_D201
+          - variable: _C_D202
+          - variable: _C_M101
+          - variable: _C_M102
+          - variable: _C_M10U
+          - variable: _C_M201
+          - variable: _C_M202
+          - variable: _ASTDT_RAW
+    _ASTDT_MIDNIGHT:
+      type: datetime
+      derivation:
+        impute:
+          type: datetime
+          source: _ASTDT
+          time: first
+    _ASTDTM_BASE:
+      type: datetime
+      derivation:
+        shift:
+          type: datetime
+          source: _ASTDT_MIDNIGHT
+          amount: _TOD
+          unit: second
+    _ASTDTM_MID:
+      type: datetime
+      derivation:
+        case:
+        - when: _ASTDT = ADSL_R._VAX202DT AND _ASTTMF_RAW = 'H'
+          then: EX_VAX_DTM.VAX202
+        - when: _ASTDT = ADSL_R._VAX201DT AND _ASTTMF_RAW = 'H'
+          then: EX_VAX_DTM.VAX201
+        - when: _ASTDT = ADSL_R._VAX10UDT AND _ASTTMF_RAW = 'H'
+          then: EX_VAX_DTM.VAX10U
+        - when: _ASTDT = ADSL_R._VAX102DT AND _ASTTMF_RAW = 'H'
+          then: EX_VAX_DTM.VAX102
+        - when: _ASTDT = ADSL_R._VAX101DT AND _ASTTMF_RAW = 'H'
+          then: EX_VAX_DTM.VAX101
+        - when: AE.AESTDTC IS NULL AND AE.AEENDTC IS NULL AND ADSL_R._TRTSTM IS NOT NULL
+          then: ADSL_R._TRTSDTM
+        - otherwise: _ASTDTM_BASE
+    _ASTDY_RAW:
+      type: int
+      derivation:
+        case:
+        - when: (_ASTDTM_MID IS NOT NULL AND EX_VAX_DTM.VAX202 IS NOT NULL AND _ASTDTM_MID >= EX_VAX_DTM.VAX202)
+            OR (_ASTDTM_MID IS NULL AND _ASTDT IS NOT NULL AND ADSL_R._VAX202DT IS NOT NULL AND _ASTDT
+            >= ADSL_R._VAX202DT)
+          then:
+            study_day:
+              source: _ASTDT
+              reference: ADSL_R._VAX202DT
+        - when: (_ASTDTM_MID IS NOT NULL AND EX_VAX_DTM.VAX201 IS NOT NULL AND _ASTDTM_MID >= EX_VAX_DTM.VAX201)
+            OR (_ASTDTM_MID IS NULL AND _ASTDT IS NOT NULL AND ADSL_R._VAX201DT IS NOT NULL AND _ASTDT
+            >= ADSL_R._VAX201DT)
+          then:
+            study_day:
+              source: _ASTDT
+              reference: ADSL_R._VAX201DT
+        - when: (_ASTDTM_MID IS NOT NULL AND EX_VAX_DTM.VAX10U IS NOT NULL AND _ASTDTM_MID >= EX_VAX_DTM.VAX10U)
+            OR (_ASTDTM_MID IS NULL AND _ASTDT IS NOT NULL AND ADSL_R._VAX10UDT IS NOT NULL AND _ASTDT
+            >= ADSL_R._VAX10UDT)
+          then:
+            study_day:
+              source: _ASTDT
+              reference: ADSL_R._VAX10UDT
+        - when: (_ASTDTM_MID IS NOT NULL AND EX_VAX_DTM.VAX102 IS NOT NULL AND _ASTDTM_MID >= EX_VAX_DTM.VAX102)
+            OR (_ASTDTM_MID IS NULL AND _ASTDT IS NOT NULL AND ADSL_R._VAX102DT IS NOT NULL AND _ASTDT
+            >= ADSL_R._VAX102DT)
+          then:
+            study_day:
+              source: _ASTDT
+              reference: ADSL_R._VAX102DT
+        - otherwise:
+            study_day:
+              source: _ASTDT
+              reference: ADSL_R._VAX101DT
+    _AENDY:
+      type: int
+      derivation:
+        case:
+        - when: (_ASTDTM_MID IS NOT NULL AND EX_VAX_DTM.VAX202 IS NOT NULL AND _ASTDTM_MID >= EX_VAX_DTM.VAX202)
+            OR (_ASTDTM_MID IS NULL AND _ASTDT IS NOT NULL AND ADSL_R._VAX202DT IS NOT NULL AND _ASTDT
+            >= ADSL_R._VAX202DT)
+          then:
+            study_day:
+              source: _AENDT
+              reference: ADSL_R._VAX202DT
+        - when: (_ASTDTM_MID IS NOT NULL AND EX_VAX_DTM.VAX201 IS NOT NULL AND _ASTDTM_MID >= EX_VAX_DTM.VAX201)
+            OR (_ASTDTM_MID IS NULL AND _ASTDT IS NOT NULL AND ADSL_R._VAX201DT IS NOT NULL AND _ASTDT
+            >= ADSL_R._VAX201DT)
+          then:
+            study_day:
+              source: _AENDT
+              reference: ADSL_R._VAX201DT
+        - when: (_ASTDTM_MID IS NOT NULL AND EX_VAX_DTM.VAX10U IS NOT NULL AND _ASTDTM_MID >= EX_VAX_DTM.VAX10U)
+            OR (_ASTDTM_MID IS NULL AND _ASTDT IS NOT NULL AND ADSL_R._VAX10UDT IS NOT NULL AND _ASTDT
+            >= ADSL_R._VAX10UDT)
+          then:
+            study_day:
+              source: _AENDT
+              reference: ADSL_R._VAX10UDT
+        - when: (_ASTDTM_MID IS NOT NULL AND EX_VAX_DTM.VAX102 IS NOT NULL AND _ASTDTM_MID >= EX_VAX_DTM.VAX102)
+            OR (_ASTDTM_MID IS NULL AND _ASTDT IS NOT NULL AND ADSL_R._VAX102DT IS NOT NULL AND _ASTDT
+            >= ADSL_R._VAX102DT)
+          then:
+            study_day:
+              source: _AENDT
+              reference: ADSL_R._VAX102DT
+        - when: _ASTDT IS NOT NULL
+          then:
+            study_day:
+              source: _AENDT
+              reference: ADSL_R._VAX101DT
+    _DUR_DAYS:
+      type: int
+      derivation:
+        diff:
+          type: date
+          start: _ASTDT
+          end: _AENDT
+          unit: day
+          closed: right
+    _ADURN:
+      type: float
+      derivation:
+        case:
+        - when: _ASTDT IS NOT NULL AND _ASTDTF_RAW IS NULL AND _AENDT IS NOT NULL
+          then: _DUR_DAYS + 1
+    _ADURU:
+      type: str
+      derivation:
+        case:
+        - when: _ASTDT IS NOT NULL AND _ASTDTF_RAW IS NULL AND _AENDT IS NOT NULL
+          then: '''DAYS'''
+    _S_TR02M1S:
+      type: datetime
+      derivation:
+        shift:
+          type: datetime
+          source: ADSL_R._TR02SDTM
+          amount: -1
+          unit: second
+    _S_TR01P365D:
+      type: datetime
+      derivation:
+        shift:
+          type: datetime
+          source: ADSL_R._TR01EDTM
+          amount: 365
+          unit: day
+    _AP01SDTM:
+      type: datetime
+      derivation: ADSL_R._TR01SDTM
+    _AP01EDTM:
+      type: datetime
+      derivation: _S_TR01P365D
+    _AP02SDTM:
+      type: datetime
+      derivation: ADSL_R._TR02SDTM
+    _AP02EDTM:
+      type: datetime
+      derivation:
+        shift:
+          type: datetime
+          source: ADSL_R._TR02EDTM
+          amount: 365
+          unit: day
+    _AP01SDT:
+      type: date
+      derivation: ADSL_R._TR01SDT
+    _AP02SDT:
+      type: date
+      derivation: ADSL_R._TR02SDT
+    _AP01STM:
+      type: time
+      derivation: ADSL_R._TR01STM
+    _AP02STM:
+      type: time
+      derivation: ADSL_R._TR02STM
+    _AP01EDT:
+      type: date
+      derivation:
+        to_date:
+          source: _AP01EDTM
+    _AP02EDT:
+      type: date
+      derivation:
+        to_date:
+          source: _AP02EDTM
+    _AP01ETM:
+      type: time
+      derivation:
+        to_time:
+          source: _AP01EDTM
+    _AP02ETM:
+      type: time
+      derivation:
+        to_time:
+          source: _AP02EDTM
+    _PRDCNT:
+      type: int
+      derivation:
+        case:
+        - when: ADSL_R._TRT01AN IS NOT NULL AND ADSL_R._TRT02AN IS NOT NULL
+          then: 2
+        - when: ADSL_R._TRT01AN IS NOT NULL OR ADSL_R._TRT02AN IS NOT NULL
+          then: 1
+        - otherwise: 0
+    _LAST_APEDTM:
+      type: datetime
+      derivation:
+        case:
+        - when: _PRDCNT = 2
+          then: _AP02EDTM
+        - otherwise: _AP01EDTM
+    _LAST_APEDTM_P9999:
+      type: datetime
+      derivation:
+        shift:
+          type: datetime
+          source: _LAST_APEDTM
+          amount: 9999
+          unit: day
+    _ASTDTMV:
+      type: datetime
+      derivation:
+        case:
+        - when: _ASTDTF_RAW = 'Y' AND ADSL_R._TRTSTM IS NOT NULL
+          then: ADSL_R._TRTSDTM
+        - when: _ASTTM_RAW IS NOT NULL
+          then: _ASTDTM_BASE
+        - otherwise:
+            impute:
+              type: datetime
+              source: _ASTDT
+              time: last
+    _PHASE_ORD:
+      type: int
+      derivation:
+        case:
+        - when: _ASTDTMV < _AP01SDTM
+          then: 0
+        - when: _ASTDTMV <= _AP01EDTM AND _PRDCNT >= 1
+          then: 1
+        - when: _ASTDTMV < _AP02SDTM AND _PRDCNT = 2
+          then: 2
+        - when: _ASTDTMV <= _AP02EDTM AND _PRDCNT = 2
+          then: 3
+        - when: _ASTDTMV > _LAST_APEDTM AND _ASTDTMV <= _LAST_APEDTM_P9999 AND _PRDCNT >= 1
+          then: 4
+        - otherwise: -1
+    _P:
+      type: int
+      derivation:
+        case:
+        - when: _ASTDTMV < _AP01SDTM
+          then: 1
+        - when: _ASTDTMV <= _AP01EDTM AND _PRDCNT >= 1
+          then: 1
+        - when: _ASTDTMV < _AP02SDTM AND _PRDCNT = 2
+          then: 2
+        - when: _ASTDTMV <= _AP02EDTM AND _PRDCNT = 2
+          then: 2
+        - when: _ASTDTMV > _LAST_APEDTM AND _ASTDTMV <= _LAST_APEDTM_P9999 AND _PRDCNT >= 1
+          then: _PRDCNT
+    _APERIODC_MID:
+      type: str
+      derivation:
+        case:
+        - when: _P = 1
+          then: '''Period 01'''
+        - when: _P = 2
+          then: '''Period 02'''
+    _APERSDT_MID:
+      type: date
+      derivation:
+        case:
+        - when: _P = 1
+          then: _AP01SDT
+        - when: _P = 2
+          then: _AP02SDT
+    _APERSTM_MID:
+      type: time
+      derivation:
+        case:
+        - when: _P = 1
+          then: _AP01STM
+        - when: _P = 2
+          then: _AP02STM
+    _APERSDTM_MID:
+      type: datetime
+      derivation:
+        case:
+        - when: _P = 1
+          then: _AP01SDTM
+        - when: _P = 2
+          then: _AP02SDTM
+    _APEREDT_MID:
+      type: date
+      derivation:
+        case:
+        - when: _P = 1
+          then: _AP01EDT
+        - when: _P = 2
+          then: _AP02EDT
+    _APERETM_MID:
+      type: time
+      derivation:
+        case:
+        - when: _P = 1
+          then: _AP01ETM
+        - when: _P = 2
+          then: _AP02ETM
+    _APEREDTM_MID:
+      type: datetime
+      derivation:
+        case:
+        - when: _P = 1
+          then: _AP01EDTM
+        - when: _P = 2
+          then: _AP02EDTM
+    _PREFL:
+      type: str
+      derivation:
+        case:
+        - when: (_ASTDTM_MID IS NOT NULL AND ADSL_R._TRTSDTM IS NOT NULL AND _ASTDTM_MID < ADSL_R._TRTSDTM)
+            OR (_ASTDTM_MID IS NULL AND _ASTDT IS NOT NULL AND ADSL_R._TRTSDT IS NOT NULL AND _ASTDT <
+            ADSL_R._TRTSDT) OR ADSL_R._TRTSDT IS NULL
+          then: '''Y'''
+    _V102DT:
+      type: date
+      derivation:
+        first_available:
+          sources:
+          - variable: ADSL_R._VAX102DT
+          - variable: ADSL_R._VAX10UDT
+    _V102DTM:
+      type: datetime
+      derivation:
+        first_available:
+          sources:
+          - variable: EX_VAX_DTM.VAX102
+          - variable: EX_VAX_DTM.VAX10U
+    _BLK1:
+      type: str
+      derivation:
+        case:
+        - when: (_ASTDT IS NOT NULL AND ADSL_R._UNBLNDDT IS NOT NULL AND _ASTDT < ADSL_R._UNBLNDDT) OR
+            (_ASTDT IS NOT NULL AND ADSL_R._VAX201DT IS NOT NULL AND _ASTDT < ADSL_R._VAX201DT) OR (ADSL_R._UNBLNDDT
+            IS NULL AND ADSL_R._VAX201DT IS NULL) OR (_ASTDTM_MID IS NOT NULL AND EX_VAX_DTM.VAX201 IS
+            NOT NULL AND _ASTDTM_MID < EX_VAX_DTM.VAX201)
+          then: '''Y'''
+    _PRE_V:
+      type: str
+      derivation:
+        case:
+        - when: (_PREFL = 'Y' AND ADSL_R._VAX101DT IS NOT NULL) OR (_ASTDT IS NOT NULL AND ADSL_R._VAX101DT
+            IS NULL)
+          then: '''Y'''
+    _V1A:
+      type: str
+      derivation:
+        case:
+        - when: ADSL_R._VAX101DT IS NOT NULL AND _ASTDT IS NOT NULL AND ADSL_R._VAX101DT <= _ASTDT AND
+            _ASTDT <= ADSL_R._V01DT AND _V102DT IS NULL
+          then: '''Y'''
+    _V1B:
+      type: str
+      derivation:
+        case:
+        - when: ADSL_R._VAX101DT IS NOT NULL AND _ASTDT IS NOT NULL AND ADSL_R._VAX101DT <= _ASTDT AND
+            _ASTDT < _V102DT
+          then: '''Y'''
+    _V1C:
+      type: str
+      derivation:
+        case:
+        - when: EX_VAX_DTM.VAX101 IS NOT NULL AND _ASTDTM_MID IS NOT NULL AND EX_VAX_DTM.VAX101 <= _ASTDTM_MID
+            AND _ASTDTM_MID < _V102DTM AND _ASTDTF_RAW IS NULL
+          then: '''Y'''
+    _V2A:
+      type: str
+      derivation:
+        case:
+        - when: _ASTDTM_MID IS NOT NULL AND _V102DTM IS NOT NULL AND _ASTDTM_MID >= _V102DTM
+          then: '''Y'''
+    _V2B:
+      type: str
+      derivation:
+        case:
+        - when: _V102DT IS NOT NULL AND _ASTDT IS NOT NULL AND _V102DT <= _ASTDT AND _ASTDT <= ADSL_R._V01DT
+            AND _ASTDTM_MID IS NULL
+          then: '''Y'''
+    _VP1:
+      type: str
+      derivation:
+        case:
+        - when: _BLK1 = 'Y' AND _PRE_V = 'Y'
+          then: '''Pre-Vaccination'''
+        - when: _BLK1 = 'Y' AND (_V1A = 'Y' OR _V1B = 'Y' OR _V1C = 'Y')
+          then: '''Vaccination 1'''
+        - when: _BLK1 = 'Y' AND (_V2A = 'Y' OR _V2B = 'Y') AND _ASTDT IS NOT NULL AND ADSL_R._V01DT IS
+            NOT NULL AND _ASTDT <= ADSL_R._V01DT
+          then: '''Vaccination 2'''
+        - when: _BLK1 = 'Y' AND ADSL_R._V01DT IS NOT NULL AND _ASTDT IS NOT NULL AND ADSL_R._V01DT < _ASTDT
+            AND _ASTDT <= ADSL_R._V02DT
+          then: '''Follow Up 1'''
+        - when: _BLK1 = 'Y' AND ADSL_R._V02DT IS NOT NULL AND _ASTDT IS NOT NULL AND _ASTDT > ADSL_R._V02DT
+          then: '''Follow Up 2'''
+    _BLK2:
+      type: str
+      derivation:
+        case:
+        - when: (_ASTDT IS NOT NULL AND ADSL_R._UNBLNDDT IS NOT NULL AND _ASTDT >= ADSL_R._UNBLNDDT) OR
+            (_ASTDT IS NOT NULL AND ADSL_R._VAX201DT IS NOT NULL AND _ASTDT >= ADSL_R._VAX201DT)
+          then: '''Y'''
+    _AUB:
+      type: str
+      derivation:
+        case:
+        - when: (_ASTDT IS NOT NULL AND ADSL_R._UNBLNDDT IS NOT NULL AND _ASTDT >= ADSL_R._UNBLNDDT AND
+            ADSL_R._VAX201DT IS NOT NULL AND _ASTDT < ADSL_R._VAX201DT) OR (_ASTDT IS NOT NULL AND ADSL_R._UNBLNDDT
+            IS NOT NULL AND _ASTDT >= ADSL_R._UNBLNDDT AND ADSL_R._VAX201DT IS NULL) OR (_ASTDTM_MID IS
+            NOT NULL AND EX_VAX_DTM.VAX201 IS NOT NULL AND _ASTDTM_MID < EX_VAX_DTM.VAX201 AND _ASTTMF_RAW
+            <> 'H')
+          then: '''Y'''
+    _V3A:
+      type: str
+      derivation:
+        case:
+        - when: ADSL_R._VAX202DT IS NULL AND ADSL_R._VAX201DT IS NOT NULL AND _ASTDT IS NOT NULL AND ADSL_R._VAX201DT
+            <= _ASTDT
+          then: '''Y'''
+    _V3B:
+      type: str
+      derivation:
+        case:
+        - when: ADSL_R._VAX202DT IS NOT NULL AND ADSL_R._VAX201DT IS NOT NULL AND _ASTDT IS NOT NULL AND
+            ADSL_R._VAX201DT <= _ASTDT AND _ASTDT < ADSL_R._VAX202DT
+          then: '''Y'''
+    _V3C:
+      type: str
+      derivation:
+        case:
+        - when: EX_VAX_DTM.VAX202 IS NOT NULL AND EX_VAX_DTM.VAX201 IS NOT NULL AND _ASTDTM_MID IS NOT
+            NULL AND EX_VAX_DTM.VAX201 <= _ASTDTM_MID AND _ASTDTM_MID < EX_VAX_DTM.VAX202
+          then: '''Y'''
+    _V4A:
+      type: str
+      derivation:
+        case:
+        - when: ADSL_R._VAX202DT IS NOT NULL AND _ASTDT IS NOT NULL AND ADSL_R._VAX202DT <= _ASTDT AND
+            _ASTDT <= ADSL_R._V03DT
+          then: '''Y'''
+    _VP2:
+      type: str
+      derivation:
+        case:
+        - when: _BLK2 = 'Y' AND _AUB = 'Y'
+          then: '''After unblinding and before Vaccination 3'''
+        - when: _BLK2 = 'Y' AND (_V3A = 'Y' OR _V3B = 'Y' OR _V3C = 'Y')
+          then: '''Vaccination 3'''
+        - when: _BLK2 = 'Y' AND _V4A = 'Y'
+          then: '''Vaccination 4'''
+        - when: _BLK2 = 'Y' AND ADSL_R._V03DT IS NOT NULL AND _ASTDT IS NOT NULL AND ADSL_R._V03DT < _ASTDT
+            AND _ASTDT <= ADSL_R._V04DT
+          then: '''Follow Up 3'''
+        - when: _BLK2 = 'Y' AND ADSL_R._V04DT IS NOT NULL AND _ASTDT IS NOT NULL AND _ASTDT > ADSL_R._V04DT
+          then: '''Follow Up 4'''
+    _VPHASE_MID:
+      type: str
+      derivation:
+        first_available:
+          sources:
+          - variable: _VP2
+          - variable: _VP1
+    _VPHASEN_MID:
+      type: int
+      derivation:
+        mapping:
+          source:
+            variable: _VPHASE_MID
+          dict:
+            Pre-Vaccination: 0
+            Vaccination 1: 1
+            Vaccination 2: 2
+            Follow Up 1: 3
+            Follow Up 2: 99
+            After unblinding and before Vaccination 3: 4
+            Vaccination 3: 5
+            Vaccination 4: 6
+            Follow Up 3: 7
+            Follow Up 4: 100
+          case_sensitive: true
+          unmapped: null
+    _C4:
+      type: str
+      derivation:
+        case:
+        - when: ADSL_R._VAX202DT IS NOT NULL AND _ASTDT IS NOT NULL AND ((_ASTDT > ADSL_R._VAX202DT) OR
+            (_ASTDTM_MID IS NOT NULL AND EX_VAX_DTM.VAX202 IS NOT NULL AND _ASTDTM_MID >= EX_VAX_DTM.VAX202)
+            OR ((_ASTDT = ADSL_R._VAX202DT) AND _ASTTMF_RAW = 'H'))
+          then: '''Y'''
+    _C3:
+      type: str
+      derivation:
+        case:
+        - when: ADSL_R._VAX201DT IS NOT NULL AND _ASTDT IS NOT NULL AND ((_ASTDT > ADSL_R._VAX201DT) OR
+            (_ASTDTM_MID IS NOT NULL AND EX_VAX_DTM.VAX201 IS NOT NULL AND _ASTDTM_MID >= EX_VAX_DTM.VAX201)
+            OR ((_ASTDT = ADSL_R._VAX201DT) AND _ASTTMF_RAW = 'H'))
+          then: '''Y'''
+    _C2A:
+      type: str
+      derivation:
+        case:
+        - when: ADSL_R._VAX102DT IS NOT NULL AND _ASTDT IS NOT NULL AND _ASTDT >= ADSL_R._VAX102DT AND
+            _ASTDTM_MID IS NULL
+          then: '''Y'''
+    _C2B:
+      type: str
+      derivation:
+        case:
+        - when: _ASTDTM_MID IS NOT NULL AND EX_VAX_DTM.VAX102 IS NOT NULL AND _ASTDTM_MID >= EX_VAX_DTM.VAX102
+          then: '''Y'''
+    _C2UA:
+      type: str
+      derivation:
+        case:
+        - when: ADSL_R._VAX10UDT IS NOT NULL AND _ASTDT IS NOT NULL AND _ASTDT >= ADSL_R._VAX10UDT AND
+            _ASTDTM_MID IS NULL
+          then: '''Y'''
+    _C2UB:
+      type: str
+      derivation:
+        case:
+        - when: _ASTDTM_MID IS NOT NULL AND EX_VAX_DTM.VAX10U IS NOT NULL AND _ASTDTM_MID >= EX_VAX_DTM.VAX10U
+          then: '''Y'''
+    _C1:
+      type: str
+      derivation:
+        case:
+        - when: ADSL_R._VAX101DT IS NOT NULL AND _ASTDT IS NOT NULL AND ((_ASTDT > ADSL_R._VAX101DT) OR
+            (_ASTDTM_MID IS NOT NULL AND EX_VAX_DTM.VAX101 IS NOT NULL AND _ASTDTM_MID >= EX_VAX_DTM.VAX101)
+            OR ((_ASTDT = ADSL_R._VAX101DT) AND _ASTTMF_RAW = 'H'))
+          then: '''Y'''
+    _VAXNO_MID:
+      type: int
+      derivation:
+        case:
+        - when: _VPHASEN_MID IS NOT NULL AND _VPHASEN_MID >= 3 AND _C4 = 'Y'
+          then: 4
+        - when: _VPHASEN_MID IS NOT NULL AND _VPHASEN_MID >= 3 AND _C3 = 'Y'
+          then: 3
+        - when: _VPHASEN_MID IS NOT NULL AND _VPHASEN_MID >= 3 AND (_C2A = 'Y' OR _C2B = 'Y')
+          then: 2
+        - when: _VPHASEN_MID IS NOT NULL AND _VPHASEN_MID >= 3 AND (_C2UA = 'Y' OR _C2UB = 'Y')
+          then: 2
+        - when: _VPHASEN_MID IS NOT NULL AND _VPHASEN_MID >= 3 AND _C1 = 'Y'
+          then: 1
+        - when: _VPHASEN_MID IS NOT NULL AND _VPHASEN_MID < 3 AND _VPHASEN_MID <> 0
+          then: _VPHASEN_MID
+    _INWDFL_MID:
+      type: str
+      derivation:
+        case:
+        - when: _VPHASEN_MID IS NOT NULL AND _VPHASEN_MID NOT IN (0, 4, 99, 100)
+          then: '''Y'''
+    _CLR_TM:
+      type: str
+      derivation:
+        case:
+        - when: _ASTTMF_RAW = 'M' OR _ASTTMF_RAW = 'H'
+          then: '''Y'''
+    _CLR_PRE:
+      type: str
+      derivation:
+        case:
+        - when: _PREFL = 'Y' AND (_ASTDTF_RAW = 'M' OR _ASTDTF_RAW = 'D')
+          then: '''Y'''
+    _CLR_Y:
+      type: str
+      derivation:
+        case:
+        - when: _ASTDTF_RAW = 'Y'
+          then: '''Y'''
+    _ASTDT_FIN:
+      type: date
+      derivation:
+        case:
+        - when: _CLR_PRE IS NULL AND _CLR_Y IS NULL
+          then: _ASTDT
+    _ASTDTF_FIN:
+      type: str
+      derivation:
+        case:
+        - when: _CLR_PRE IS NULL AND _CLR_Y IS NULL
+          then: _ASTDTF_RAW
+    _ASTDY_FIN:
+      type: int
+      derivation:
+        case:
+        - when: _CLR_PRE IS NULL AND _CLR_Y IS NULL
+          then: _ASTDY_RAW
+    _ASTTM_FIN:
+      type: time
+      derivation:
+        case:
+        - when: _CLR_TM IS NULL
+          then: _ASTTM_RAW
+    _ASTDTM_FIN:
+      type: datetime
+      derivation:
+        case:
+        - when: _CLR_TM IS NULL AND _CLR_PRE IS NULL AND _CLR_Y IS NULL
+          then: _ASTDTM_MID
+    _VPHASE_FIN:
+      type: str
+      derivation:
+        case:
+        - when: _CLR_Y IS NULL
+          then: _VPHASE_MID
+    _VPHASEN_FIN:
+      type: int
+      derivation:
+        case:
+        - when: _CLR_Y IS NULL
+          then: _VPHASEN_MID
+    _VAXNO_FIN:
+      type: int
+      derivation:
+        case:
+        - when: _CLR_Y IS NULL
+          then: _VAXNO_MID
+    _INWDFL_FIN:
+      type: str
+      derivation:
+        case:
+        - when: _CLR_Y IS NULL
+          then: _INWDFL_MID
+    _APERIOD_FIN:
+      type: int
+      derivation:
+        case:
+        - when: _CLR_Y IS NULL
+          then: _P
+    _APERIODC_FIN:
+      type: str
+      derivation:
+        case:
+        - when: _CLR_Y IS NULL
+          then: _APERIODC_MID
+    _AERELN:
+      type: int
+      derivation:
+        case:
+        - when: AE.AECAT <> 'MEDICATION ERROR'
+          then:
+            mapping:
+              source:
+                variable: AE.AEREL
+              dict:
+                RELATED: 1
+                POSSIBLY RELATED: 2
+                NOT RELATED: 3
+                UNLIKELY RELATED: 4
+              case_sensitive: true
+              unmapped: null
+    _AREL:
+      type: str
+      derivation:
+        case:
+        - when: AE.AECAT <> 'MEDICATION ERROR'
+          then: AE.AEREL
+    _AETOXGRN:
+      type: int
+      derivation:
+        mapping:
+          source:
+            variable: AE.AETOXGR
+          dict:
+            '1': 1
+            '2': 2
+            '3': 3
+            '4': 4
+            '5': 5
+            MISSING OR UNKNOWN: 99
+          case_sensitive: true
+          unmapped: null
+    _ATOXGR:
+      type: str
+      derivation:
+        case:
+        - when: _AETOXGRN IS NOT NULL
+          then:
+            str_template:
+              template: GRADE {AE.AETOXGR}
+    _RN:
+      type: int
+      derivation:
+        row_number:
+          window:
+            group_by:
+            - AE.USUBJID
+            - AE.AETERM
+            - AE._ASTDTM_MID
+            order_by:
+            - variable: AE._PHASE_ORD
+              direction: asc
+            filter: AE.AECAT <> 'MEDICATION ERROR' AND AE.AECAT <> 'REACTOGENICITY'
+    _FIRST_PO:
+      type: int
+      derivation:
+        case:
+        - when: _RN = 1
+          then: _PHASE_ORD
+    _GRP_PO:
+      type: int
+      derivation:
+        locf:
+          source: _FIRST_PO
+          include_current: true
+          window:
+            group_by:
+            - AE.USUBJID
+            - AE.AETERM
+            - AE._ASTDTM_MID
+            order_by:
+            - variable: AE._PHASE_ORD
+              direction: asc
+            filter: AE.AECAT <> 'MEDICATION ERROR' AND AE.AECAT <> 'REACTOGENICITY'
+    _E101:
+      type: datetime
+      derivation:
+        case:
+        - when: EX_VAX_DTM.VAX101 IS NOT NULL AND _ASTDTM_MID IS NOT NULL AND EX_VAX_DTM.VAX101 <= _ASTDTM_MID
+          then: EX_VAX_DTM.VAX101
+    _E102:
+      type: datetime
+      derivation:
+        case:
+        - when: EX_VAX_DTM.VAX102 IS NOT NULL AND _ASTDTM_MID IS NOT NULL AND EX_VAX_DTM.VAX102 <= _ASTDTM_MID
+          then: EX_VAX_DTM.VAX102
+    _E10U:
+      type: datetime
+      derivation:
+        case:
+        - when: EX_VAX_DTM.VAX10U IS NOT NULL AND _ASTDTM_MID IS NOT NULL AND EX_VAX_DTM.VAX10U <= _ASTDTM_MID
+          then: EX_VAX_DTM.VAX10U
+    _E201:
+      type: datetime
+      derivation:
+        case:
+        - when: EX_VAX_DTM.VAX201 IS NOT NULL AND _ASTDTM_MID IS NOT NULL AND EX_VAX_DTM.VAX201 <= _ASTDTM_MID
+          then: EX_VAX_DTM.VAX201
+    _E202:
+      type: datetime
+      derivation:
+        case:
+        - when: EX_VAX_DTM.VAX202 IS NOT NULL AND _ASTDTM_MID IS NOT NULL AND EX_VAX_DTM.VAX202 <= _ASTDTM_MID
+          then: EX_VAX_DTM.VAX202
+    _E20U:
+      type: datetime
+      derivation:
+        case:
+        - when: EX_VAX_DTM.VAX20U IS NOT NULL AND _ASTDTM_MID IS NOT NULL AND EX_VAX_DTM.VAX20U <= _ASTDTM_MID
+          then: EX_VAX_DTM.VAX20U
+    _EXSTDTM:
+      type: datetime
+      derivation:
+        greatest:
+          sources:
+          - _E101
+          - _E102
+          - _E10U
+          - _E201
+          - _E202
+          - _E20U
+    _MIN_DIFF:
+      type: float
+      derivation:
+        diff:
+          type: datetime
+          start: _EXSTDTM
+          end: _ASTDTM_MID
+          unit: minute
+          closed: right
+    _PRE_DIFF:
+      type: float
+      derivation:
+        diff:
+          type: datetime
+          start: ADSL_R._TRTSDTM
+          end: _ASTDTM_MID
+          unit: minute
+          closed: right
+    _AEST_LEN:
+      type: int
+      derivation:
+        str_length:
+          source: AE.AESTDTC
+    _AETPDOS:
+      type: float
+      derivation:
+        case:
+        - when: _ASTDTM_MID IS NOT NULL AND ADSL_R._TRTSDTM IS NOT NULL AND _ASTDTM_MID >= ADSL_R._TRTSDTM
+            AND _GRP_PO IN (1, 3) AND _AEST_LEN > 10 AND AE.AECAT <> 'MEDICATION ERROR'
+          then:
+            round_half_away_from_zero:
+              source: _MIN_DIFF
+              digits: 2
+        - when: _ASTDTM_MID IS NOT NULL AND ADSL_R._TRTSDTM IS NOT NULL AND _ASTDTM_MID < ADSL_R._TRTSDTM
+            AND _AEST_LEN > 10 AND AE.AECAT <> 'MEDICATION ERROR'
+          then:
+            round_half_away_from_zero:
+              source: _PRE_DIFF
+              digits: 2
+    _AEIMMFL:
+      type: str
+      derivation:
+        case:
+        - when: _AETPDOS IS NOT NULL AND _AETPDOS >= 0 AND _AETPDOS <= 30 AND AE.AESTDTC IS NOT NULL
+          then: '''Y'''
+    _RN2:
+      type: int
+      derivation:
+        row_number:
+          window:
+            group_by:
+            - AE.USUBJID
+            - AE.AETERM
+            - AE.AEACN
+            - AE._ASTDTM_MID
+            - AE._AENDTM
+            order_by:
+            - variable: AE._PHASE_ORD
+              direction: desc
+            filter: AE.AECAT <> 'MEDICATION ERROR' AND AE.AECAT <> 'REACTOGENICITY'
+    _BLANK2:
+      type: str
+      derivation:
+        case:
+        - when: _RN2 > 1 AND AE.AEACN = 'DRUG WITHDRAWN'
+          then: '''Y'''
+columns:
+- name: STUDYID
+  type: str
+  label: Study Identifier
+  derivation:
+    value: AE.STUDYID
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: AE.STUDYID
+- name: USUBJID
+  type: str
+  label: Unique Subject Identifier
+  derivation:
+    value: AE.USUBJID
+  submission:
+    core: Req
+    mandatory: true
+    length: 22
+    origins:
+    - type: Predecessor
+      description: AE.USUBJID
+- name: SUBJID
+  type: str
+  label: Subject Identifier for the Study
+  derivation:
+    value: ADSL.SUBJID
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.SUBJID
+- name: SITEID
+  type: str
+  label: Study Site Identifier
+  derivation:
+    value: ADSL.SITEID
+  submission:
+    core: Req
+    mandatory: true
+    length: 4
+    origins:
+    - type: Predecessor
+      description: ADSL.SITEID
+- name: AGE
+  type: int
+  label: Age
+  derivation:
+    value: ADSL.AGE
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.AGE
+- name: AGEU
+  type: str
+  label: Age Units
+  derivation:
+    value: ADSL.AGEU
+  submission:
+    core: Req
+    mandatory: true
+    length: 5
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEU
+- name: SEX
+  type: str
+  label: Sex
+  derivation:
+    value: ADSL.SEX
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.SEX
+- name: RACE
+  type: str
+  label: Race
+  derivation:
+    value: ADSL.RACE
+  submission:
+    core: Req
+    mandatory: true
+    length: 41
+    origins:
+    - type: Predecessor
+      description: ADSL.RACE
+- name: ETHNIC
+  type: str
+  label: Ethnicity
+  derivation:
+    value: ADSL.ETHNIC
+  submission:
+    core: Req
+    mandatory: true
+    length: 22
+    origins:
+    - type: Predecessor
+      description: ADSL.ETHNIC
+- name: ARM
+  type: str
+  label: Description of Planned Arm
+  derivation:
+    value: ADSL.ARM
+  submission:
+    core: Req
+    mandatory: true
+    length: 29
+    origins:
+    - type: Predecessor
+      description: ADSL.ARM
+- name: ARMCD
+  type: str
+  label: Planned Arm Code
+  derivation:
+    value: ADSL.ARMCD
+  submission:
+    core: Req
+    mandatory: true
+    length: 9
+    origins:
+    - type: Predecessor
+      description: ADSL.ARMCD
+- name: ACTARM
+  type: str
+  label: Description of Actual Arm
+  derivation:
+    value: ADSL.ACTARM
+  submission:
+    core: Req
+    mandatory: true
+    length: 29
+    origins:
+    - type: Predecessor
+      description: ADSL.ACTARM
+- name: ACTARMCD
+  type: str
+  label: Actual Arm Code
+  derivation:
+    value: ADSL.ACTARMCD
+  submission:
+    core: Req
+    mandatory: true
+    length: 9
+    origins:
+    - type: Predecessor
+      description: ADSL.ACTARMCD
+- name: TRTSDT
+  type: date
+  label: Date of First Exposure to Treatment
+  derivation:
+    value: ADSL.TRTSDT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.TRTSDT
+- name: TRTEDT
+  type: date
+  label: Date of Last Exposure to Treatment
+  derivation:
+    value: ADSL.TRTEDT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.TRTEDT
+- name: TRT01P
+  type: str
+  label: Planned Treatment for Period 01
+  derivation:
+    value: ADSL.TRT01P
+  submission:
+    core: Perm
+    mandatory: false
+    length: 29
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01P
+- name: TRT01PN
+  type: int
+  label: Planned Treatment for Period 01 (N)
+  derivation:
+    value: ADSL.TRT01PN
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01PN
+- name: TRT01A
+  type: str
+  label: Actual Treatment for Period 01
+  derivation:
+    value: ADSL.TRT01A
+  submission:
+    core: Perm
+    mandatory: false
+    length: 29
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01A
+- name: TRT01AN
+  type: int
+  label: Actual Treatment for Period 01 (N)
+  derivation:
+    value: ADSL.TRT01AN
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01AN
+- name: RANDFL
+  type: str
+  label: Randomized Population Flag
+  derivation:
+    value: ADSL.RANDFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.RANDFL
+- name: SAFFL
+  type: str
+  label: Safety Population Flag
+  derivation:
+    value: ADSL.SAFFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.SAFFL
+- name: AGEGR1
+  type: str
+  label: Pooled Age Group 1
+  derivation:
+    value: ADSL.AGEGR1
+  submission:
+    core: Req
+    mandatory: true
+    length: 11
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR1
+- name: AGEGR1N
+  type: int
+  label: Pooled Age Group 1 (N)
+  derivation:
+    value: ADSL.AGEGR1N
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR1N
+- name: AGEGR2
+  type: str
+  label: Pooled Age Group 2
+  derivation:
+    value: ADSL.AGEGR2
+  submission:
+    core: Req
+    mandatory: true
+    length: 10
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR2
+- name: AGEGR2N
+  type: int
+  label: Pooled Age Group 2 (N)
+  derivation:
+    value: ADSL.AGEGR2N
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR2N
+- name: AGEGR3
+  type: str
+  label: Pooled Age Group 3
+  derivation:
+    value: ADSL.AGEGR3
+  submission:
+    core: Perm
+    mandatory: false
+    length: 11
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR3
+- name: AGEGR3N
+  type: int
+  label: Pooled Age Group 3 (N)
+  derivation:
+    value: ADSL.AGEGR3N
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR3N
+- name: RACEN
+  type: int
+  label: Race (N)
+  derivation:
+    value: ADSL.RACEN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.RACEN
+- name: SEXN
+  type: int
+  label: Sex (N)
+  derivation:
+    value: ADSL.SEXN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.SEXN
+- name: ETHNICN
+  type: int
+  label: Ethnicity (N)
+  derivation:
+    value: ADSL.ETHNICN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.ETHNICN
+- name: COUNTRY
+  type: str
+  label: Country
+  derivation:
+    value: ADSL.COUNTRY
+  submission:
+    core: Req
+    mandatory: true
+    length: 3
+    origins:
+    - type: Predecessor
+      description: ADSL.COUNTRY
+- name: ARACE
+  type: str
+  label: Analysis Race
+  derivation:
+    value: ADSL.ARACE
+  submission:
+    core: Req
+    mandatory: true
+    length: 41
+    origins:
+    - type: Predecessor
+      description: ADSL.ARACE
+- name: ARACEN
+  type: int
+  label: Analysis Race (N)
+  derivation:
+    value: ADSL.ARACEN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.ARACEN
+- name: TRTSTM
+  type: time
+  label: Time of First Exposure to Treatment
+  derivation:
+    value: ADSL.TRTSTM
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.TRTSTM
+- name: TRTSDTM
+  type: datetime
+  label: Datetime of First Exposure to Treatment
+  derivation:
+    value: ADSL.TRTSDTM
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.TRTSDTM
+- name: TRTETM
+  type: time
+  label: Time of Last Exposure to Treatment
+  derivation:
+    value: ADSL.TRTETM
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.TRTETM
+- name: TRTEDTM
+  type: datetime
+  label: Datetime of Last Exposure to Treatment
+  derivation:
+    value: ADSL.TRTEDTM
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.TRTEDTM
+- name: VAX101DT
+  type: date
+  label: Vaccination Date 01
+  derivation:
+    value: ADSL.VAX101DT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.VAX101DT
+- name: VAX101TM
+  type: time
+  label: Vaccination Time 01
+  derivation:
+    value: ADSL.VAX101TM
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.VAX101TM
+- name: VAX102DT
+  type: date
+  label: Vaccination Date 02
+  derivation:
+    value: ADSL.VAX102DT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.VAX102DT
+- name: VAX102TM
+  type: time
+  label: Vaccination Time 02
+  derivation:
+    value: ADSL.VAX102TM
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.VAX102TM
+- name: COHORT
+  type: str
+  label: Cohort Group
+  derivation:
+    value: ADSL.COHORT
+  submission:
+    core: Perm
+    mandatory: false
+    length: 75
+    origins:
+    - type: Predecessor
+      description: ADSL.COHORT
+- name: COHORTN
+  type: float
+  label: Cohort Group (N)
+  derivation:
+    value: ADSL.COHORTN
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    significant_digits: 3
+    origins:
+    - type: Predecessor
+      description: ADSL.COHORTN
+- name: DOSALVL
+  type: str
+  label: Actual Dosing Level
+  derivation:
+    value: ADSL.DOSALVL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 52
+    origins:
+    - type: Predecessor
+      description: ADSL.DOSALVL
+- name: DOSALVLN
+  type: int
+  label: Actual Dosing Level (N)
+  derivation:
+    value: ADSL.DOSALVLN
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.DOSALVLN
+- name: DOSPLVL
+  type: str
+  label: Planned Dosing Level
+  derivation:
+    value: ADSL.DOSPLVL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 52
+    origins:
+    - type: Predecessor
+      description: ADSL.DOSPLVL
+- name: DOSPLVLN
+  type: int
+  label: Planned Dosing Level (N)
+  derivation:
+    value: ADSL.DOSPLVLN
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.DOSPLVLN
+- name: VAX101
+  type: str
+  label: Vaccination 01
+  derivation:
+    value: ADSL.VAX101
+  submission:
+    core: Perm
+    mandatory: false
+    length: 37
+    origins:
+    - type: Predecessor
+      description: ADSL.VAX101
+- name: VAX102
+  type: str
+  label: Vaccination 02
+  derivation:
+    value: ADSL.VAX102
+  submission:
+    core: Perm
+    mandatory: false
+    length: 36
+    origins:
+    - type: Predecessor
+      description: ADSL.VAX102
+- name: V01DT
+  type: date
+  label: Date of Unblinding or Visit at 1MPD2
+  derivation:
+    value: ADSL.V01DT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.V01DT
+- name: V02DT
+  type: date
+  label: Date of Unblinding or Visit at 6MPD2
+  derivation:
+    value: ADSL.V02DT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.V02DT
+- name: PHASE
+  type: str
+  label: Study Phase
+  derivation:
+    value: ADSL.PHASE
+  submission:
+    core: Req
+    mandatory: true
+    length: 20
+    origins:
+    - type: Predecessor
+      description: ADSL.PHASE
+- name: PHASEN
+  type: int
+  label: Study Phase (N)
+  derivation:
+    value: ADSL.PHASEN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.PHASEN
+- name: DS30KFL
+  type: str
+  label: Phase 3 30k Subjects Flag
+  derivation:
+    value: ADSL.DS30KFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.DS30KFL
+- name: COVBLST
+  type: str
+  label: Baseline SARS-CoV-2 Status
+  derivation:
+    value: ADSL.COVBLST
+  submission:
+    core: Perm
+    mandatory: false
+    length: 3
+    origins:
+    - type: Predecessor
+      description: ADSL.COVBLST
+- name: MULENRFL
+  type: str
+  label: Multiply Enrolled Subjects
+  derivation:
+    value: ADSL.MULENRFL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.MULENRFL
+- name: AESEQ
+  type: int
+  label: Sequence Number
+  derivation:
+    value: AE.AESEQ
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: AE.AESEQ
+- name: AECAT
+  type: str
+  label: Category for Adverse Event
+  derivation:
+    value: AE.AECAT
+  submission:
+    core: Req
+    mandatory: true
+    length: 16
+    origins:
+    - type: Predecessor
+      description: AE.AECAT
+- name: AESPID
+  type: str
+  label: Sponsor-Defined Identifier
+  derivation:
+    value: AE.AESPID
+  submission:
+    core: Perm
+    mandatory: false
+    length: 2
+    origins:
+    - type: Predecessor
+      description: AE.AESPID
+- name: AETERM
+  type: str
+  label: Reported Term for the Adverse Event
+  derivation:
+    value: AE.AETERM
+  submission:
+    core: Req
+    mandatory: true
+    length: 100
+    origins:
+    - type: Predecessor
+      description: AE.AETERM
+- name: AEBDSYCD
+  type: int
+  label: Body System or Organ Class Code
+  derivation:
+    value: AE.AEBDSYCD
+  submission:
+    core: Req
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: AE.AEBDSYCD
+- name: AELLT
+  type: str
+  label: Lowest Level Term
+  derivation:
+    value: AE.AELLT
+  submission:
+    core: Req
+    mandatory: false
+    length: 60
+    origins:
+    - type: Predecessor
+      description: AE.AELLT
+- name: AELLTCD
+  type: int
+  label: Lowest Level Term Code
+  derivation:
+    value: AE.AELLTCD
+  submission:
+    core: Req
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: AE.AELLTCD
+- name: AEHLTCD
+  type: int
+  label: High Level Term Code
+  derivation:
+    value: AE.AEHLTCD
+  submission:
+    core: Req
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: AE.AEHLTCD
+- name: AEHLGTCD
+  type: int
+  label: High Level Group Term Code
+  derivation:
+    value: AE.AEHLGTCD
+  submission:
+    core: Req
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: AE.AEHLGTCD
+- name: AESOCCD
+  type: int
+  label: Primary System Organ Class Code
+  derivation:
+    value: AE.AESOCCD
+  submission:
+    core: Req
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: AE.AESOCCD
+- name: AESTDTC
+  type: str
+  label: Start Date/Time of Adverse Event
+  derivation:
+    value: AE.AESTDTC
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: AE.AESTDTC
+- name: AESTDY
+  type: int
+  label: Study Day of Start of Adverse Event
+  derivation:
+    value: AE.AESTDY
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: AE.AESTDY
+- name: AEENDTC
+  type: str
+  label: End Date/Time of Adverse Event
+  derivation:
+    value: AE.AEENDTC
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: AE.AEENDTC
+- name: AEENDY
+  type: int
+  label: Study Day of End of Adverse Event
+  derivation:
+    value: AE.AEENDY
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: AE.AEENDY
+- name: AEENRTPT
+  type: str
+  label: End Relative to Reference Time Point
+  derivation:
+    value: AE.AEENRTPT
+  submission:
+    core: Perm
+    mandatory: false
+    length: 7
+    origins:
+    - type: Predecessor
+      description: AE.AEENRTPT
+- name: AEENTPT
+  type: str
+  label: End Reference Time Point
+  derivation:
+    value: AE.AEENTPT
+  submission:
+    core: Perm
+    mandatory: false
+    length: 22
+    origins:
+    - type: Predecessor
+      description: AE.AEENTPT
+- name: AETOXGR
+  type: str
+  label: Standard Toxicity Grade
+  derivation:
+    value: AE.AETOXGR
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Predecessor
+      description: AE.AETOXGR
+- name: DICTVER
+  type: str
+  label: Dictionary Name and Version
+  derivation:
+    value: SUPPAE_P.DICTVER
+  submission:
+    core: Req
+    mandatory: false
+    length: 12
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ASTTM
+  type: time
+  label: Analysis Start Time
+  derivation:
+    value: _AE._ASTTM_FIN
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AENDT
+  type: date
+  label: Analysis End Date
+  derivation:
+    value: _AE._AENDT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AENDY
+  type: int
+  label: Analysis End Relative Day
+  derivation:
+    value: _AE._AENDY
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AENTM
+  type: time
+  label: Analysis End Time
+  derivation:
+    value: _AE._AENTM
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AENDTM
+  type: datetime
+  label: Analysis End Date/Time
+  derivation:
+    value: _AE._AENDTM
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ADURN
+  type: float
+  label: Analysis Duration (N)
+  derivation:
+    value: _AE._ADURN
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    significant_digits: 0
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ADURU
+  type: str
+  label: Analysis Duration Units
+  derivation:
+    value: _AE._ADURU
+  submission:
+    core: Perm
+    mandatory: false
+    length: 4
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AESER
+  type: str
+  label: Serious Event
+  derivation:
+    value: AE.AESER
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Predecessor
+      description: AE.AESER
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AESCONG
+  type: str
+  label: Congenital Anomaly or Birth Defect
+  derivation:
+    value: AE.AESCONG
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Predecessor
+      description: AE.AESCONG
+- name: AESDISAB
+  type: str
+  label: Persist or Signif Disability/Incapacity
+  derivation:
+    value: AE.AESDISAB
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Predecessor
+      description: AE.AESDISAB
+- name: AESDTH
+  type: str
+  label: Results in Death
+  derivation:
+    value: AE.AESDTH
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Predecessor
+      description: AE.AESDTH
+- name: AESHOSP
+  type: str
+  label: Requires or Prolongs Hospitalization
+  derivation:
+    value: AE.AESHOSP
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Predecessor
+      description: AE.AESHOSP
+- name: AESLIFE
+  type: str
+  label: Is Life Threatening
+  derivation:
+    value: AE.AESLIFE
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Predecessor
+      description: AE.AESLIFE
+- name: AESMIE
+  type: str
+  label: Other Medically Important Serious Event
+  derivation:
+    value: AE.AESMIE
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Predecessor
+      description: AE.AESMIE
+- name: AEMERES
+  type: str
+  label: Is AE a Result of a Medication Error
+  derivation:
+    value: SUPPAE_P.AEMERES
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AEREL
+  type: str
+  label: Causality
+  derivation:
+    value: AE.AEREL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 11
+    origins:
+    - type: Predecessor
+      description: AE.AEREL
+- name: AERELNST
+  type: str
+  label: Relationship to Non-Study Treatment
+  derivation:
+    value: AE.AERELNST
+  submission:
+    core: Perm
+    mandatory: false
+    length: 30
+    origins:
+    - type: Predecessor
+      description: AE.AERELNST
+- name: AERELTXT
+  type: str
+  label: Event Due to Other Specify
+  derivation:
+    value: SUPPAE_P.AERELTXT
+  submission:
+    core: Perm
+    mandatory: false
+    length: 80
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AEACN
+  type: str
+  label: Action Taken with Study Treatment
+  derivation:
+    value: AE.AEACN
+  submission:
+    core: Perm
+    mandatory: false
+    length: 16
+    origins:
+    - type: Predecessor
+      description: AE.AEACN
+- name: AECMGIV
+  type: str
+  label: Concomitant Medication Given
+  derivation:
+    value: SUPPAE_P.AECMGIV
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AENDGIV
+  type: str
+  label: Was a Non-Drug Treatment given
+  derivation:
+    value: SUPPAE_P.AENDGIV
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AEOUT
+  type: str
+  label: Outcome of Adverse Event
+  derivation:
+    value: AE.AEOUT
+  submission:
+    core: Perm
+    mandatory: false
+    length: 32
+    origins:
+    - type: Predecessor
+      description: AE.AEOUT
+- name: AESUBJDC
+  type: str
+  label: Discontinued because of this AE
+  derivation:
+    value: SUPPAE_P.AESUBJDC
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Other
+      description: 'Withheld from publication: the received define states this text.'
+- name: ADESFL
+  type: str
+  label: Discontinued due to AE
+  derivation:
+    value:
+      case:
+      - when: str_contains(AEACN, 'DRUG WITHDRAWN') OR AESUBJDC = 'Y'
+        then: '''Y'''
+      - otherwise: '''N'''
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AEREFID
+  type: str
+  label: Reference ID
+  derivation:
+    value: AE.AEREFID
+  submission:
+    core: Perm
+    mandatory: false
+    length: 10
+    origins:
+    - type: Predecessor
+      description: AE.AEREFID
+- name: AERELN
+  type: int
+  label: Causality (N)
+  derivation:
+    value: _AE._AERELN
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AREL
+  type: str
+  label: Analysis Causality
+  derivation:
+    value: _AE._AREL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 11
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ARELN
+  type: int
+  label: Analysis Causality (N)
+  derivation:
+    value: _AE._AERELN
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AETOXGRN
+  type: int
+  label: Standard Toxicity Grade (N)
+  derivation:
+    value: _AE._AETOXGRN
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ATOXGR
+  type: str
+  label: Analysis Toxicity Grade
+  derivation:
+    value: _AE._ATOXGR
+  submission:
+    core: Perm
+    mandatory: false
+    length: 7
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ATOXGRN
+  type: int
+  label: Analysis Toxicity Grade (N)
+  derivation:
+    value: _AE._AETOXGRN
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AEMEFL
+  type: str
+  label: Medication Error Associated With AE
+  derivation:
+    value: SUPPAE_P.AEMEFL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AETPDOS
+  type: float
+  label: Time Post Dose
+  derivation:
+    value: _AE._AETPDOS
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    significant_digits: 2
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AEIMMFL
+  type: str
+  label: Vaccine Studies AE Immediate flag
+  derivation:
+    value: _AE._AEIMMFL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: APERIOD
+  type: int
+  label: Period
+  derivation:
+    value: _AE._P
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: APERIODC
+  type: str
+  label: Period (C)
+  derivation:
+    value: _AE._APERIODC_MID
+  submission:
+    core: Perm
+    mandatory: false
+    length: 9
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: APERSDT
+  type: date
+  label: Period Start Date
+  derivation:
+    value:
+      case:
+      - when: ADSL_R._TRT01AN IS NOT NULL
+        then: _AE._APERSDT_MID
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: APERSTM
+  type: time
+  label: Period Start Time
+  derivation:
+    value:
+      case:
+      - when: ADSL_R._TRT01AN IS NOT NULL
+        then: _AE._APERSTM_MID
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: APERSDTM
+  type: datetime
+  label: Period Start Date/Time
+  derivation:
+    value:
+      case:
+      - when: ADSL_R._TRT01AN IS NOT NULL
+        then: _AE._APERSDTM_MID
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: APEREDT
+  type: date
+  label: Period End Date
+  derivation:
+    value:
+      case:
+      - when: ADSL_R._TRT01AN IS NOT NULL
+        then: _AE._APEREDT_MID
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: APERETM
+  type: time
+  label: Period End Time
+  derivation:
+    value:
+      case:
+      - when: ADSL_R._TRT01AN IS NOT NULL
+        then: _AE._APERETM_MID
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: APEREDTM
+  type: datetime
+  label: Period End Date/Time
+  derivation:
+    value:
+      case:
+      - when: ADSL_R._TRT01AN IS NOT NULL
+        then: _AE._APEREDTM_MID
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: _UNC
+  type: str
+  derivation:
+    value:
+      case:
+      - when: AE.AEDECOD = 'Uncoded'
+        then: '''Y'''
+- name: AEBODSYS
+  type: str
+  label: Body System or Organ Class
+  derivation:
+    value:
+      case:
+      - when: _UNC = 'Y'
+        then: '''UNCODED TERM'''
+      - otherwise:
+          str_case:
+            source: AE.AEBODSYS
+            to: upper
+  submission:
+    core: Req
+    mandatory: true
+    length: 67
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AEHLT
+  type: str
+  label: High Level Term
+  derivation:
+    value:
+      case:
+      - when: _UNC = 'Y'
+        then: '''UNCODED TERM'''
+      - otherwise: AE.AEHLT
+  submission:
+    core: Req
+    mandatory: true
+    length: 79
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AEHLGT
+  type: str
+  label: High Level Group Term
+  derivation:
+    value:
+      case:
+      - when: _UNC = 'Y'
+        then: '''UNCODED TERM'''
+      - otherwise: AE.AEHLGT
+  submission:
+    core: Req
+    mandatory: true
+    length: 86
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AESOC
+  type: str
+  label: Primary System Organ Class
+  derivation:
+    value:
+      case:
+      - when: _UNC = 'Y'
+        then: '''UNCODED TERM'''
+      - otherwise: AE.AESOC
+  submission:
+    core: Req
+    mandatory: true
+    length: 67
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: _AETERM_S
+  type: str
+  derivation:
+    value:
+      str_replace:
+        source: AE.AETERM
+        pattern: ^\s+|\s+$
+        replacement: ''
+- name: _AETERM_U
+  type: str
+  derivation:
+    value:
+      str_case:
+        source: _AETERM_S
+        to: upper
+- name: AEDECOD
+  type: str
+  label: Dictionary-Derived Term
+  derivation:
+    value:
+      case:
+      - when: _UNC = 'Y'
+        then:
+          str_template:
+            template: '{_AETERM_U}@@'
+      - otherwise: AE.AEDECOD
+  submission:
+    core: Req
+    mandatory: true
+    length: 79
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: _UNC_N
+  type: int
+  derivation:
+    value:
+      row_number:
+        window:
+          order_by:
+          - variable: AEDECOD
+            direction: asc
+          - variable: USUBJID
+            direction: asc
+          - variable: AESEQ
+            direction: asc
+          filter: _UNC = 'Y'
+- name: _UNC_G
+  type: int
+  derivation:
+    value:
+      row_number:
+        window:
+          group_by:
+          - AEDECOD
+          order_by:
+          - variable: USUBJID
+            direction: asc
+          - variable: AESEQ
+            direction: asc
+          filter: _UNC = 'Y'
+- name: AEPTCD
+  type: int
+  label: Preferred Term Code
+  derivation:
+    value:
+      case:
+      - when: _UNC = 'Y' AND _UNC_G = 1
+        then: '9999999900 + _UNC_N'
+      - when: _UNC = 'Y'
+        then: null
+      - otherwise: AE.AEPTCD
+  submission:
+    core: Req
+    mandatory: false
+    length: 8
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: _PREFL1
+  type: str
+  derivation:
+    value:
+      case:
+      - when: AE.AECAT <> 'MEDICATION ERROR' AND ((_AE._ASTDTM_MID IS NOT NULL AND ADSL_R._TRTSDTM IS
+          NOT NULL AND _AE._ASTDTM_MID < ADSL_R._TRTSDTM) OR (ADSL_R._TRTSDT IS NOT NULL AND (_AE._ASTDT
+          IS NULL OR _AE._ASTDT < ADSL_R._TRTSDT)))
+        then: '''Y'''
+- name: _CLR1
+  type: str
+  derivation:
+    value:
+      case:
+      - when: _PREFL1 = 'Y' AND _AE._ASTDTF_RAW IN ('D', 'M')
+        then: '''Y'''
+- name: ASTDY
+  type: int
+  label: Analysis Start Relative Day
+  derivation:
+    value:
+      case:
+      - when: _CLR1 IS NULL
+        then: _AE._ASTDY_RAW
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: _ASTDT2
+  type: date
+  derivation:
+    value:
+      case:
+      - when: _CLR1 IS NULL
+        then: _AE._ASTDT
+- name: _ASTDTM2
+  type: datetime
+  derivation:
+    value:
+      case:
+      - when: _CLR1 IS NULL
+        then: _AE._ASTDTM_MID
+- name: PREFL
+  type: str
+  label: Pre-treatment Flag
+  derivation:
+    value:
+      case:
+      - when: _PREFL1 = 'Y'
+        then: '''Y'''
+      - when: _ASTDTM2 IS NOT NULL AND ADSL_R._TRTSDTM IS NOT NULL AND _ASTDTM2 < ADSL_R._TRTSDTM
+        then: '''Y'''
+      - when: _ASTDTM2 IS NULL AND ADSL_R._TRTSDT IS NOT NULL AND (_ASTDT2 IS NULL OR _ASTDT2 < ADSL_R._TRTSDT)
+        then: '''Y'''
+      - when: ADSL_R._TRTSDT IS NULL
+        then: '''Y'''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ASTDT
+  type: date
+  label: Analysis Start Date
+  derivation:
+    value:
+      case:
+      - when: PREFL = 'Y' AND _AE._ASTDTF_RAW IN ('D', 'M')
+        then: null
+      - otherwise: _AE._ASTDT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ASTDTF
+  type: str
+  label: Analysis Start Date Imputation Flag
+  derivation:
+    value:
+      case:
+      - when: PREFL = 'Y' AND _AE._ASTDTF_RAW IN ('D', 'M')
+        then: null
+      - otherwise: _AE._ASTDTF_RAW
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ASTDTM
+  type: datetime
+  label: Analysis Start Date/Time
+  derivation:
+    value:
+      case:
+      - when: _AE._ASTTMF_RAW IN ('M', 'H')
+        then: null
+      - when: PREFL = 'Y' AND _AE._ASTDTF_RAW IN ('D', 'M')
+        then: null
+      - otherwise: _ASTDTM2
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: _ASTDTF2
+  type: str
+  derivation:
+    value:
+      case:
+      - when: _CLR1 IS NULL
+        then: _AE._ASTDTF_RAW
+- name: _VAX103DT
+  type: date
+  derivation:
+    value: ADSL.VAX103DT
+- name: _VP
+  type: str
+  derivation:
+    value:
+      case:
+      - when: (PREFL = 'Y' AND ADSL_R._VAX101DT IS NOT NULL) OR (_ASTDT2 IS NOT NULL AND ADSL_R._VAX101DT
+          IS NULL)
+        then: '''Pre-Vaccination'''
+      - when: (ADSL_R._VAX101DT IS NOT NULL AND _ASTDT2 IS NOT NULL AND ADSL_R._VAX101DT <= _ASTDT2 AND
+          ADSL_R._V01DT IS NOT NULL AND _ASTDT2 <= ADSL_R._V01DT AND ADSL_R._VAX102DT IS NULL) OR (ADSL_R._VAX101DT
+          IS NOT NULL AND _ASTDT2 IS NOT NULL AND ADSL_R._VAX101DT <= _ASTDT2 AND ADSL_R._VAX102DT IS
+          NOT NULL AND _ASTDT2 < ADSL_R._VAX102DT) OR (EX_VAX_DTM.VAX101 IS NOT NULL AND _ASTDTM2 IS NOT
+          NULL AND EX_VAX_DTM.VAX101 <= _ASTDTM2 AND EX_VAX_DTM.VAX102 IS NOT NULL AND _ASTDTM2 < EX_VAX_DTM.VAX102
+          AND _ASTDTF2 IS NULL)
+        then: '''Vaccination 1'''
+      - when: _ASTDTM2 IS NOT NULL AND EX_VAX_DTM.VAX102 IS NOT NULL AND _ASTDTM2 >= EX_VAX_DTM.VAX102
+          AND ((ADSL_R._VAX102DT IS NOT NULL AND _ASTDT2 IS NOT NULL AND ADSL_R._VAX102DT <= _ASTDT2 AND
+          ADSL_R._V01DT IS NOT NULL AND _ASTDT2 <= ADSL_R._V01DT AND _VAX103DT IS NULL) OR (ADSL_R._VAX102DT
+          IS NOT NULL AND _ASTDT2 IS NOT NULL AND ADSL_R._VAX102DT <= _ASTDT2 AND _VAX103DT IS NOT NULL
+          AND _ASTDT2 < _VAX103DT) OR (EX_VAX_DTM.VAX10U IS NOT NULL AND _ASTDTM2 < EX_VAX_DTM.VAX10U))
+        then: '''Vaccination 2'''
+      - when: _ASTDTM2 IS NOT NULL AND EX_VAX_DTM.VAX10U IS NOT NULL AND _ASTDTM2 >= EX_VAX_DTM.VAX10U
+          AND _VAX103DT IS NOT NULL AND _ASTDT2 IS NOT NULL AND _VAX103DT <= _ASTDT2 AND ADSL_R._V01DT
+          IS NOT NULL AND _ASTDT2 <= ADSL_R._V01DT
+        then: '''Vaccination 3'''
+      - when: _ASTDT2 IS NOT NULL AND (ADSL_R._V01DT IS NULL OR ADSL_R._V01DT < _ASTDT2) AND ADSL_R._V02DT
+          IS NOT NULL AND _ASTDT2 <= ADSL_R._V02DT
+        then: '''Follow Up 1'''
+      - when: _ASTDT2 IS NOT NULL AND (ADSL_R._V02DT IS NULL OR _ASTDT2 > ADSL_R._V02DT)
+        then: '''Follow Up 2'''
+- name: VPHASE
+  type: str
+  label: Vaccine Phase
+  derivation:
+    value:
+      case:
+      - when: _VP = 'Vaccination 3'
+        then: '''Vaccination 2'''
+      - otherwise: _VP
+  submission:
+    core: Perm
+    mandatory: false
+    length: 41
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: VPHASEN
+  type: int
+  label: Vaccine Phase(N)
+  derivation:
+    value:
+      mapping:
+        source:
+          variable: VPHASE
+        dict:
+          Pre-Vaccination: 0
+          Vaccination 1: 1
+          Vaccination 2: 2
+          Follow Up 1: 3
+          Follow Up 2: 99
+        case_sensitive: true
+        unmapped: null
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: INWDFL
+  type: str
+  label: Within Reporting Window Flag
+  derivation:
+    value:
+      case:
+      - when: VPHASEN IS NOT NULL AND VPHASEN NOT IN (0, 99)
+        then: '''Y'''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: VAXNO
+  type: int
+  label: AE Occured after Which Vaccination
+  derivation:
+    value:
+      case:
+      - when: _VP IN ('Follow Up 1', 'Follow Up 2') AND _VAX103DT IS NOT NULL
+        then: 3
+      - when: _VP IN ('Follow Up 1', 'Follow Up 2') AND ADSL_R._VAX102DT IS NOT NULL
+        then: 2
+      - when: _VP IN ('Follow Up 1', 'Follow Up 2') AND ADSL_R._VAX101DT IS NOT NULL
+        then: 1
+      - when: _VP = 'Vaccination 1'
+        then: 1
+      - when: _VP = 'Vaccination 2'
+        then: 2
+      - when: _VP = 'Vaccination 3'
+        then: 3
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: VAX103DT
+  type: date
+  label: Vaccination Date 03
+  derivation:
+    value: ADSL.VAX103DT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.VAX103DT
+- name: VAX103TM
+  type: time
+  label: Vaccination Time 03
+  derivation:
+    value: ADSL.VAX103TM
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.VAX103TM
+- name: VAX103
+  type: str
+  label: Vaccination 03
+  derivation:
+    value: ADSL.VAX103
+  submission:
+    core: Perm
+    mandatory: false
+    length: 36
+    origins:
+    - type: Predecessor
+      description: ADSL.VAX103
+rows:
+- id: events
+  dataset: AE
+  filter: AE.AECAT <> 'REACTOGENICITY' AND AE.AETERM IS NOT NULL
+submission:
+  has_no_data: false
+  label: Adverse Events Analysis Dataset
+  class: OCCURRENCE DATA STRUCTURE
+  structure: One record per adverse event
+  repeating: true
+  reference_data: false
+  non_standard: false

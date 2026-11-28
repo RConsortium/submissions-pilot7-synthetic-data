@@ -1,0 +1,1401 @@
+# Resolved by yamaa 0.9.0 from the layers its .inspection.json lists, by
+# scripts/specs/resolve_specs.py. Edit the layers, not this file, then rerun it.
+yamaa: '1.0'
+type: spec
+model: ADaM
+domain: ADDV
+keys:
+- STUDYID
+- USUBJID
+- DVSEQ
+input:
+  DV:
+    path: <sdtm-dir>/dv.parquet
+    relative_to: declaring
+    empty_string: missing
+  SUPPDV:
+    path: <sdtm-dir>/suppdv.parquet
+    relative_to: declaring
+    empty_string: missing
+  ADSL:
+    path: <adam-dir>/adsl.parquet
+    relative_to: declaring
+    empty_string: missing
+    key:
+    - STUDYID
+    - USUBJID
+output:
+  path: <adam-dir>/addv-yamaa.parquet
+  relative_to: declaring
+  columns:
+  - STUDYID
+  - USUBJID
+  - SUBJID
+  - SITEID
+  - COUNTRY
+  - AGE
+  - AGEU
+  - STRATAR
+  - STRATARN
+  - AGEGR1
+  - AGEGR1N
+  - AGEGR2
+  - AGEGR2N
+  - AGEGR3
+  - AGEGR3N
+  - AGEGR4
+  - AGEGR4N
+  - SEX
+  - RACE
+  - RACESPY
+  - ETHNIC
+  - RANDFL
+  - FASFL
+  - SAFFL
+  - SAR1FL
+  - SAR2FL
+  - SARAFL
+  - MITTFL
+  - PPROTFL
+  - RANDIGFL
+  - PPSIFL
+  - CCIASFL
+  - DOSE1FL
+  - DOSE2FL
+  - OLDOS1FL
+  - OLDOS2FL
+  - RTPCRBL
+  - ELECSBL
+  - SCOV2BL
+  - TRT01P
+  - TRT01PN
+  - TRT01A
+  - TRT01AN
+  - TRT02P
+  - TRT02PN
+  - TRT02A
+  - TRT02AN
+  - TRTSEQP
+  - TRTSEQPN
+  - TRTSEQA
+  - TRTSEQAN
+  - TRTSDT
+  - TRTEDT
+  - TR01SDT
+  - TR01SDTM
+  - TR01EDT
+  - TR01EDTM
+  - DOSE2DT
+  - DOS2DTM
+  - TR02SDT
+  - TR02SDTM
+  - TR02EDT
+  - TR02EDTM
+  - OLDOS2DT
+  - OLDO2DTM
+  - EUAVACDT
+  - EFFCODT
+  - AP01SDT
+  - AP01EDT
+  - AP02SDT
+  - AP02EDT
+  - AP01SSDT
+  - AP01SEDT
+  - AP02SSDT
+  - AP02SEDT
+  - RSKF1
+  - RSKF2
+  - RSKF3
+  - RSKF4
+  - RSKF5
+  - RSKF6
+  - STRATAV
+  - STRATAVN
+  - STUDDUR3
+  - MINORITY
+  - RACEGR1
+  - RACEGR1N
+  - RISKGR1
+  - RISKGR1N
+  - RETHGR1
+  - RETHGR1N
+  - COVIDAFL
+  - CVDSVAFL
+  - DVSEQ
+  - DVCAT
+  - DVSCAT
+  - DVSTDTC
+  - DVSTDY
+  - APERIOD
+  - DVTERM
+  - DVTERM1
+  - DVSIG
+  order_by:
+  - variable: USUBJID
+    direction: asc
+  - variable: DVSEQ
+    direction: asc
+intermediates:
+- id: SUPP_P
+  dataset: SUPPDV
+  key:
+    STUDYID: STUDYID
+    USUBJID: USUBJID
+    IDVARVAL:
+      str_decimal:
+        source: _DVSEQ
+        decimals: 0
+  filter: SUPPDV.QNAM IN ('DVTERM1', 'DVSIG') AND SUPPDV.IDVAR = 'DVSEQ'
+  pivot:
+    name: QNAM
+    value: QVAL
+    fields:
+    - DVTERM1
+    - DVSIG
+columns:
+- name: STUDYID
+  type: str
+  label: Study Identifier
+  submission:
+    core: Req
+    mandatory: true
+    length: 20
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: USUBJID
+  type: str
+  label: Unique Subject Identifier
+  submission:
+    core: Req
+    mandatory: true
+    length: 50
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: SUBJID
+  type: str
+  label: Subject Identifier for the Study
+  derivation:
+    value: ADSL.SUBJID
+  submission:
+    core: Req
+    mandatory: true
+    length: 20
+    origins:
+    - type: Predecessor
+      description: ADSL.SUBJID
+- name: SITEID
+  type: str
+  label: Study Site Identifier
+  derivation:
+    value: ADSL.SITEID
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.SITEID
+- name: COUNTRY
+  type: str
+  label: Country
+  derivation:
+    value: ADSL.COUNTRY
+  submission:
+    core: Req
+    mandatory: true
+    length: 10
+    origins:
+    - type: Predecessor
+      description: ADSL.COUNTRY
+- name: AGE
+  type: int
+  label: Age
+  derivation:
+    value: ADSL.AGE
+  submission:
+    core: Req
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.AGE
+- name: AGEU
+  type: str
+  label: Age Units
+  derivation:
+    value: ADSL.AGEU
+  submission:
+    core: Req
+    mandatory: false
+    length: 15
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEU
+- name: STRATAR
+  type: str
+  label: Strata Used for Randomization
+  derivation:
+    value: ADSL.STRATAR
+  submission:
+    core: Req
+    mandatory: true
+    length: 40
+    origins:
+    - type: Predecessor
+      description: ADSL.STRATAR
+- name: STRATARN
+  type: int
+  label: Strata Used for Randomization (N)
+  derivation:
+    value: ADSL.STRATARN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.STRATARN
+- name: AGEGR1
+  type: str
+  label: Pooled Age Group 1
+  derivation:
+    value: ADSL.AGEGR1
+  submission:
+    core: Req
+    mandatory: false
+    length: 40
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR1
+- name: AGEGR1N
+  type: int
+  label: Pooled Age Group 1 (N)
+  derivation:
+    value: ADSL.AGEGR1N
+  submission:
+    core: Req
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR1N
+- name: AGEGR2
+  type: str
+  label: Pooled Age Group 2
+  derivation:
+    value: ADSL.AGEGR2
+  submission:
+    core: Req
+    mandatory: false
+    length: 40
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR2
+- name: AGEGR2N
+  type: int
+  label: Pooled Age Group 2 (N)
+  derivation:
+    value: ADSL.AGEGR2N
+  submission:
+    core: Req
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR2N
+- name: SEX
+  type: str
+  label: Sex
+  derivation:
+    value: ADSL.SEX
+  submission:
+    core: Req
+    mandatory: false
+    length: 18
+    origins:
+    - type: Predecessor
+      description: ADSL.SEX
+- name: RACE
+  type: str
+  label: Race
+  derivation:
+    value: ADSL.RACE
+  submission:
+    core: Req
+    mandatory: true
+    length: 50
+    origins:
+    - type: Predecessor
+      description: ADSL.RACE
+- name: RACESPY
+  type: str
+  label: Race Specify
+  derivation:
+    value: ADSL.RACESPY
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Predecessor
+      description: ADSL.RACESPY
+- name: ETHNIC
+  type: str
+  label: Ethnicity
+  derivation:
+    value: ADSL.ETHNIC
+  submission:
+    core: Req
+    mandatory: false
+    length: 75
+    origins:
+    - type: Predecessor
+      description: ADSL.ETHNIC
+- name: RANDFL
+  type: str
+  label: Randomized Population Flag
+  derivation:
+    value: ADSL.RANDFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.RANDFL
+- name: FASFL
+  type: str
+  label: Full Analysis Set Population Flag
+  derivation:
+    value: ADSL.FASFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.FASFL
+- name: SAFFL
+  type: str
+  label: Safety Population Flag
+  derivation:
+    value: ADSL.SAFFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.SAFFL
+- name: SAR1FL
+  type: str
+  label: First Solicited Safety Population Flag
+  derivation:
+    value: ADSL.SAR1FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.SAR1FL
+- name: SAR2FL
+  type: str
+  label: Second Solicited Safety Population Flag
+  derivation:
+    value: ADSL.SAR2FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.SAR2FL
+- name: SARAFL
+  type: str
+  label: Solicited Safety Population Flag
+  derivation:
+    value: ADSL.SARAFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.SARAFL
+- name: MITTFL
+  type: str
+  label: Modified Intent to Treat Population Flag
+  derivation:
+    value: ADSL.MITTFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.MITTFL
+- name: PPROTFL
+  type: str
+  label: Per-Protocol Population Flag
+  derivation:
+    value: ADSL.PPROTFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.PPROTFL
+- name: DOSE1FL
+  type: str
+  label: Vaccination 1 Flag
+  derivation:
+    value: ADSL.DOSE1FL
+  submission:
+    core: Req
+    mandatory: false
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.DOSE1FL
+- name: DOSE2FL
+  type: str
+  label: Vaccination 2 Flag
+  derivation:
+    value: ADSL.DOSE2FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.DOSE2FL
+- name: RTPCRBL
+  type: str
+  label: Baseline RT-PCR Test
+  derivation:
+    value: ADSL.RTPCRBL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 20
+    origins:
+    - type: Predecessor
+      description: ADSL.RTPCRBL
+- name: ELECSBL
+  type: str
+  label: Baseline Elecsys Sars Cov-2 Assay
+  derivation:
+    value: ADSL.ELECSBL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 20
+    origins:
+    - type: Predecessor
+      description: ADSL.ELECSBL
+- name: SCOV2BL
+  type: str
+  label: Baseline SARS-CoV-2 Status
+  derivation:
+    value: ADSL.SCOV2BL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 20
+    origins:
+    - type: Predecessor
+      description: ADSL.SCOV2BL
+- name: TRT01P
+  type: str
+  label: Planned Treatment for Period 01
+  derivation:
+    value: ADSL.TRT01P
+  submission:
+    core: Req
+    mandatory: false
+    length: 25
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01P
+- name: TRT01PN
+  type: int
+  label: Planned Treatment for Period 01 (N)
+  derivation:
+    value: ADSL.TRT01PN
+  submission:
+    core: Req
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01PN
+- name: TRT01A
+  type: str
+  label: Actual Treatment for Period 01
+  derivation:
+    value: ADSL.TRT01A
+  submission:
+    core: Perm
+    mandatory: false
+    length: 25
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01A
+- name: TRT01AN
+  type: int
+  label: Actual Treatment for Period 01 (N)
+  derivation:
+    value: ADSL.TRT01AN
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01AN
+- name: TR01SDT
+  type: date
+  label: Date of First Exposure in Period 01
+  derivation:
+    value: ADSL.TR01SDT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.TR01SDT
+- name: TR01SDTM
+  type: datetime
+  label: Datetime of First Exposure in Period 01
+  derivation:
+    value: ADSL.TR01SDTM
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.TR01SDTM
+- name: TR01EDT
+  type: date
+  label: Date of Last Exposure in Period 01
+  derivation:
+    value: ADSL.TR01EDT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.TR01EDT
+- name: TR01EDTM
+  type: datetime
+  label: Datetime of Last Exposure in Period 01
+  derivation:
+    value: ADSL.TR01EDTM
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.TR01EDTM
+- name: DOSE2DT
+  type: date
+  label: Date of Dose 2 in Blinded Phase
+  derivation:
+    value: ADSL.DOSE2DT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.DOSE2DT
+- name: DOS2DTM
+  type: datetime
+  label: Datetime of Dose 2 in Blinded Phase
+  derivation:
+    value: ADSL.DOS2DTM
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.DOS2DTM
+- name: EFFCODT
+  type: date
+  label: Efficacy Date Cutoff Date
+  derivation:
+    value: ADSL.EFFCODT
+  submission:
+    core: Req
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.EFFCODT
+- name: RSKF1
+  type: str
+  label: Risk Factor 1
+  derivation:
+    value: ADSL.RSKF1
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Predecessor
+      description: ADSL.RSKF1
+- name: RSKF2
+  type: str
+  label: Risk Factor 2
+  derivation:
+    value: ADSL.RSKF2
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Predecessor
+      description: ADSL.RSKF2
+- name: RSKF3
+  type: str
+  label: Risk Factor 3
+  derivation:
+    value: ADSL.RSKF3
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Predecessor
+      description: ADSL.RSKF3
+- name: RSKF4
+  type: str
+  label: Risk Factor 4
+  derivation:
+    value: ADSL.RSKF4
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Predecessor
+      description: ADSL.RSKF4
+- name: RSKF5
+  type: str
+  label: Risk Factor 5
+  derivation:
+    value: ADSL.RSKF5
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Predecessor
+      description: ADSL.RSKF5
+- name: RSKF6
+  type: str
+  label: Risk Factor 6
+  derivation:
+    value: ADSL.RSKF6
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Predecessor
+      description: ADSL.RSKF6
+- name: STRATAV
+  type: str
+  label: Strata from Verification Source
+  derivation:
+    value: ADSL.STRATAV
+  submission:
+    core: Perm
+    mandatory: false
+    length: 40
+    origins:
+    - type: Predecessor
+      description: ADSL.STRATAV
+- name: STRATAVN
+  type: int
+  label: Strata from Verification Source (N)
+  derivation:
+    value: ADSL.STRATAVN
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.STRATAVN
+- name: STUDDUR3
+  type: int
+  label: Study Duration 3
+  derivation:
+    value: ADSL.STUDDUR3
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.STUDDUR3
+- name: MINORITY
+  type: str
+  label: Minority
+  derivation:
+    value: ADSL.MINORITY
+  submission:
+    core: Perm
+    mandatory: false
+    length: 20
+    origins:
+    - type: Predecessor
+      description: ADSL.MINORITY
+- name: RACEGR1
+  type: str
+  label: Pooled Race Group 1
+  derivation:
+    value: ADSL.RACEGR1
+  submission:
+    core: Req
+    mandatory: false
+    length: 40
+    origins:
+    - type: Predecessor
+      description: ADSL.RACEGR1
+- name: RACEGR1N
+  type: int
+  label: Pooled Race Group 1 (N)
+  derivation:
+    value: ADSL.RACEGR1N
+  submission:
+    core: Req
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.RACEGR1N
+- name: RISKGR1
+  type: str
+  label: Pooled Risk Group 1
+  derivation:
+    value: ADSL.RISKGR1
+  submission:
+    core: Perm
+    mandatory: false
+    length: 40
+    origins:
+    - type: Predecessor
+      description: ADSL.RISKGR1
+- name: RISKGR1N
+  type: int
+  label: Pooled Risk Group 1 (N)
+  derivation:
+    value: ADSL.RISKGR1N
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.RISKGR1N
+- name: RETHGR1
+  type: str
+  label: Pooled Race and Ethnicity Group 1
+  derivation:
+    value: ADSL.RETHGR1
+  submission:
+    core: Perm
+    mandatory: false
+    length: 40
+    origins:
+    - type: Predecessor
+      description: ADSL.RETHGR1
+- name: RETHGR1N
+  type: int
+  label: Pooled Race and Ethnicity Group 1 (N)
+  derivation:
+    value: ADSL.RETHGR1N
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.RETHGR1N
+- name: AGEGR3
+  type: str
+  label: Pooled Age Group 3
+  derivation:
+    value: ADSL.AGEGR3
+  submission:
+    core: Req
+    mandatory: false
+    length: 40
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR3
+- name: AGEGR3N
+  type: int
+  label: Pooled Age Group 3 (N)
+  derivation:
+    value: ADSL.AGEGR3N
+  submission:
+    core: Req
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR3N
+- name: AGEGR4
+  type: str
+  label: Pooled Age Group 4
+  derivation:
+    value: ADSL.AGEGR4
+  submission:
+    core: Req
+    mandatory: false
+    length: 40
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR4
+- name: AGEGR4N
+  type: int
+  label: Pooled Age Group 4 (N)
+  derivation:
+    value: ADSL.AGEGR4N
+  submission:
+    core: Req
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR4N
+- name: RANDIGFL
+  type: str
+  label: Random Immunogenicity Subcohort Flag
+  derivation:
+    value: ADSL.RANDIGFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.RANDIGFL
+- name: PPSIFL
+  type: str
+  label: Per-Protocol Random Subcohort for IG
+  derivation:
+    value: ADSL.PPSIFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.PPSIFL
+- name: CCIASFL
+  type: str
+  label: Case-Cohort IG Analysis Set Flag
+  derivation:
+    value: ADSL.CCIASFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.CCIASFL
+- name: OLDOS1FL
+  type: str
+  label: OL Vaccination 1 Flag
+  derivation:
+    value: ADSL.OLDOS1FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.OLDOS1FL
+- name: OLDOS2FL
+  type: str
+  label: OL Vaccination 2 Flag
+  derivation:
+    value: ADSL.OLDOS2FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.OLDOS2FL
+- name: TRT02P
+  type: str
+  label: Planned Treatment for Period 02
+  derivation:
+    value: ADSL.TRT02P
+  submission:
+    core: Perm
+    mandatory: false
+    length: 25
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT02P
+- name: TRT02PN
+  type: int
+  label: Planned Treatment for Period 02 (N)
+  derivation:
+    value: ADSL.TRT02PN
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT02PN
+- name: TRT02A
+  type: str
+  label: Actual Treatment for Period 02
+  derivation:
+    value: ADSL.TRT02A
+  submission:
+    core: Perm
+    mandatory: false
+    length: 25
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT02A
+- name: TRT02AN
+  type: int
+  label: Actual Treatment for Period 02 (N)
+  derivation:
+    value: ADSL.TRT02AN
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT02AN
+- name: TRTSEQP
+  type: str
+  label: Planned Sequence of Treatments
+  derivation:
+    value: ADSL.TRTSEQP
+  submission:
+    core: Req
+    mandatory: true
+    length: 30
+    origins:
+    - type: Predecessor
+      description: ADSL.TRTSEQP
+- name: TRTSEQPN
+  type: int
+  label: Planned Sequence of Treatments (N)
+  derivation:
+    value: ADSL.TRTSEQPN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.TRTSEQPN
+- name: TRTSEQA
+  type: str
+  label: Actual Sequence of Treatments
+  derivation:
+    value: ADSL.TRTSEQA
+  submission:
+    core: Perm
+    mandatory: false
+    length: 30
+    origins:
+    - type: Predecessor
+      description: ADSL.TRTSEQA
+- name: TRTSEQAN
+  type: int
+  label: Actual Sequence of Treatments (N)
+  derivation:
+    value: ADSL.TRTSEQAN
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.TRTSEQAN
+- name: TRTSDT
+  type: date
+  label: Date of First Exposure to Treatment
+  derivation:
+    value: ADSL.TRTSDT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.TRTSDT
+- name: TRTEDT
+  type: date
+  label: Date of Last Exposure to Treatment
+  derivation:
+    value: ADSL.TRTEDT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.TRTEDT
+- name: TR02SDT
+  type: date
+  label: Date of First Exposure in Period 02
+  derivation:
+    value: ADSL.TR02SDT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.TR02SDT
+- name: TR02SDTM
+  type: datetime
+  label: Datetime of First Exposure in Period 02
+  derivation:
+    value: ADSL.TR02SDTM
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.TR02SDTM
+- name: TR02EDT
+  type: date
+  label: Date of Last Exposure in Period 02
+  derivation:
+    value: ADSL.TR02EDT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.TR02EDT
+- name: TR02EDTM
+  type: datetime
+  label: Datetime of Last Exposure in Period 02
+  derivation:
+    value: ADSL.TR02EDTM
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.TR02EDTM
+- name: OLDOS2DT
+  type: date
+  label: Date of Dose 2 in Open Label Phase
+  derivation:
+    value: ADSL.OLDOS2DT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.OLDOS2DT
+- name: OLDO2DTM
+  type: datetime
+  label: Datetime of Dose 2 in Open Label Phase
+  derivation:
+    value: ADSL.OLDO2DTM
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.OLDO2DTM
+- name: EUAVACDT
+  type: date
+  label: Date of Post-EUA Off-Study COVID Vaccine
+  derivation:
+    value: ADSL.EUAVACDT
+  submission:
+    core: Req
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.EUAVACDT
+- name: AP01SDT
+  type: date
+  label: Period 01 Start Date
+  derivation:
+    value: ADSL.AP01SDT
+  submission:
+    core: Req
+    mandatory: true
+    origins:
+    - type: Predecessor
+      description: ADSL.AP01SDT
+- name: AP01EDT
+  type: date
+  label: Period 01 End Date
+  derivation:
+    value: ADSL.AP01EDT
+  submission:
+    core: Req
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.AP01EDT
+- name: AP02SDT
+  type: date
+  label: Period 02 Start Date
+  derivation:
+    value: ADSL.AP02SDT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.AP02SDT
+- name: AP02EDT
+  type: date
+  label: Period 02 End Date
+  derivation:
+    value: ADSL.AP02EDT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.AP02EDT
+- name: AP01SSDT
+  type: date
+  label: Period 01 Start Date for Safety Analysis
+  derivation:
+    value: ADSL.AP01SSDT
+  submission:
+    core: Req
+    mandatory: true
+    origins:
+    - type: Predecessor
+      description: ADSL.AP01SSDT
+- name: AP01SEDT
+  type: date
+  label: Period 01 End Date for Safety Analysis
+  derivation:
+    value: ADSL.AP01SEDT
+  submission:
+    core: Req
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.AP01SEDT
+- name: AP02SSDT
+  type: date
+  label: Period 02 Start Date for Safety Analysis
+  derivation:
+    value: ADSL.AP02SSDT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.AP02SSDT
+- name: AP02SEDT
+  type: date
+  label: Period 02 End Date for Safety Analysis
+  derivation:
+    value: ADSL.AP02SEDT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.AP02SEDT
+- name: COVIDAFL
+  type: str
+  label: COVID-19 Based on Adjudication Flag
+  derivation:
+    value: ADSL.COVIDAFL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.COVIDAFL
+- name: CVDSVAFL
+  type: str
+  label: Severe COVID-19 Based on Adj Flag
+  derivation:
+    value: ADSL.CVDSVAFL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.CVDSVAFL
+- name: _ADSL
+  type: str
+  derivation:
+    value: ADSL.USUBJID
+- name: _DVSEQ
+  type: float
+- name: _ADT
+  type: date
+  derivation:
+    value:
+      case:
+      - when: DV.DVSTDTC IS NOT NULL AND DV.DVSTDTC NOT IN ('')
+        then:
+          to_date:
+            source: DV.DVSTDTC
+      - otherwise: null
+- name: DVSEQ
+  type: int
+  label: Sequence Number
+  derivation:
+    value: DV.DVSEQ
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    display_format: '3.'
+    origins:
+    - type: Predecessor
+      description: DV.DVSEQ
+- name: DVCAT
+  type: str
+  label: Category for Protocol Deviation
+  derivation:
+    value: DV.DVCAT
+  submission:
+    core: Req
+    mandatory: true
+    length: 40
+    origins:
+    - type: Predecessor
+      description: DV.DVCAT
+- name: DVSCAT
+  type: str
+  label: Subcategory for Protocol Deviation
+  derivation:
+    value: DV.DVSCAT
+  submission:
+    core: Req
+    mandatory: true
+    length: 40
+    origins:
+    - type: Predecessor
+      description: DV.DVSCAT
+- name: DVSTDTC
+  type: str
+  label: Start Date/Time of Deviation
+  derivation:
+    value: DV.DVSTDTC
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: DV.DVSTDTC
+- name: DVSTDY
+  type: int
+  label: Study Day of Start of Deviation
+  derivation:
+    value: DV.DVSTDY
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: DV.DVSTDY
+- name: DVTERM
+  type: str
+  label: Protocol Deviation Term
+  derivation:
+    value: DV.DVTERM
+  submission:
+    core: Req
+    mandatory: true
+    length: 200
+    origins:
+    - type: Predecessor
+      description: DV.DVTERM
+- name: APERIOD
+  type: int
+  label: Period
+  derivation:
+    value:
+      case:
+      - when: AP02SSDT IS NOT NULL AND _ADT IS NOT NULL AND AP02SSDT <= _ADT
+        then: 2
+      - otherwise: 1
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    display_format: '3.'
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: DVTERM1
+  type: str
+  label: Protocol Deviation Term
+  derivation:
+    value: SUPP_P.DVTERM1
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: DVSIG
+  type: str
+  label: Significant Protocol Deviation
+  derivation:
+    value: SUPP_P.DVSIG
+  submission:
+    core: Perm
+    mandatory: false
+    length: 20
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+rows:
+- id: dv_rows
+  dataset: DV
+  filter: _ADSL IS NOT NULL
+  derivations:
+    STUDYID:
+      value: DV.STUDYID
+    USUBJID:
+      value: DV.USUBJID
+    _DVSEQ:
+      value: DV.DVSEQ
+submission:
+  has_no_data: false
+  label: Deviation Analysis Dataset
+  class: OCCURRENCE DATA STRUCTURE
+  structure: One record per subject per deviation
+  repeating: true
+  reference_data: false
+  non_standard: false

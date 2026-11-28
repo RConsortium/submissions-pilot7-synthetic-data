@@ -1,0 +1,285 @@
+# Resolved by yamaa 0.9.0 from the layers its .inspection.json lists, by
+# scripts/specs/resolve_specs.py. Edit the layers, not this file, then rerun it.
+yamaa: '1.0'
+type: spec
+model: ADaM
+domain: ADSYMPTM
+keys:
+- USUBJID
+- RECSEQ
+input:
+  REC:
+    path: <work-dir>/adsympt_visits.parquet
+    relative_to: declaring
+    schema: adsympt_visits.yaml
+    empty_string: missing
+output:
+  path: <work-dir>/adsympt_vismap.parquet
+  relative_to: declaring
+  columns:
+  - DOMAIN
+  - USUBJID
+  - RECSEQ
+  - VISITNUM
+  - VISIT
+  - ADT
+  - ASTDT
+  - AENDT
+  - ASK
+  - AEK
+  - RVFLG
+  - AVISITN
+  - AVISIT
+  - CLSPFL
+intermediates:
+- id: _KEPT
+  dataset: REC
+  key:
+    USUBJID: REC.USUBJID
+    VISITNUM: REC.VISITNUM
+    VISIT: REC.VISIT
+    AK: REC.AK
+    EK: REC.EK
+  filter: REC.SURVFL = 1
+  order_by:
+  - variable: REC.RECSEQ
+    direction: asc
+  keep: first
+  derivations:
+    _IN3:
+      type: int
+      derivation: REC.IN3FL
+    _PROS:
+      type: int
+      derivation: REC.PROSFL
+    _CL:
+      type: str
+      derivation: REC.CLSPFL
+    _VN:
+      type: float
+      derivation: REC.AVISITN_C
+    _V:
+      type: str
+      derivation: REC.AVISIT_C
+- id: _LATER
+  dataset: REC
+  key:
+    USUBJID: REC.USUBJID
+    VISITNUM: REC.VISITNUM
+  between:
+    value: _AK
+    lower: AK
+    closed: both
+  filter: REC.PROSFL = 1 AND REC.CLSPFL = 'Y'
+  order_by:
+  - variable: REC.AK
+    direction: asc
+  - variable: REC.RECSEQ
+    direction: asc
+  keep: last
+  derivations:
+    _VN:
+      type: float
+      derivation: REC.AVISITN_C
+    _V:
+      type: str
+      derivation: REC.AVISIT_C
+columns:
+- name: DOMAIN
+  type: str
+  label: Domain of the visit record
+- name: USUBJID
+  type: str
+  label: Unique Subject Identifier
+- name: RECSEQ
+  type: int
+  label: Record Sequence in visit order
+- name: VISITNUM
+  type: float
+  label: Visit Number
+- name: VISIT
+  type: str
+  label: Visit Name
+- name: ADT
+  type: date
+  label: Record Date
+- name: ASTDT
+  type: date
+  label: Record Start Date
+- name: AENDT
+  type: date
+  label: Record End Date
+- name: RVFLG
+  type: int
+  label: Repeat Visit Flag
+- name: _AK
+  type: int
+- name: _VN
+  type: float
+- name: _V
+  type: str
+- name: _VISFLG
+  type: int
+- name: _ML
+  type: int
+- name: _KIN3
+  type: int
+- name: _KPROS
+  type: int
+- name: _KCL
+  type: str
+- name: _KVN
+  type: float
+- name: _KV
+  type: str
+- name: _LVN
+  type: float
+- name: _LV
+  type: str
+- name: _V6F
+  type: str
+- name: _V6N
+  type: float
+- name: _V6V
+  type: str
+- name: _AVN
+  type: float
+- name: AVISITN
+  type: float
+  label: Analysis Visit (N)
+- name: AVISIT
+  type: str
+  label: Analysis Visit
+- name: CLSPFL
+  type: str
+  label: Collapsed Visit Flag
+- name: _ASE
+  type: int
+  derivation:
+    value:
+      to_epoch_day:
+        source: ASTDT
+- name: _AEE
+  type: int
+  derivation:
+    value:
+      to_epoch_day:
+        source: AENDT
+- name: ASK
+  type: int
+  label: Record Start (epoch day, -9999999 if missing)
+  derivation:
+    value:
+      case:
+      - when: _ASE IS NULL
+        then: -9999999
+      - otherwise: _ASE
+- name: AEK
+  type: int
+  label: Record End (epoch day, -9999999 if missing)
+  derivation:
+    value:
+      case:
+      - when: _AEE IS NULL
+        then: -9999999
+      - otherwise: _AEE
+rows:
+- id: records
+  dataset: REC
+  filter: CLSPFL = 'Y' AND (_VISFLG = 1 OR RVFLG = 1)
+  derivations:
+    DOMAIN:
+      value: REC.DOMAIN
+    USUBJID:
+      value: REC.USUBJID
+    RECSEQ:
+      value: REC.RECSEQ
+    VISITNUM:
+      value: REC.VISITNUM_O
+    VISIT:
+      value: REC.VISIT_O
+    ADT:
+      value: REC.ADT
+    ASTDT:
+      value: REC.ASTDT_O
+    AENDT:
+      value: REC.AENDT
+    RVFLG:
+      value: REC.RVFLG
+    _AK:
+      value: REC.AK
+    _VN:
+      value: REC.VISITNUM
+    _V:
+      value: REC.VISIT
+    _VISFLG:
+      value:
+        case:
+        - when: REC.VISFLG = 1 AND REC.ASTDT IS NOT NULL
+          then: 1
+        - otherwise: 0
+    _ML:
+      value: REC.MLVISFLG
+    _KIN3:
+      value: _KEPT._IN3
+    _KPROS:
+      value: _KEPT._PROS
+    _KCL:
+      value: _KEPT._CL
+    _KVN:
+      value: _KEPT._VN
+    _KV:
+      value: _KEPT._V
+    _LVN:
+      value: _LATER._VN
+    _LV:
+      value: _LATER._V
+    _V6F:
+      value:
+        case:
+        - when: _KIN3 = 1 AND _KPROS = 1
+          then: _KCL
+        - when: _KIN3 = 1 AND _LVN IS NOT NULL
+          then: '''Y'''
+    _V6N:
+      value:
+        case:
+        - when: _KIN3 = 1 AND _KPROS = 1 AND _KCL = 'Y'
+          then: _KVN
+        - when: _KIN3 = 1 AND _KPROS = 0 AND _LVN IS NOT NULL
+          then: _LVN
+        - when: _KIN3 = 1
+          then: _VN
+    _V6V:
+      value:
+        case:
+        - when: _KIN3 = 1 AND _KPROS = 1 AND _KCL = 'Y'
+          then: _KV
+        - when: _KIN3 = 1 AND _KPROS = 0 AND _LVN IS NOT NULL
+          then: _LV
+        - when: _KIN3 = 1
+          then: _V
+    _AVN:
+      value:
+        case:
+        - when: _VISFLG = 1 AND _ML = 1
+          then: _V6N
+        - otherwise: _VN
+    AVISITN:
+      value:
+        case:
+        - when: RVFLG = 1 AND _AVN IS NULL
+          then: 1
+        - otherwise: _AVN
+    AVISIT:
+      value:
+        case:
+        - when: _VISFLG = 1 AND _ML = 1
+          then: _V6V
+        - otherwise: _V
+    CLSPFL:
+      value:
+        case:
+        - when: RVFLG = 1
+          then: '''Y'''
+        - otherwise: _V6F

@@ -15,6 +15,7 @@ private repository until 2026-11-27 and has been developed here since
 | Here | Not here (fetched from PHMPT when you run the kit) |
 | --- | --- |
 | `<study>/<cut>/spec/yamaa/`, `<study>/spec/yamaa/base/`: the specs | the submitted SDTM and ADaM datasets |
+| `<study>/<cut>/spec/yamaa/resolved/`: each spec as yamaa composes it from its layers | |
 | `scripts/`: fetch, convert, verify, transcribe, compose, compare, publish | the received `define-adam.xml` of each cut |
 | `data/sources.csv`, `data/programs.csv`, `data/zips.txt`: the PHMPT zip and member of every input and sponsor program | the sponsors' programs (fetched only for the publication gate) and documents |
 | `data/differences.yaml`: every known difference and its reason | participant-level values of any kind |
@@ -50,7 +51,8 @@ allows; the publication gate checks it on each pull request.
 
 1. Edit the specs. A submission `method` or origin `description` keeps the
    placeholder: `reproduce.py define --transcribe` restates the received
-   text locally.
+   text locally. Then save the resolved specs, which the site reads:
+   `python scripts/specs/resolve_specs.py` (from `phmpt/`, kit venv active).
 2. Rerun what changed, from `phmpt/` with the kit's venv active:
    `python scripts/reproduce.py verify --study <study> --cut <cut>` and
    `python scripts/reproduce.py define --study <study> --transcribe`.

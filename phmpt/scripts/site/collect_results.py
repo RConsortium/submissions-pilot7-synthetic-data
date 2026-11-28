@@ -6,14 +6,15 @@
 Reads, for every study and cut in studies.yaml:
   * the dataset reports scripts/reproduce.py verify writes
     (<study>-<cut>-<dataset>.json);
-  * each spec, through yamaa, for its inheritance chain and the columns it
-    carries from a submitted dataset (inputs named *_VO);
+  * each spec's saved resolved spec (<cut>/spec/yamaa/resolved/, written by
+    scripts/specs/resolve_specs.py), for its layers, its output and the
+    columns it carries from a submitted dataset (inputs named *_VO);
   * each cut's composed define against the received one
     (scripts/define/compare_define.py);
   * data/differences.yaml: differences from missing input, submitted-file defects, open differences and holds, each
     with its reason.
-Writes data/reproduction/adam.json and define.json. Needs a python that
-imports yamaa.
+Writes data/reproduction/adam.json and define.json. Needs the kit's venv
+(compare_define.py reads the defines with lxml).
 """
 from __future__ import annotations
 
@@ -27,14 +28,13 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts/specs"))
+from resolve_specs import load_resolved  # noqa: E402
 
 
 def spec_facts(spec: Path) -> dict:
-    import yamaa
-
-    entry = yamaa.spec(str(spec)).resolve()["entries"][0]
-    s = entry["specification"]
-    layers = [str(Path(l).resolve().relative_to(ROOT)) for l in entry["layers"]]
+    """Facts of one spec, from its saved resolved spec (scripts/specs/resolve_specs.py)."""
+    s, record = load_resolved(spec)
     out_cols = s["output"]["columns"]
     carried = [c["name"] for c in s.get("columns", [])
                if c["name"] in out_cols and "_VO." in json.dumps(c.get("derivation"))]
@@ -45,7 +45,7 @@ def spec_facts(spec: Path) -> dict:
                           if "/adam/" in (v["path"] if isinstance(v, dict) else v)
                           or "<adam-dir>/" in (v["path"] if isinstance(v, dict) else v)}
                          - {"ADSL", spec.stem.upper()})
-    return {"layers": layers, "output_columns": len(out_cols), "carried_columns": carried,
+    return {"layers": record["layers"], "output_columns": len(out_cols), "carried_columns": carried,
             "adam_inputs": adam_inputs}
 
 
@@ -126,11 +126,8 @@ def dataset_row(study: str, cut: str, spec: Path, reports: Path, diffs: dict) ->
     ds = spec.stem
     rep = reports / f"{study}-{cut}-{ds}.json"
     row = {"dataset": ds.upper(), "spec": str(spec.relative_to(ROOT)), "spec_lines": count_lines(spec)}
-    try:
-        row.update(spec_facts(spec))
-    except Exception as e:  # noqa: BLE001
-        row.update(layers=[str(spec.relative_to(ROOT))], output_columns=0, carried_columns=[],
-                   resolve_error=str(e)[:300])
+    # A missing or stale resolved spec stops the collection: the results must describe the saved specs.
+    row.update(spec_facts(spec))
     if not rep.exists():
         row.update(verdict="not checkable", note="not run")
         return row

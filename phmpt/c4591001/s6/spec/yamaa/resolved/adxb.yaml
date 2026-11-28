@@ -1,0 +1,957 @@
+# Resolved by yamaa 0.9.0 from the layers its .inspection.json lists, by
+# scripts/specs/resolve_specs.py. Edit the layers, not this file, then rerun it.
+yamaa: '1.0'
+type: spec
+model: ADaM
+domain: ADXB
+keys:
+- USUBJID
+- _SEQ
+input:
+  XB:
+    path: <sdtm-dir>/xb.parquet
+    relative_to: declaring
+    empty_string: missing
+  ADC19EF:
+    path: <work-dir>/adc19ef_xb.parquet
+    relative_to: declaring
+    schema: helper/adc19ef_xb.yaml
+    empty_string: missing
+  ADSL:
+    path: <adam-dir>/adsl.parquet
+    relative_to: declaring
+    empty_string: missing
+    key:
+    - STUDYID
+    - USUBJID
+output:
+  path: <adam-dir>/adxb-yamaa.parquet
+  relative_to: declaring
+  columns:
+  - STUDYID
+  - USUBJID
+  - SITEID
+  - SUBJID
+  - AGEGR1N
+  - AGEGR1
+  - SEX
+  - RACE
+  - ETHNIC
+  - COUNTRY
+  - ARMCD
+  - ARM
+  - ACTARMCD
+  - ACTARM
+  - RANDDT
+  - TRTSDT
+  - TRTEDT
+  - TRT01A
+  - TRT01AN
+  - TRT01P
+  - TRT01PN
+  - VAX101DT
+  - VAX102DT
+  - DVSTDT
+  - UNBLNDDT
+  - RANDFL
+  - EVALEFFL
+  - AAI1EFFL
+  - AAI2EFFL
+  - MULENRFL
+  - PHASE
+  - PHASEN
+  - HIVFL
+  - PARAMN
+  - PARAMCD
+  - PARAM
+  - PARCAT1
+  - AVAL
+  - AVALC
+  - AVISITN
+  - AVISIT
+  - ADT
+  - ADY
+  - PDP27FL
+  - FC19D27
+  - FSEVPD27
+  - FSEVCD27
+  - FSEVPD1
+  - FSEVCD1
+  - _SEQ
+  order_by:
+  - variable: STUDYID
+    direction: asc
+  - variable: USUBJID
+    direction: asc
+  - variable: PARAMN
+    direction: asc
+  - variable: ADT
+    direction: asc
+intermediates:
+- id: EFF_ANY
+  dataset: ADC19EF
+  key:
+  - USUBJID
+  order_by:
+  - variable: ADC19EF.PARAMCD
+    direction: asc
+  keep: first
+  derivations:
+    _PDP27FL:
+      type: str
+      derivation: ADC19EF.PDP27FL
+- id: EFF_C19
+  dataset: ADC19EF
+  key:
+  - USUBJID
+  filter: ADC19EF.PARAMCD = 'C19ONST' AND ADC19EF.FILOCRFL = 'Y' AND ADC19EF.AVALC = 'POS' AND ADC19EF.PDRMUPFL
+    = 'N' AND ADC19EF.ILD27FL = 'Y' AND (ADC19EF.DVSTDT IS NULL OR ADC19EF.ADT <= ADC19EF.DVSTDT) AND
+    ADC19EF.EVALEFFL = 'Y'
+  order_by:
+  - variable: ADC19EF.ADT
+    direction: asc
+  keep: first
+  derivations:
+    _AVISIT:
+      type: str
+      derivation: ADC19EF.AVISIT
+- id: POS_FC19D27
+  dataset: ADC19EF
+  key:
+    USUBJID: XB.USUBJID
+    VISIT: XB.VISIT
+    _DTC: XB.XBDTC
+  filter: ADC19EF.PARAMCD IN ('RTCOV2NS', 'SARSCOV2') AND ADC19EF.AVALC = 'POS'
+  order_by:
+  - variable: ADC19EF._F
+    direction: desc
+  keep: first
+  derivations:
+    _DTC:
+      type: str
+      derivation: ADC19EF.ADT
+    _F:
+      type: int
+      derivation:
+        case:
+        - when: ADC19EF.AVISIT = EFF_C19._AVISIT
+          then: 1
+        - otherwise: 0
+- id: EFF_SPD27
+  dataset: ADC19EF
+  key:
+  - USUBJID
+  filter: ADC19EF.PARAMCD = 'SEVCONST' AND ADC19EF.FILOCRFL = 'Y' AND ADC19EF.AVALC = 'POS' AND ADC19EF.PDRMUPFL
+    = 'N' AND ADC19EF.ILD27FL = 'Y' AND (ADC19EF.DVSTDT IS NULL OR ADC19EF.ADT <= ADC19EF.DVSTDT) AND
+    ADC19EF.EVALEFFL = 'Y'
+  order_by:
+  - variable: ADC19EF.ADT
+    direction: asc
+  keep: first
+  derivations:
+    _AVISIT:
+      type: str
+      derivation: ADC19EF.AVISIT
+- id: POS_FSEVPD27
+  dataset: ADC19EF
+  key:
+    USUBJID: XB.USUBJID
+    VISIT: XB.VISIT
+    _DTC: XB.XBDTC
+  filter: ADC19EF.PARAMCD IN ('RTCOV2NS', 'SARSCOV2') AND ADC19EF.AVALC = 'POS'
+  order_by:
+  - variable: ADC19EF._F
+    direction: desc
+  keep: first
+  derivations:
+    _DTC:
+      type: str
+      derivation: ADC19EF.ADT
+    _F:
+      type: int
+      derivation:
+        case:
+        - when: ADC19EF.AVISIT = EFF_SPD27._AVISIT
+          then: 1
+        - otherwise: 0
+- id: EFF_SCD27
+  dataset: ADC19EF
+  key:
+  - USUBJID
+  filter: ADC19EF.PARAMCD = 'CDCSONST' AND ADC19EF.FILOCRFL = 'Y' AND ADC19EF.AVALC = 'POS' AND ADC19EF.CDRMUPFL
+    = 'N' AND ADC19EF.ILD27FL = 'Y' AND (ADC19EF.DVSTDT IS NULL OR ADC19EF.ADT <= ADC19EF.DVSTDT) AND
+    ADC19EF.EVALEFFL = 'Y'
+  order_by:
+  - variable: ADC19EF.ADT
+    direction: asc
+  keep: first
+  derivations:
+    _AVISIT:
+      type: str
+      derivation: ADC19EF.AVISIT
+- id: POS_FSEVCD27
+  dataset: ADC19EF
+  key:
+    USUBJID: XB.USUBJID
+    VISIT: XB.VISIT
+    _DTC: XB.XBDTC
+  filter: ADC19EF.PARAMCD IN ('RTCOV2NS', 'SARSCOV2') AND ADC19EF.AVALC = 'POS'
+  order_by:
+  - variable: ADC19EF._F
+    direction: desc
+  keep: first
+  derivations:
+    _DTC:
+      type: str
+      derivation: ADC19EF.ADT
+    _F:
+      type: int
+      derivation:
+        case:
+        - when: ADC19EF.AVISIT = EFF_SCD27._AVISIT
+          then: 1
+        - otherwise: 0
+- id: EFF_SPD1
+  dataset: ADC19EF
+  key:
+  - USUBJID
+  filter: ADC19EF.PARAMCD = 'SEVCONST' AND ADC19EF.FILOCRFL = 'Y' AND ADC19EF.AVALC = 'POS' AND ADC19EF.PDRMUPFL
+    = 'N' AND ADC19EF.ADT >= ADC19EF.VAX101DT AND ADC19EF.AAI1EFFL = 'Y'
+  order_by:
+  - variable: ADC19EF.ADT
+    direction: asc
+  keep: first
+  derivations:
+    _AVISIT:
+      type: str
+      derivation: ADC19EF.AVISIT
+- id: POS_FSEVPD1
+  dataset: ADC19EF
+  key:
+    USUBJID: XB.USUBJID
+    VISIT: XB.VISIT
+    _DTC: XB.XBDTC
+  filter: ADC19EF.PARAMCD IN ('RTCOV2NS', 'SARSCOV2') AND ADC19EF.AVALC = 'POS'
+  order_by:
+  - variable: ADC19EF._F
+    direction: desc
+  keep: first
+  derivations:
+    _DTC:
+      type: str
+      derivation: ADC19EF.ADT
+    _F:
+      type: int
+      derivation:
+        case:
+        - when: ADC19EF.AVISIT = EFF_SPD1._AVISIT
+          then: 1
+        - otherwise: 0
+- id: EFF_SCD1
+  dataset: ADC19EF
+  key:
+  - USUBJID
+  filter: ADC19EF.PARAMCD = 'CDCSONST' AND ADC19EF.FILOCRFL = 'Y' AND ADC19EF.AVALC = 'POS' AND ADC19EF.CDRMUPFL
+    = 'N' AND ADC19EF.ADT >= ADC19EF.VAX101DT AND ADC19EF.AAI1EFFL = 'Y'
+  order_by:
+  - variable: ADC19EF.ADT
+    direction: asc
+  keep: first
+  derivations:
+    _AVISIT:
+      type: str
+      derivation: ADC19EF.AVISIT
+- id: POS_FSEVCD1
+  dataset: ADC19EF
+  key:
+    USUBJID: XB.USUBJID
+    VISIT: XB.VISIT
+    _DTC: XB.XBDTC
+  filter: ADC19EF.PARAMCD IN ('RTCOV2NS', 'SARSCOV2') AND ADC19EF.AVALC = 'POS'
+  order_by:
+  - variable: ADC19EF._F
+    direction: desc
+  keep: first
+  derivations:
+    _DTC:
+      type: str
+      derivation: ADC19EF.ADT
+    _F:
+      type: int
+      derivation:
+        case:
+        - when: ADC19EF.AVISIT = EFF_SCD1._AVISIT
+          then: 1
+        - otherwise: 0
+columns:
+- name: STUDYID
+  type: str
+  label: Study Identifier
+  derivation:
+    value: XB.STUDYID
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: XB.STUDYID
+- name: USUBJID
+  type: str
+  label: Unique Subject Identifier
+  derivation:
+    value: XB.USUBJID
+  submission:
+    core: Req
+    mandatory: true
+    length: 22
+    origins:
+    - type: Predecessor
+      description: XB.USUBJID
+- name: SUBJID
+  type: str
+  label: Subject Identifier for the Study
+  derivation:
+    value: ADSL.SUBJID
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.SUBJID
+- name: SITEID
+  type: str
+  label: Study Site Identifier
+  derivation:
+    value: ADSL.SITEID
+  submission:
+    core: Req
+    mandatory: true
+    length: 4
+    origins:
+    - type: Predecessor
+      description: ADSL.SITEID
+- name: SEX
+  type: str
+  label: Sex
+  derivation:
+    value: ADSL.SEX
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.SEX
+- name: RACE
+  type: str
+  label: Race
+  derivation:
+    value: ADSL.RACE
+  submission:
+    core: Req
+    mandatory: true
+    length: 41
+    origins:
+    - type: Predecessor
+      description: ADSL.RACE
+- name: ETHNIC
+  type: str
+  label: Ethnicity
+  derivation:
+    value: ADSL.ETHNIC
+  submission:
+    core: Req
+    mandatory: true
+    length: 22
+    origins:
+    - type: Predecessor
+      description: ADSL.ETHNIC
+- name: ARM
+  type: str
+  label: Description of Planned Arm
+  derivation:
+    value: ADSL.ARM
+  submission:
+    core: Req
+    mandatory: true
+    length: 29
+    origins:
+    - type: Predecessor
+      description: ADSL.ARM
+- name: ARMCD
+  type: str
+  label: Planned Arm Code
+  derivation:
+    value: ADSL.ARMCD
+  submission:
+    core: Req
+    mandatory: true
+    length: 9
+    origins:
+    - type: Predecessor
+      description: ADSL.ARMCD
+- name: ACTARM
+  type: str
+  label: Description of Actual Arm
+  derivation:
+    value: ADSL.ACTARM
+  submission:
+    core: Req
+    mandatory: true
+    length: 29
+    origins:
+    - type: Predecessor
+      description: ADSL.ACTARM
+- name: ACTARMCD
+  type: str
+  label: Actual Arm Code
+  derivation:
+    value: ADSL.ACTARMCD
+  submission:
+    core: Req
+    mandatory: true
+    length: 9
+    origins:
+    - type: Predecessor
+      description: ADSL.ACTARMCD
+- name: TRTSDT
+  type: date
+  label: Date of First Exposure to Treatment
+  derivation:
+    value: ADSL.TRTSDT
+  submission:
+    core: Req
+    mandatory: true
+    origins:
+    - type: Predecessor
+      description: ADSL.TRTSDT
+- name: TRTEDT
+  type: date
+  label: Date of Last Exposure to Treatment
+  derivation:
+    value: ADSL.TRTEDT
+  submission:
+    core: Req
+    mandatory: true
+    origins:
+    - type: Predecessor
+      description: ADSL.TRTEDT
+- name: TRT01P
+  type: str
+  label: Planned Treatment for Period 01
+  derivation:
+    value: ADSL.TRT01P
+  submission:
+    core: Req
+    mandatory: true
+    length: 29
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01P
+- name: TRT01PN
+  type: int
+  label: Planned Treatment for Period 01 (N)
+  derivation:
+    value: ADSL.TRT01PN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01PN
+- name: TRT01A
+  type: str
+  label: Actual Treatment for Period 01
+  derivation:
+    value: ADSL.TRT01A
+  submission:
+    core: Req
+    mandatory: true
+    length: 29
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01A
+- name: TRT01AN
+  type: int
+  label: Actual Treatment for Period 01 (N)
+  derivation:
+    value: ADSL.TRT01AN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01AN
+- name: RANDFL
+  type: str
+  label: Randomized Population Flag
+  derivation:
+    value: ADSL.RANDFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.RANDFL
+- name: AGEGR1N
+  type: int
+  label: Pooled Age Group 1 (N)
+  derivation:
+    value: ADSL.AGEGR1N
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR1N
+- name: AGEGR1
+  type: str
+  label: Pooled Age Group 1
+  derivation:
+    value: ADSL.AGEGR1
+  submission:
+    core: Req
+    mandatory: true
+    length: 11
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR1
+- name: COUNTRY
+  type: str
+  label: Country
+  derivation:
+    value: ADSL.COUNTRY
+  submission:
+    core: Req
+    mandatory: true
+    length: 3
+    origins:
+    - type: Predecessor
+      description: ADSL.COUNTRY
+- name: RANDDT
+  type: date
+  label: Date of Randomization
+  derivation:
+    value: ADSL.RANDDT
+  submission:
+    core: Req
+    mandatory: true
+    origins:
+    - type: Predecessor
+      description: ADSL.RANDDT
+- name: VAX101DT
+  type: date
+  label: Vaccination Date 01
+  derivation:
+    value: ADSL.VAX101DT
+  submission:
+    core: Req
+    mandatory: true
+    origins:
+    - type: Predecessor
+      description: ADSL.VAX101DT
+- name: VAX102DT
+  type: date
+  label: Vaccination Date 02
+  derivation:
+    value: ADSL.VAX102DT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.VAX102DT
+- name: DVSTDT
+  type: date
+  label: Start Date of Important PD
+  derivation:
+    value: ADSL.DVSTDT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.DVSTDT
+- name: UNBLNDDT
+  type: date
+  label: Treatment Unblinded Date
+  derivation:
+    value: ADSL.UNBLNDDT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.UNBLNDDT
+- name: EVALEFFL
+  type: str
+  label: Evaluable Efficacy Popu Flag
+  derivation:
+    value: ADSL.EVALEFFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.EVALEFFL
+- name: AAI1EFFL
+  type: str
+  label: Dose 1 all-available Efficacy Popu Flag
+  derivation:
+    value: ADSL.AAI1EFFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.AAI1EFFL
+- name: AAI2EFFL
+  type: str
+  label: Dose 2 all-available Efficacy Popu Flag
+  derivation:
+    value: ADSL.AAI2EFFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.AAI2EFFL
+- name: MULENRFL
+  type: str
+  label: Multiply Enrolled Subjects
+  derivation:
+    value: ADSL.MULENRFL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.MULENRFL
+- name: PHASE
+  type: str
+  label: Study Phase
+  derivation:
+    value: ADSL.PHASE
+  submission:
+    core: Req
+    mandatory: true
+    length: 20
+    origins:
+    - type: Predecessor
+      description: ADSL.PHASE
+- name: PHASEN
+  type: int
+  label: Study Phase (N)
+  derivation:
+    value: ADSL.PHASEN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.PHASEN
+- name: HIVFL
+  type: str
+  label: HIV Positive Subjects Flag
+  derivation:
+    value: ADSL.HIVFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.HIVFL
+- name: _XBTESTCD_U
+  type: str
+  derivation:
+    value:
+      str_case:
+        source: XB.XBTESTCD
+        to: upper
+- name: PARAMN
+  type: int
+  label: Parameter (N)
+  derivation:
+    value:
+      case:
+      - when: _XBTESTCD_U = 'WGSCLINE'
+        then: 1
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: PARAMCD
+  type: str
+  label: Parameter Code
+  derivation:
+    value: XB.XBTESTCD
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: XB.XBTESTCD
+- name: PARAM
+  type: str
+  label: Parameter
+  derivation:
+    value: XB.XBTEST
+  submission:
+    core: Req
+    mandatory: true
+    length: 39
+    origins:
+    - type: Predecessor
+      description: XB.XBTEST
+- name: PARCAT1
+  type: str
+  label: Parameter Category 1
+  derivation:
+    value: XB.XBCAT
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: XB.XBCAT
+- name: AVAL
+  type: float
+  label: Analysis Value
+  derivation:
+    value: null
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    significant_digits: 0
+    origins:
+    - type: Assigned
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AVALC
+  type: str
+  label: Analysis Value (C)
+  derivation:
+    value: XB.XBSTRESC
+  submission:
+    core: Req
+    mandatory: true
+    length: 13
+    origins:
+    - type: Predecessor
+      description: XB.XBSTRESC
+- name: AVISITN
+  type: int
+  label: Analysis Visit (N)
+  derivation:
+    value: XB.VISITNUM
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: XB.VISITNUM
+- name: AVISIT
+  type: str
+  label: Analysis Visit
+  derivation:
+    value: XB.VISIT
+  submission:
+    core: Req
+    mandatory: true
+    length: 11
+    origins:
+    - type: Predecessor
+      description: XB.VISIT
+- name: ADT
+  type: date
+  label: Analysis Date
+  derivation:
+    value:
+      to_date:
+        source: XB.XBDTC
+  submission:
+    core: Req
+    mandatory: true
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: _DY0
+  type: int
+  derivation:
+    value:
+      diff:
+        type: date
+        start: TRTSDT
+        end: ADT
+        unit: day
+        closed: right
+- name: ADY
+  type: int
+  label: Analysis Relative Day
+  derivation:
+    value:
+      case:
+      - when: _DY0 >= 0
+        then: _DY0 + 1
+      - otherwise: _DY0
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: PDP27FL
+  type: str
+  label: VE Prot Def Pop Incl 7D Post D2 Flag
+  derivation:
+    value: EFF_ANY._PDP27FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: FC19D27
+  type: str
+  label: First COVID Onset 7D Post D2 (PD)
+  derivation:
+    value:
+      case:
+      - when: POS_FC19D27._F = 1
+        then: '''Y'''
+      - otherwise: '''N'''
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: FSEVPD27
+  type: str
+  label: First Sev COVID Onset 7D Post D2 (PD)
+  derivation:
+    value:
+      case:
+      - when: POS_FSEVPD27._F = 1
+        then: '''Y'''
+      - otherwise: '''N'''
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: FSEVCD27
+  type: str
+  label: First Sev COVID Onset 7D Post D2 (CDC)
+  derivation:
+    value:
+      case:
+      - when: POS_FSEVCD27._F = 1
+        then: '''Y'''
+      - otherwise: '''N'''
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: FSEVPD1
+  type: str
+  label: First Sev COVID Onset Post D1 (PD)
+  derivation:
+    value:
+      case:
+      - when: POS_FSEVPD1._F = 1
+        then: '''Y'''
+      - otherwise: '''N'''
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: FSEVCD1
+  type: str
+  label: First Sev COVID Onset Post D1 (CDC)
+  derivation:
+    value:
+      case:
+      - when: POS_FSEVCD1._F = 1
+        then: '''Y'''
+      - otherwise: '''N'''
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: _SEQ
+  type: int
+  label: XB sequence number
+  derivation:
+    value: XB.XBSEQ
+  submission:
+    core: Perm
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: XB.XBSEQ
+rows:
+- id: records
+  dataset: XB
+  filter: ADSL.USUBJID IS NOT NULL
+submission:
+  has_no_data: false
+  label: Sequencing Analysis Dataset
+  class: BASIC DATA STRUCTURE
+  structure: One record per subject per analysis parameter per analysis timepoint
+  repeating: true
+  reference_data: false
+  non_standard: false

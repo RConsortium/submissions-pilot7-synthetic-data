@@ -1,0 +1,1838 @@
+# Resolved by yamaa 0.9.0 from the layers its .inspection.json lists, by
+# scripts/specs/resolve_specs.py. Edit the layers, not this file, then rerun it.
+yamaa: '1.0'
+type: spec
+model: ADaM
+domain: ADCM
+keys:
+- STUDYID
+- USUBJID
+- CMSEQ
+input:
+  CM:
+    path: <sdtm-dir>/cm.parquet
+    relative_to: declaring
+    empty_string: missing
+  SUPPCM:
+    path: <sdtm-dir>/suppcm.parquet
+    relative_to: declaring
+    empty_string: missing
+  ADSL:
+    path: <adam-dir>/adsl.parquet
+    relative_to: declaring
+    empty_string: missing
+    key:
+    - STUDYID
+    - USUBJID
+output:
+  path: <adam-dir>/adcm-yamaa.parquet
+  relative_to: declaring
+  columns:
+  - STUDYID
+  - USUBJID
+  - SUBJID
+  - SITEID
+  - COUNTRY
+  - AGE
+  - AGEU
+  - STRATAR
+  - STRATARN
+  - AGEGR1
+  - AGEGR1N
+  - AGEGR2
+  - AGEGR2N
+  - SEX
+  - RACE
+  - RACESPY
+  - ETHNIC
+  - RANDFL
+  - FASFL
+  - SAFFL
+  - SAR1FL
+  - SAR2FL
+  - SARAFL
+  - MITTFL
+  - PPROTFL
+  - COMPLFL
+  - DOSE1FL
+  - DOSE2FL
+  - RTPCRBL
+  - ELECSBL
+  - SCOV2BL
+  - TRT01P
+  - TRT01PN
+  - TRT01A
+  - TRT01AN
+  - TR01SDT
+  - TR01SDTM
+  - TR01EDT
+  - TR01EDTM
+  - DOSE2DT
+  - DOS2DTM
+  - RSKF1
+  - RSKF2
+  - RSKF3
+  - RSKF4
+  - RSKF5
+  - RSKF6
+  - STRATAV
+  - STRATAVN
+  - MINORITY
+  - RACEGR1
+  - RACEGR1N
+  - RISKGR1
+  - RISKGR1N
+  - RETHGR1
+  - RETHGR1N
+  - CMSEQ
+  - CMCAT
+  - CMTRT
+  - CMDECOD
+  - CMDECOD1
+  - CMDECOD2
+  - CMDECOD3
+  - CMINDC
+  - CMDOSE
+  - CMDOSU
+  - CMUOTHSP
+  - CMDOSFRQ
+  - CMFOTHSP
+  - CMROUTE
+  - CMROTHSP
+  - CMSTDTC
+  - CMENDTC
+  - CMSTDY
+  - CMENDY
+  - CMENRF
+  - CMSOLFL
+  - ASTDT
+  - ASTDTF
+  - ASTDY
+  - AENDT
+  - AENDTF
+  - AENDY
+  - MDOSREF
+  - MRDSTDY
+  - CMMOI1FL
+  - CMMOI2FL
+  - CMMOI3FL
+  - PREFL
+  - ONTRTFL
+  - FUPFL
+  - ATCLEV1T
+  - ATCLEV2T
+  - ATCLEV3T
+  - ATCLEV4T
+  order_by:
+  - variable: USUBJID
+    direction: asc
+  - variable: CMSEQ
+    direction: asc
+intermediates:
+- id: SUPP_P
+  dataset: SUPPCM
+  key:
+    STUDYID: STUDYID
+    USUBJID: USUBJID
+    IDVARVAL:
+      str_decimal:
+        source: CMSEQ
+        decimals: 0
+  filter: SUPPCM.QNAM IN ('CMUOTHSP', 'CMFOTHSP', 'CMROTHSP', 'CMSOL', 'CMPLX', 'ATCLEV1T', 'ATCLEV3T',
+    'ATCLEV4T', 'CMDECOD1', 'CMDECOD2', 'CMDECOD3') AND SUPPCM.IDVAR = 'CMSEQ'
+  pivot:
+    name: QNAM
+    value: QVAL
+    fields:
+    - CMUOTHSP
+    - CMFOTHSP
+    - CMROTHSP
+    - CMSOL
+    - CMPLX
+    - ATCLEV1T
+    - ATCLEV3T
+    - ATCLEV4T
+    - CMDECOD1
+    - CMDECOD2
+    - CMDECOD3
+columns:
+- name: STUDYID
+  type: str
+  label: Study Identifier
+  derivation:
+    value: CM.STUDYID
+  submission:
+    core: Req
+    mandatory: true
+    length: 20
+    origins:
+    - type: Predecessor
+      description: CM.STUDYID
+- name: USUBJID
+  type: str
+  label: Unique Subject Identifier
+  derivation:
+    value: CM.USUBJID
+  submission:
+    core: Req
+    mandatory: true
+    length: 50
+    origins:
+    - type: Predecessor
+      description: CM.USUBJID
+- name: SUBJID
+  type: str
+  label: Subject Identifier for the Study
+  derivation:
+    value: ADSL.SUBJID
+  submission:
+    core: Req
+    mandatory: true
+    length: 20
+    origins:
+    - type: Predecessor
+      description: ADSL.SUBJID
+- name: SITEID
+  type: str
+  label: Study Site Identifier
+  derivation:
+    value: ADSL.SITEID
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.SITEID
+- name: COUNTRY
+  type: str
+  label: Country
+  derivation:
+    value: ADSL.COUNTRY
+  submission:
+    core: Req
+    mandatory: true
+    length: 10
+    origins:
+    - type: Predecessor
+      description: ADSL.COUNTRY
+- name: AGE
+  type: int
+  label: Age
+  derivation:
+    value: ADSL.AGE
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.AGE
+- name: AGEU
+  type: str
+  label: Age Units
+  derivation:
+    value: ADSL.AGEU
+  submission:
+    core: Req
+    mandatory: true
+    length: 15
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEU
+- name: STRATAR
+  type: str
+  label: Strata Used for Randomization
+  derivation:
+    value: ADSL.STRATAR
+  submission:
+    core: Req
+    mandatory: true
+    length: 40
+    origins:
+    - type: Predecessor
+      description: ADSL.STRATAR
+- name: STRATARN
+  type: int
+  label: Strata Used for Randomization (N)
+  derivation:
+    value: ADSL.STRATARN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.STRATARN
+- name: AGEGR1
+  type: str
+  label: Pooled Age Group 1
+  derivation:
+    value: ADSL.AGEGR1
+  submission:
+    core: Req
+    mandatory: true
+    length: 40
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR1
+- name: AGEGR1N
+  type: int
+  label: Pooled Age Group 1 (N)
+  derivation:
+    value: ADSL.AGEGR1N
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR1N
+- name: AGEGR2
+  type: str
+  label: Pooled Age Group 2
+  derivation:
+    value: ADSL.AGEGR2
+  submission:
+    core: Req
+    mandatory: true
+    length: 40
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR2
+- name: AGEGR2N
+  type: int
+  label: Pooled Age Group 2 (N)
+  derivation:
+    value: ADSL.AGEGR2N
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR2N
+- name: SEX
+  type: str
+  label: Sex
+  derivation:
+    value: ADSL.SEX
+  submission:
+    core: Req
+    mandatory: true
+    length: 18
+    origins:
+    - type: Predecessor
+      description: ADSL.SEX
+- name: RACE
+  type: str
+  label: Race
+  derivation:
+    value: ADSL.RACE
+  submission:
+    core: Req
+    mandatory: true
+    length: 50
+    origins:
+    - type: Predecessor
+      description: ADSL.RACE
+- name: RACESPY
+  type: str
+  label: Race Specify
+  derivation:
+    value: ADSL.RACESPY
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Predecessor
+      description: ADSL.RACESPY
+- name: ETHNIC
+  type: str
+  label: Ethnicity
+  derivation:
+    value: ADSL.ETHNIC
+  submission:
+    core: Req
+    mandatory: true
+    length: 75
+    origins:
+    - type: Predecessor
+      description: ADSL.ETHNIC
+- name: RANDFL
+  type: str
+  label: Randomized Population Flag
+  derivation:
+    value: ADSL.RANDFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.RANDFL
+- name: FASFL
+  type: str
+  label: Full Analysis Set Population Flag
+  derivation:
+    value: ADSL.FASFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.FASFL
+- name: SAFFL
+  type: str
+  label: Safety Population Flag
+  derivation:
+    value: ADSL.SAFFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.SAFFL
+- name: SAR1FL
+  type: str
+  label: First Solicited Safety Population Flag
+  derivation:
+    value: ADSL.SAR1FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.SAR1FL
+- name: SAR2FL
+  type: str
+  label: Second Solicited Safety Population Flag
+  derivation:
+    value: ADSL.SAR2FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.SAR2FL
+- name: SARAFL
+  type: str
+  label: Solicited Safety Population Flag
+  derivation:
+    value: ADSL.SARAFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.SARAFL
+- name: MITTFL
+  type: str
+  label: Modified Intent to Treat Population Flag
+  derivation:
+    value: ADSL.MITTFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.MITTFL
+- name: PPROTFL
+  type: str
+  label: Per-Protocol Population Flag
+  derivation:
+    value: ADSL.PPROTFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.PPROTFL
+- name: COMPLFL
+  type: str
+  label: Completers Population Flag
+  derivation:
+    value: ADSL.COMPLFL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.COMPLFL
+- name: DOSE1FL
+  type: str
+  label: Vaccination 1 Flag
+  derivation:
+    value: ADSL.DOSE1FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.DOSE1FL
+- name: DOSE2FL
+  type: str
+  label: Vaccination 2 Flag
+  derivation:
+    value: ADSL.DOSE2FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.DOSE2FL
+- name: RTPCRBL
+  type: str
+  label: Baseline RT-PCR Test
+  derivation:
+    value: ADSL.RTPCRBL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 20
+    origins:
+    - type: Predecessor
+      description: ADSL.RTPCRBL
+- name: ELECSBL
+  type: str
+  label: Baseline Elecsys Sars Cov-2 Assay
+  derivation:
+    value: ADSL.ELECSBL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 20
+    origins:
+    - type: Predecessor
+      description: ADSL.ELECSBL
+- name: SCOV2BL
+  type: str
+  label: Baseline SARS-CoV-2 Status
+  derivation:
+    value: ADSL.SCOV2BL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 20
+    origins:
+    - type: Predecessor
+      description: ADSL.SCOV2BL
+- name: TRT01P
+  type: str
+  label: Planned Treatment for Period 01
+  derivation:
+    value: ADSL.TRT01P
+  submission:
+    core: Req
+    mandatory: true
+    length: 25
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01P
+- name: TRT01PN
+  type: int
+  label: Planned Treatment for Period 01 (N)
+  derivation:
+    value: ADSL.TRT01PN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01PN
+- name: TRT01A
+  type: str
+  label: Actual Treatment for Period 01
+  derivation:
+    value: ADSL.TRT01A
+  submission:
+    core: Perm
+    mandatory: false
+    length: 25
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01A
+- name: TRT01AN
+  type: int
+  label: Actual Treatment for Period 01 (N)
+  derivation:
+    value: ADSL.TRT01AN
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01AN
+- name: TR01SDT
+  type: date
+  label: Date of First Exposure in Period 01
+  derivation:
+    value: ADSL.TR01SDT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.TR01SDT
+- name: TR01SDTM
+  type: datetime
+  label: Datetime of First Exposure in Period 01
+  derivation:
+    value: ADSL.TR01SDTM
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.TR01SDTM
+- name: TR01EDT
+  type: date
+  label: Date of Last Exposure in Period 01
+  derivation:
+    value: ADSL.TR01EDT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.TR01EDT
+- name: TR01EDTM
+  type: datetime
+  label: Datetime of Last Exposure in Period 01
+  derivation:
+    value: ADSL.TR01EDTM
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.TR01EDTM
+- name: DOSE2DT
+  type: date
+  label: Date of Dose 2 in Blinded Phase
+  derivation:
+    value: ADSL.DOSE2DT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.DOSE2DT
+- name: DOS2DTM
+  type: datetime
+  label: Datetime of Dose 2 in Blinded Phase
+  derivation:
+    value: ADSL.DOS2DTM
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.DOS2DTM
+- name: RSKF1
+  type: str
+  label: Risk Factor 1
+  derivation:
+    value: ADSL.RSKF1
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Predecessor
+      description: ADSL.RSKF1
+- name: RSKF2
+  type: str
+  label: Risk Factor 2
+  derivation:
+    value: ADSL.RSKF2
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Predecessor
+      description: ADSL.RSKF2
+- name: RSKF3
+  type: str
+  label: Risk Factor 3
+  derivation:
+    value: ADSL.RSKF3
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Predecessor
+      description: ADSL.RSKF3
+- name: RSKF4
+  type: str
+  label: Risk Factor 4
+  derivation:
+    value: ADSL.RSKF4
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Predecessor
+      description: ADSL.RSKF4
+- name: RSKF5
+  type: str
+  label: Risk Factor 5
+  derivation:
+    value: ADSL.RSKF5
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Predecessor
+      description: ADSL.RSKF5
+- name: RSKF6
+  type: str
+  label: Risk Factor 6
+  derivation:
+    value: ADSL.RSKF6
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Predecessor
+      description: ADSL.RSKF6
+- name: STRATAV
+  type: str
+  label: Strata from Verification Source
+  derivation:
+    value: ADSL.STRATAV
+  submission:
+    core: Perm
+    mandatory: false
+    length: 40
+    origins:
+    - type: Predecessor
+      description: ADSL.STRATAV
+- name: STRATAVN
+  type: int
+  label: Strata from Verification Source (N)
+  derivation:
+    value: ADSL.STRATAVN
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.STRATAVN
+- name: MINORITY
+  type: str
+  label: Minority
+  derivation:
+    value: ADSL.MINORITY
+  submission:
+    core: Perm
+    mandatory: false
+    length: 20
+    origins:
+    - type: Predecessor
+      description: ADSL.MINORITY
+- name: RACEGR1
+  type: str
+  label: Pooled Race Group 1
+  derivation:
+    value: ADSL.RACEGR1
+  submission:
+    core: Req
+    mandatory: false
+    length: 40
+    origins:
+    - type: Predecessor
+      description: ADSL.RACEGR1
+- name: RACEGR1N
+  type: int
+  label: Pooled Race Group 1 (N)
+  derivation:
+    value: ADSL.RACEGR1N
+  submission:
+    core: Req
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.RACEGR1N
+- name: RISKGR1
+  type: str
+  label: Pooled Risk Group 1
+  derivation:
+    value: ADSL.RISKGR1
+  submission:
+    core: Perm
+    mandatory: false
+    length: 40
+    origins:
+    - type: Predecessor
+      description: ADSL.RISKGR1
+- name: RISKGR1N
+  type: int
+  label: Pooled Risk Group 1 (N)
+  derivation:
+    value: ADSL.RISKGR1N
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.RISKGR1N
+- name: RETHGR1
+  type: str
+  label: Pooled Race and Ethnicity Group 1
+  derivation:
+    value: ADSL.RETHGR1
+  submission:
+    core: Perm
+    mandatory: false
+    length: 40
+    origins:
+    - type: Predecessor
+      description: ADSL.RETHGR1
+- name: RETHGR1N
+  type: int
+  label: Pooled Race and Ethnicity Group 1 (N)
+  derivation:
+    value: ADSL.RETHGR1N
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.RETHGR1N
+- name: _ADSL
+  type: str
+  derivation:
+    value: ADSL.USUBJID
+- name: _CMST_PREC
+  type: str
+  derivation:
+    value:
+      precision:
+        type: date
+        source: CM.CMSTDTC
+        invalid: null
+- name: _CMEN_PREC
+  type: str
+  derivation:
+    value:
+      precision:
+        type: date
+        source: CM.CMENDTC
+        invalid: null
+- name: _TR01_TXT
+  type: str
+  derivation:
+    value: ADSL.TR01SDT
+- name: _TR01_Y4
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TR01_TXT
+        start: 1
+        length: 4
+- name: _TR01_YM7
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TR01_TXT
+        start: 1
+        length: 7
+- name: _CMST_Y4
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: CM.CMSTDTC
+        start: 1
+        length: 4
+- name: _CMST_YM7
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: CM.CMSTDTC
+        start: 1
+        length: 7
+- name: _ASTDT_IMP
+  type: date
+  derivation:
+    value:
+      impute:
+        type: date
+        source: CM.CMSTDTC
+        month: 1
+        day: first
+        invalid: null
+- name: _AENDT_IMP
+  type: date
+  derivation:
+    value:
+      impute:
+        type: date
+        source: CM.CMENDTC
+        month: 12
+        day: last
+        invalid: null
+- name: _ASTDT
+  type: date
+  derivation:
+    value:
+      case:
+      - when: _CMST_PREC = 'year' AND _CMST_Y4 = _TR01_Y4 AND ((CM.CMENDTC IS NULL OR CM.CMENDTC IN (''))
+          OR ((_CMEN_PREC = 'day' AND CM.CMENDTC > _TR01_TXT) OR (_CMEN_PREC = 'month' AND CM.CMENDTC
+          >= _TR01_YM7) OR (_CMEN_PREC = 'year' AND CM.CMENDTC >= _TR01_Y4)))
+        then: ADSL.TR01SDT
+      - when: _CMST_PREC = 'month' AND _CMST_YM7 = _TR01_YM7 AND ((CM.CMENDTC IS NULL OR CM.CMENDTC IN
+          ('')) OR ((_CMEN_PREC = 'day' AND CM.CMENDTC > _TR01_TXT) OR (_CMEN_PREC = 'month' AND CM.CMENDTC
+          >= _TR01_YM7) OR (_CMEN_PREC = 'year' AND CM.CMENDTC >= _TR01_Y4)))
+        then: ADSL.TR01SDT
+      - otherwise: _ASTDT_IMP
+- name: _AENDT
+  type: date
+  derivation:
+    value:
+      case:
+      - when: _CMEN_PREC = 'year' OR _CMEN_PREC = 'month'
+        then:
+          least:
+            sources:
+            - _AENDT_IMP
+            - ADSL.EOSDT
+            - ADSL.DTHDT
+      - otherwise: _AENDT_IMP
+- name: _TR01EDT28
+  type: date
+  derivation:
+    value:
+      shift:
+        type: date
+        source: ADSL.TR01EDT
+        days: 28
+- name: _ASTDT_TXT
+  type: str
+  derivation:
+    value: _ASTDT
+- name: _ASTDT_DD
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _ASTDT_TXT
+        start: 9
+        length: 2
+- name: _ASTDT_MM
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _ASTDT_TXT
+        start: 6
+        length: 2
+- name: _ASTDT_YYYY
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _ASTDT_TXT
+        start: 1
+        length: 4
+- name: _ASTDT_MON
+  type: str
+  derivation:
+    value:
+      mapping:
+        source:
+          variable: _ASTDT_MM
+        dict:
+          '01': Jan
+          '02': Feb
+          '03': Mar
+          '04': Apr
+          '05': May
+          '06': Jun
+          '07': Jul
+          '08': Aug
+          '09': Sep
+          '10': Oct
+          '11': Nov
+          '12': Dec
+        case_sensitive: true
+        unmapped: null
+- name: _AENDT_TXT
+  type: str
+  derivation:
+    value: _AENDT
+- name: _AENDT_DD
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _AENDT_TXT
+        start: 9
+        length: 2
+- name: _AENDT_MM
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _AENDT_TXT
+        start: 6
+        length: 2
+- name: _AENDT_YYYY
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _AENDT_TXT
+        start: 1
+        length: 4
+- name: _AENDT_MON
+  type: str
+  derivation:
+    value:
+      mapping:
+        source:
+          variable: _AENDT_MM
+        dict:
+          '01': Jan
+          '02': Feb
+          '03': Mar
+          '04': Apr
+          '05': May
+          '06': Jun
+          '07': Jul
+          '08': Aug
+          '09': Sep
+          '10': Oct
+          '11': Nov
+          '12': Dec
+        case_sensitive: true
+        unmapped: null
+- name: _CMEN_Y4
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: CM.CMENDTC
+        start: 1
+        length: 4
+- name: _CMST_M2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: CM.CMSTDTC
+        start: 6
+        length: 2
+- name: _CMST_D2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: CM.CMSTDTC
+        start: 9
+        length: 2
+- name: _CMST_M
+  type: str
+  derivation:
+    value:
+      str_replace:
+        source: _CMST_M2
+        pattern: ^0
+        replacement: ''
+- name: _CMST_D
+  type: str
+  derivation:
+    value:
+      str_replace:
+        source: _CMST_D2
+        pattern: ^0
+        replacement: ''
+- name: _CMEN_M2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: CM.CMENDTC
+        start: 6
+        length: 2
+- name: _CMEN_D2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: CM.CMENDTC
+        start: 9
+        length: 2
+- name: _CMEN_M
+  type: str
+  derivation:
+    value:
+      str_replace:
+        source: _CMEN_M2
+        pattern: ^0
+        replacement: ''
+- name: _CMEN_D
+  type: str
+  derivation:
+    value:
+      str_replace:
+        source: _CMEN_D2
+        pattern: ^0
+        replacement: ''
+- name: _ASTDY_INT
+  type: int
+  derivation:
+    value:
+      study_day:
+        source: _ASTDT
+        reference: ADSL.TR01SDT
+- name: _AENDY_INT
+  type: int
+  derivation:
+    value:
+      study_day:
+        source: _AENDT
+        reference: ADSL.TR01SDT
+- name: _MRD1_DDAY
+  type: int
+  derivation:
+    value:
+      diff:
+        type: date
+        start: ADSL.TR01SDT
+        end: _ASTDT
+        unit: day
+        closed: right
+- name: _MRD2_DDAY
+  type: int
+  derivation:
+    value:
+      diff:
+        type: date
+        start: ADSL.DOSE2DT
+        end: _ASTDT
+        unit: day
+        closed: right
+- name: CMCAT
+  type: str
+  label: Category for Medication
+  derivation:
+    value: CM.CMCAT
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Predecessor
+      description: CM.CMCAT
+- name: CMTRT
+  type: str
+  label: Reported Name of Drug, Med, or Therapy
+  derivation:
+    value:
+      str_replace:
+        source: CM.CMTRT
+        pattern: ' *[\u{00C2}\u{00A0}]+ *'
+        replacement: ' '
+  submission:
+    core: Req
+    mandatory: false
+    length: 200
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: CMDECOD
+  type: str
+  label: Standardized Medication Name
+  derivation:
+    value: CM.CMDECOD
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Predecessor
+      description: CM.CMDECOD
+- name: CMINDC
+  type: str
+  label: Indication
+  derivation:
+    value:
+      str_replace:
+        source: CM.CMINDC
+        pattern: ' *[\u{00C2}\u{00A0}]+ *'
+        replacement: ' '
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: CMDOSE
+  type: float
+  label: Dose per Administration
+  derivation:
+    value: CM.CMDOSE
+  submission:
+    core: Perm
+    mandatory: false
+    length: 11
+    significant_digits: 15
+    origins:
+    - type: Predecessor
+      description: CM.CMDOSE
+- name: CMDOSU
+  type: str
+  label: Dose Units
+  derivation:
+    value: CM.CMDOSU
+  submission:
+    core: Perm
+    mandatory: false
+    length: 90
+    origins:
+    - type: Predecessor
+      description: CM.CMDOSU
+- name: CMDOSFRQ
+  type: str
+  label: Dosing Frequency per Interval
+  derivation:
+    value: CM.CMDOSFRQ
+  submission:
+    core: Perm
+    mandatory: false
+    length: 75
+    origins:
+    - type: Predecessor
+      description: CM.CMDOSFRQ
+- name: CMROUTE
+  type: str
+  label: Route of Administration
+  derivation:
+    value: CM.CMROUTE
+  submission:
+    core: Perm
+    mandatory: false
+    length: 90
+    origins:
+    - type: Predecessor
+      description: CM.CMROUTE
+- name: CMSTDY
+  type: str
+  label: Study Day of Start of Medication
+  derivation:
+    value: CM.CMSTDY
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: CM.CMSTDY
+- name: CMENDY
+  type: float
+  label: Study Day of End of Medication
+  derivation:
+    value: CM.CMENDY
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    significant_digits: 15
+    origins:
+    - type: Predecessor
+      description: CM.CMENDY
+- name: CMSEQ
+  type: float
+  label: Sequence Number
+  derivation:
+    value: CM.CMSEQ
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    significant_digits: 15
+    origins:
+    - type: Predecessor
+      description: CM.CMSEQ
+- name: _PCT_NUM
+  type: float
+  derivation:
+    value:
+      case:
+      - when: str_contains(SUPP_P.CMUOTHSP, '^\.?[0-9]+(\.[0-9]+)? *%$')
+        then:
+          str_replace:
+            source: SUPP_P.CMUOTHSP
+            pattern: '[ %]'
+            replacement: ''
+      - otherwise: '0'
+- name: _PCT_FMT
+  type: str
+  derivation:
+    value:
+      case:
+      - when: _PCT_NUM = FLOOR(_PCT_NUM)
+        then:
+          str_decimal:
+            source: _PCT_NUM
+            decimals: 0
+      - otherwise:
+          str_decimal:
+            source: _PCT_NUM
+            decimals: 2
+- name: _CMFOTHSP_CLEAN
+  type: str
+  derivation:
+    value:
+      str_replace:
+        source: SUPP_P.CMFOTHSP
+        pattern: ' *[\u{00C2}\u{00A0}]+ *'
+        replacement: ' '
+- name: CMDECOD1
+  type: str
+  label: Standardized Medication Name 1
+  derivation:
+    value: SUPP_P.CMDECOD1
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: CMDECOD2
+  type: str
+  label: Standardized Medication Name 2
+  derivation:
+    value: SUPP_P.CMDECOD2
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: CMDECOD3
+  type: str
+  label: Standardized Medication Name 3
+  derivation:
+    value: SUPP_P.CMDECOD3
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: CMUOTHSP
+  type: str
+  label: Dose Unit Other Specficiation
+  derivation:
+    value:
+      case:
+      - when: str_contains(SUPP_P.CMUOTHSP, '^\.?[0-9]+(\.[0-9]+)? *%$')
+        then:
+          str_template:
+            template: '{_PCT_FMT}%'
+      - otherwise:
+          str_replace:
+            source: SUPP_P.CMUOTHSP
+            pattern: ' *[\u{00C2}\u{00A0}]+ *'
+            replacement: ' '
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: CMFOTHSP
+  type: str
+  label: Dose Frequency Specification
+  derivation:
+    value:
+      str_replace:
+        source: _CMFOTHSP_CLEAN
+        pattern: \u{00B0}
+        replacement: ''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: CMROTHSP
+  type: str
+  label: Dose Route Other Specification
+  derivation:
+    value: SUPP_P.CMROTHSP
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: CMSOLFL
+  type: str
+  label: Medication Taken for Solicited Event
+  derivation:
+    value: SUPP_P.CMSOL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ATCLEV1T
+  type: str
+  label: ATC Level 1
+  derivation:
+    value: SUPP_P.ATCLEV1T
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ATCLEV3T
+  type: str
+  label: ATC Level 3
+  derivation:
+    value: SUPP_P.ATCLEV3T
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ATCLEV4T
+  type: str
+  label: ATC Level 4
+  derivation:
+    value: SUPP_P.ATCLEV4T
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ATCLEV2T
+  type: str
+  label: ATC Level 2
+  derivation:
+    value: CM.CMCLAS
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: CMSTDTC
+  type: str
+  label: Start Date/Time of Medication
+  derivation:
+    value:
+      case:
+      - when: _CMST_PREC = 'day'
+        then:
+          str_template:
+            template: '{_CMST_M}/{_CMST_D}/{_CMST_Y4}'
+      - otherwise: CM.CMSTDTC
+  submission:
+    core: Perm
+    mandatory: false
+    length: 20
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: CMENDTC
+  type: str
+  label: End Date/Time of Medication
+  derivation:
+    value:
+      case:
+      - when: _CMEN_PREC = 'day'
+        then:
+          str_template:
+            template: '{_CMEN_M}/{_CMEN_D}/{_CMEN_Y4}'
+      - otherwise: CM.CMENDTC
+  submission:
+    core: Perm
+    mandatory: false
+    length: 20
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: CMENRF
+  type: str
+  label: End Relative to Reference Period
+  derivation:
+    value: CM.CMENRTPT
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ASTDT
+  type: str
+  label: Analysis Start Date
+  derivation:
+    value:
+      case:
+      - when: CM.CMSTDTC = '(b)(6)'
+        then: '''(b)(6)'''
+      - when: _ASTDT IS NOT NULL
+        then:
+          str_template:
+            template: '{_ASTDT_DD}{_ASTDT_MON}{_ASTDT_YYYY}'
+  submission:
+    core: Perm
+    mandatory: false
+    length: 9
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AENDT
+  type: str
+  label: Analysis End Date
+  derivation:
+    value:
+      case:
+      - when: CM.CMENDTC = '(b)(6)'
+        then: '''(b)(6)'''
+      - when: _AENDT IS NOT NULL
+        then:
+          str_template:
+            template: '{_AENDT_DD}{_AENDT_MON}{_AENDT_YYYY}'
+  submission:
+    core: Perm
+    mandatory: false
+    length: 9
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ASTDTF
+  type: str
+  label: Analysis Start Date Imputation Flag
+  derivation:
+    value:
+      case:
+      - when: CM.CMSTDTC = '(b)(6)'
+        then: '''D'''
+      - when: _CMST_PREC = 'year'
+        then: '''M'''
+      - when: _CMST_PREC = 'month'
+        then: '''D'''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AENDTF
+  type: str
+  label: Analysis End Date Imputation Flag
+  derivation:
+    value:
+      case:
+      - when: CM.CMENDTC = '(b)(6)'
+        then: '''D'''
+      - when: _CMEN_PREC = 'year'
+        then: '''M'''
+      - when: _CMEN_PREC = 'month'
+        then: '''D'''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ASTDY
+  type: str
+  label: Analysis Start Relative Day
+  derivation:
+    value:
+      case:
+      - when: CM.CMSTDTC = '(b)(6)'
+        then: '''(b)(6)'''
+      - when: _ASTDY_INT IS NOT NULL
+        then:
+          str_decimal:
+            source: _ASTDY_INT
+            decimals: 0
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AENDY
+  type: str
+  label: Analysis End Relative Day
+  derivation:
+    value:
+      case:
+      - when: CM.CMENDTC = '(b)(6)'
+        then: '''(b)(6)'''
+      - when: _AENDY_INT IS NOT NULL
+        then:
+          str_decimal:
+            source: _AENDY_INT
+            decimals: 0
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: MDOSREF
+  type: str
+  label: Most Recent Dose Reference
+  derivation:
+    value:
+      case:
+      - when: ADSL.TR01SDT IS NOT NULL AND _ASTDT IS NOT NULL AND ADSL.TR01SDT <= _ASTDT AND (ADSL.DOSE2DT
+          IS NULL OR _ASTDT < ADSL.DOSE2DT)
+        then: '''Vaccination 1'''
+      - when: ADSL.DOSE2DT IS NOT NULL AND _ASTDT IS NOT NULL AND ADSL.DOSE2DT <= _ASTDT
+        then: '''Vaccination 2'''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 50
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: MRDSTDY
+  type: float
+  label: Relative Start Day from Most Recent Dose
+  derivation:
+    value:
+      case:
+      - when: MDOSREF = 'Vaccination 1'
+        then: _MRD1_DDAY + 1
+      - when: MDOSREF = 'Vaccination 2'
+        then: _MRD2_DDAY + 1
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    significant_digits: 15
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: CMMOI1FL
+  type: str
+  label: Modified Indication 1 Result Flag
+  derivation:
+    value:
+      case:
+      - when: SUPP_P.CMPLX = 'Yes'
+        then: '''Y'''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: CMMOI2FL
+  type: str
+  label: Modified Indication 2 Result Flag
+  derivation:
+    value:
+      case:
+      - when: CM.CMDECOD = 'PARACETAMOL' OR CM.CMDECOD = 'DIPHENHYDRAMINE HYDROCHLORIDE;PARACETAMOL' OR
+          CM.CMDECOD = 'IBUPROFEN' OR CM.CMDECOD = 'DIPHENHYDRAMINE CITRATE;IBUPROFEN' OR CM.CMDECOD =
+          'DIPHENHYDRAMINE HYDROCHLORIDE;IBUPROFEN' OR CM.CMDECOD = 'NAPROXEN SODIUM' OR CM.CMDECOD =
+          'DEXTROMETHORPHAN HYDROBROMIDE;GUAIFENESIN;PARACETAMOL;PSEUDOEPHEDRINE HYDROCHLORIDE' OR CM.CMDECOD
+          = 'DEXTROMETHORPHAN HYDROBROMIDE;DOXYLAMINE SUCCINATE;EPHEDRINE SULFATE;ETHANOL;PARACETAMOL'
+          OR CM.CMDECOD = 'ACETYLSALICYLIC ACID;CAFFEINE;PARACETAMOL'
+        then: '''Y'''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: CMMOI3FL
+  type: str
+  label: Modified Indication 3 Result Flag
+  derivation:
+    value:
+      case:
+      - when: SUPP_P.ATCLEV4T = 'INFLUENZA VACCINES'
+        then: '''Y'''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: PREFL
+  type: str
+  label: Pre-treatment Flag
+  derivation:
+    value:
+      case:
+      - when: _ASTDT IS NULL OR _ASTDT < ADSL.TR01SDT
+        then: '''Y'''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ONTRTFL
+  type: str
+  label: On Treatment Record Flag
+  derivation:
+    value:
+      case:
+      - when: ADSL.TR01EDT IS NOT NULL AND _ASTDT IS NOT NULL AND _ASTDT <= _TR01EDT28 AND ((_AENDT IS
+          NOT NULL AND ADSL.TR01SDT IS NOT NULL AND _AENDT >= ADSL.TR01SDT) OR CM.CMENDTC IS NULL OR CM.CMENDTC
+          IN (''))
+        then: '''Y'''
+      - when: _ASTDT IS NULL AND ((_AENDT IS NOT NULL AND ADSL.TR01SDT IS NOT NULL AND _AENDT >= ADSL.TR01SDT)
+          OR CM.CMENDTC IS NULL OR CM.CMENDTC IN (''))
+        then: '''Y'''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: FUPFL
+  type: str
+  label: Follow-up Flag
+  derivation:
+    value:
+      case:
+      - when: CM.CMENDTC IS NULL OR CM.CMENDTC IN ('')
+        then: '''Y'''
+      - when: ADSL.TR01EDT IS NOT NULL AND _AENDT IS NOT NULL AND _AENDT > _TR01EDT28
+        then: '''Y'''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+rows:
+- id: meds
+  dataset: CM
+  filter: _ADSL IS NOT NULL
+submission:
+  has_no_data: false
+  label: Concomitant Medication Analysis Dataset
+  class: OCCURRENCE DATA STRUCTURE
+  structure: One record per subject per medication
+  repeating: true
+  reference_data: false
+  non_standard: false

@@ -1,0 +1,4088 @@
+# Resolved by yamaa 0.9.0 from the layers its .inspection.json lists, by
+# scripts/specs/resolve_specs.py. Edit the layers, not this file, then rerun it.
+yamaa: '1.0'
+type: spec
+model: ADaM
+domain: ADVA
+keys:
+- STUDYID
+- USUBJID
+- _SEQ
+input:
+  IS:
+    path: ../../../s1/spec/yamaa/<sdtm-dir>/is.parquet
+    relative_to: declaring
+    empty_string: missing
+  ADSL:
+    path: <work-dir>/adsl_vai.parquet
+    relative_to: declaring
+    schema: helper/adsl_vai.yaml
+    empty_string: missing
+    key:
+    - STUDYID
+    - USUBJID
+output:
+  path: ../../../s1/spec/yamaa/<adam-dir>/adva-yamaa.parquet
+  relative_to: declaring
+  columns:
+  - STUDYID
+  - USUBJID
+  - SUBJID
+  - SITEID
+  - TRTP
+  - TRTPN
+  - TRTA
+  - TRTAN
+  - ISDTC
+  - ADT
+  - ADY
+  - AVISIT
+  - AVISITN
+  - VISIT
+  - VISITNUM
+  - PARCAT1
+  - PARCAT1N
+  - PARAM
+  - PARAMN
+  - PARAMCD
+  - AVAL
+  - AVALC
+  - BASE
+  - BASEC
+  - BASETYPE
+  - ABLFL
+  - APSBLFL
+  - ABLPBLFL
+  - DTYPE
+  - R2BASE
+  - SRCDOM
+  - SRCVAR
+  - SRCSEQ
+  - ANL01FL
+  - ANL03FL
+  - ANL04FL
+  - EPOCH
+  - ISLLOQ
+  - ISSTRESC
+  - EVIMMFL
+  - AAIMMFL
+  - BSSEROC
+  - BSSERON
+  - AGE
+  - AGEU
+  - SEX
+  - SEXN
+  - RACE
+  - RACEN
+  - SAFFL
+  - ARM
+  - ARMCD
+  - ACTARM
+  - ACTARMCD
+  - TRTSDT
+  - TRTEDT
+  - TRTSTM
+  - TRTETM
+  - TRT01A
+  - TRT01AN
+  - TRT01P
+  - TRT01PN
+  - TR01SDT
+  - TR01STM
+  - TR01SDTM
+  - TR01EDT
+  - TR01ETM
+  - TR01EDTM
+  - COHORTN
+  - COHORT
+  - VAX101DT
+  - VAX102DT
+  - AAI01FL
+  - EVAL02FL
+  - AAI02FL
+  - EVAL01FL
+  - DOSALVL
+  - DOSALVLN
+  - DOSPLVL
+  - DOSPLVLN
+  - AGEGR1
+  - AGEGR1N
+  - AGEGR2
+  - AGEGR2N
+  - PHASE
+  - PHASEN
+  - TRTAR
+  - TRTARN
+  - TRTPR
+  - TRTPRN
+  - COVBLST
+  - PD1POSDT
+  - _SEQ
+  order_by:
+  - variable: USUBJID
+    direction: asc
+  - variable: PARAMCD
+    direction: asc
+  - variable: VISITNUM
+    direction: asc
+  - variable: ADT
+    direction: asc
+  - variable: SRCSEQ
+    direction: asc
+intermediates:
+- id: _IS
+  dataset: IS
+  filter: IS.ISORRES <> 'NOT DONE' AND IS._INPOP = 1
+  columns:
+  - _USUBJID
+  - _ISSEQ
+  - _VISIT
+  - _VISITNUM
+  - _ISTSTDTL
+  - _ISLLOQ
+  - PARAMCD
+  - _ISTEST
+  - _ISMETHOD
+  - _ISSTRESU
+  - _AVAL_RAW
+  - _AVALC_RAW
+  - _ADY_RAW
+  - _ISDTC
+  - ADT
+  - PARCAT1
+  - SRCDOM
+  - SRCVAR
+  - _HAS_RETEST
+  - _IS_RETEST
+  - _ISUSE
+  - _IS_COVID
+  - _ATM_SEC
+  - _ADT_MIDNIGHT
+  - ADTM
+  - PARAM
+  - PARAMN
+  - PARCAT1N
+  - _AVISITN_MAP
+  - _AVISIT_MAP
+  - _EPOCH
+  derivations:
+    _USUBJID:
+      type: str
+      derivation: IS.USUBJID
+    _ISSEQ:
+      type: int
+      derivation: IS.ISSEQ
+    _VISIT:
+      type: str
+      derivation: IS.VISIT
+    _VISITNUM:
+      type: int
+      derivation: IS.VISITNUM
+    _ISTSTDTL:
+      type: str
+      derivation: ''''''
+    _ISLLOQ:
+      type: float
+      derivation: IS.ISLLOQ
+    PARAMCD:
+      type: str
+      derivation: IS.ISTESTCD
+    _ISTEST:
+      type: str
+      derivation: IS.ISTEST
+    _ISMETHOD:
+      type: str
+      derivation: IS.ISMETHOD
+    _ISSTRESU:
+      type: str
+      derivation: IS.ISSTRESU
+    _AVAL_RAW:
+      type: float
+      derivation: IS.ISSTRESN
+    _AVALC_RAW:
+      type: str
+      derivation: IS.ISSTRESC
+    _ADY_RAW:
+      type: int
+      derivation: IS.ISDY
+    _ISDTC:
+      type: date
+      derivation:
+        to_date:
+          source: IS.ISDTC
+    ADT:
+      type: date
+      derivation:
+        to_date:
+          source: IS.ISDTC
+    PARCAT1:
+      type: str
+      derivation: IS.ISCAT
+    SRCDOM:
+      type: str
+      derivation: IS.DOMAIN
+    SRCVAR:
+      type: str
+      derivation: '''ISSTRESN'''
+    _HAS_RETEST:
+      type: int
+      derivation: 0
+    _IS_RETEST:
+      type: int
+      derivation: 0
+    _ISUSE:
+      type: str
+      derivation:
+        case:
+        - when: _HAS_RETEST = _IS_RETEST
+          then: '''Y'''
+        - otherwise: '''N'''
+    _IS_COVID:
+      type: int
+      derivation:
+        case:
+        - when: (IS.VISIT = 'COVID_A1' OR IS.VISIT = 'COVID_B1' OR IS.VISIT = 'V101_VAX3' OR IS.VISIT
+            = 'V201_SURVEIL_CONSENT')
+          then: 1
+        - otherwise: 0
+    _ATM_SEC:
+      type: int
+      derivation:
+        case:
+        - when: _IS_COVID = 1
+          then: 86399
+        - otherwise: 0
+    _ADT_MIDNIGHT:
+      type: datetime
+      derivation:
+        impute:
+          type: datetime
+          source: ADT
+          time: first
+    ADTM:
+      type: datetime
+      derivation:
+        shift:
+          type: datetime
+          source: _ADT_MIDNIGHT
+          amount: _ATM_SEC
+          unit: second
+    PARAM:
+      type: str
+      derivation:
+        case:
+        - when: (PARAMCD = 'C2NGNT50' OR PARAMCD = 'C2NGNT90') AND (_ISMETHOD IS NOT NULL)
+          then:
+            str_template:
+              template: '{_ISTEST} (titer) - {_ISMETHOD}'
+        - when: (PARAMCD = 'C2NGNT50' OR PARAMCD = 'C2NGNT90')
+          then:
+            str_template:
+              template: '{_ISTEST} (titer)'
+        - when: (PARAMCD = 'C19NIG') AND (_ISMETHOD IS NOT NULL)
+          then:
+            str_template:
+              template: '{_ISTEST} - {_ISMETHOD}'
+        - when: PARAMCD = 'C19NIG'
+          then:
+            str_template:
+              template: '{_ISTEST}'
+        - when: (_ISMETHOD IS NOT NULL)
+          then:
+            str_template:
+              template: '{_ISTEST} ({_ISSTRESU}) - {_ISMETHOD}'
+        - otherwise:
+            str_template:
+              template: '{_ISTEST} ({_ISSTRESU})'
+    PARAMN:
+      type: int
+      derivation:
+        mapping:
+          source:
+            variable: PARAMCD
+          dict:
+            C2NGNT50: 1
+            C2NGNT90: 2
+            C19S1IGG: 3
+            C19RBDIG: 4
+            C19NIG: 5
+          case_sensitive: true
+          unmapped: null
+    PARCAT1N:
+      type: int
+      derivation:
+        case:
+        - when: PARCAT1 = 'SEROLOGY'
+          then: 1
+    _AVISITN_MAP:
+      type: float
+      derivation:
+        case:
+        - when: _VISITNUM = 60748
+          then: 1.0
+        - when: _VISITNUM = 60765
+          then: 1.0
+        - when: _VISITNUM = 60750
+          then: 2.0
+        - when: _VISITNUM = 60751
+          then: 3.0
+        - when: _VISITNUM = 60752
+          then: 4.0
+        - when: _VISITNUM = 1165455
+          then: 4.0
+        - when: _VISITNUM = 60753
+          then: 5.0
+        - when: _VISITNUM = 1165456
+          then: 5.0
+        - when: _VISITNUM = 60754
+          then: 6.0
+        - when: _VISITNUM = 60767
+          then: 6.0
+        - when: _VISITNUM = 1165457
+          then: 6.0
+        - when: _VISITNUM = 60755
+          then: 7.0
+        - when: _VISITNUM = 60768
+          then: 7.0
+        - when: _VISITNUM = 60756
+          then: 8.0
+        - when: _VISITNUM = 60769
+          then: 8.0
+        - when: _VISITNUM = 60757
+          then: 9.0
+        - when: _VISITNUM = 60770
+          then: 9.0
+    _AVISIT_MAP:
+      type: str
+      derivation:
+        case:
+        - when: _VISITNUM = 60748
+          then: '''Before Vaccination 1'''
+        - when: _VISITNUM = 60765
+          then: '''Before Vaccination 1'''
+        - when: _VISITNUM = 60750
+          then: '''1 Week after Vaccination 1'''
+        - when: _VISITNUM = 60751
+          then: '''3 Weeks after Vaccination 1'''
+        - when: _VISITNUM = 60752
+          then: '''1 Week after Vaccination 2'''
+        - when: _VISITNUM = 1165455
+          then: '''1 Week after Vaccination 2'''
+        - when: _VISITNUM = 60753
+          then: '''2 Weeks after Vaccination 2'''
+        - when: _VISITNUM = 1165456
+          then: '''2 Weeks after Vaccination 2'''
+        - when: _VISITNUM = 60754
+          then: '''1 Month after Vaccination 2'''
+        - when: _VISITNUM = 60767
+          then: '''1 Month after Vaccination 2'''
+        - when: _VISITNUM = 1165457
+          then: '''1 Month after Vaccination 2'''
+        - when: _VISITNUM = 60755
+          then: '''6 Months after Vaccination 2'''
+        - when: _VISITNUM = 60768
+          then: '''6 Months after Vaccination 2'''
+        - when: _VISITNUM = 60756
+          then: '''12 Months after Vaccination 2'''
+        - when: _VISITNUM = 60769
+          then: '''12 Months after Vaccination 2'''
+        - when: _VISITNUM = 60757
+          then: '''24 Months after Vaccination 2'''
+        - when: _VISITNUM = 60770
+          then: '''24 Months after Vaccination 2'''
+    _EPOCH:
+      type: str
+      derivation: IS.EPOCH
+    _INPOP:
+      type: int
+      derivation:
+        case:
+        - when: _POP._X IS NOT NULL
+          then: 1
+        - otherwise: 0
+- id: _ISC
+  dataset: _IS
+  repeat:
+    count: 1
+    index: _IDX
+  derivations:
+    _USUBJID:
+      type: str
+      derivation: _IS._USUBJID
+    _ISSEQ:
+      type: int
+      derivation: _IS._ISSEQ
+    _VISIT:
+      type: str
+      derivation: _IS._VISIT
+    _VISITNUM:
+      type: int
+      derivation: _IS._VISITNUM
+    _ISTSTDTL:
+      type: str
+      derivation: _IS._ISTSTDTL
+    _ISLLOQ:
+      type: float
+      derivation: _IS._ISLLOQ
+    PARAMCD:
+      type: str
+      derivation: _IS.PARAMCD
+    _ISTEST:
+      type: str
+      derivation: _IS._ISTEST
+    _ISMETHOD:
+      type: str
+      derivation: _IS._ISMETHOD
+    _ISSTRESU:
+      type: str
+      derivation: _IS._ISSTRESU
+    _AVAL_RAW:
+      type: float
+      derivation: _IS._AVAL_RAW
+    _AVALC_RAW:
+      type: str
+      derivation: _IS._AVALC_RAW
+    _ADY_RAW:
+      type: int
+      derivation: _IS._ADY_RAW
+    _ISDTC:
+      type: date
+      derivation: _IS._ISDTC
+    ADT:
+      type: date
+      derivation: _IS.ADT
+    PARCAT1:
+      type: str
+      derivation: _IS.PARCAT1
+    SRCDOM:
+      type: str
+      derivation: _IS.SRCDOM
+    SRCVAR:
+      type: str
+      derivation: _IS.SRCVAR
+    _HAS_RETEST:
+      type: int
+      derivation: _IS._HAS_RETEST
+    _IS_RETEST:
+      type: int
+      derivation: _IS._IS_RETEST
+    _ISUSE:
+      type: str
+      derivation: _IS._ISUSE
+    _IS_COVID:
+      type: int
+      derivation: _IS._IS_COVID
+    _ATM_SEC:
+      type: int
+      derivation: _IS._ATM_SEC
+    _ADT_MIDNIGHT:
+      type: datetime
+      derivation: _IS._ADT_MIDNIGHT
+    ADTM:
+      type: datetime
+      derivation: _IS.ADTM
+    PARAM:
+      type: str
+      derivation: _IS.PARAM
+    PARAMN:
+      type: int
+      derivation: _IS.PARAMN
+    PARCAT1N:
+      type: int
+      derivation: _IS.PARCAT1N
+    _AVISITN_MAP:
+      type: float
+      derivation: _IS._AVISITN_MAP
+    _AVISIT_MAP:
+      type: str
+      derivation: _IS._AVISIT_MAP
+    USUBJID:
+      type: str
+      derivation: _IS._USUBJID
+    ISSEQ:
+      type: int
+      derivation: _IS._ISSEQ
+    VISIT:
+      type: str
+      derivation: _IS._VISIT
+    VISITNUM:
+      type: int
+      derivation: _IS._VISITNUM
+    ISTSTDTL:
+      type: str
+      derivation: _IS._ISTSTDTL
+    ISLLOQ:
+      type: float
+      derivation: _IS._ISLLOQ
+    STUDYID:
+      type: str
+      derivation: '''C4591001'''
+    _ISDTC_STR:
+      type: str
+      derivation: _IS._ISDTC
+    EPOCH:
+      type: str
+      derivation: _IS._EPOCH
+- id: _ADSL2
+  dataset: ADSL
+  key:
+    STUDYID: _ISC.STUDYID
+    USUBJID: _ISC.USUBJID
+  order_by:
+  - variable: ADSL.USUBJID
+    direction: asc
+  keep: first
+  derivations:
+    _TR01SDT:
+      type: date
+      derivation: ADSL.TR01SDT
+    _TR01SDTM:
+      type: datetime
+      derivation: ADSL.TR01SDTM
+    _TR01EDT:
+      type: date
+      derivation: ADSL.TR01EDT
+    _TR01EDTM:
+      type: datetime
+      derivation: ADSL.TR01EDTM
+    _TR02SDT:
+      type: date
+      derivation: ADSL.TR02SDT
+    _TR02SDTM:
+      type: datetime
+      derivation: ADSL.TR02SDTM
+    _TR02EDT:
+      type: date
+      derivation: ADSL.TR02EDT
+    _TR02EDTM:
+      type: datetime
+      derivation: ADSL.TR02EDTM
+    _TRT01P:
+      type: str
+      derivation: ADSL.TRT01P
+    _TRT01PN:
+      type: int
+      derivation: ADSL.TRT01PN
+    _TRT01A:
+      type: str
+      derivation: ADSL.TRT01A
+    _TRT01AN:
+      type: int
+      derivation: ADSL.TRT01AN
+    _TRT02P:
+      type: str
+      derivation: ADSL.TRT02P
+    _TRT02PN:
+      type: int
+      derivation: ADSL.TRT02PN
+    _TRT02A:
+      type: str
+      derivation: ADSL.TRT02A
+    _TRT02AN:
+      type: int
+      derivation: ADSL.TRT02AN
+    _VAX101DT:
+      type: date
+      derivation: ADSL.VAX101DT
+    _VAX102DT:
+      type: date
+      derivation: ADSL.VAX102DT
+    _VAX201DT:
+      type: date
+      derivation: ADSL.VAX201DT
+    _COHORTN:
+      type: float
+      derivation: ADSL.COHORTN
+    _PHASEN:
+      type: int
+      derivation: ADSL.PHASEN
+    _EVAL01FL:
+      type: str
+      derivation: ADSL.EVAL01FL
+    _EVAL02FL:
+      type: str
+      derivation: ADSL.EVAL02FL
+    _AAI01FL:
+      type: str
+      derivation: ADSL.AAI01FL
+    _AAI02FL:
+      type: str
+      derivation: ADSL.AAI02FL
+    _PD1POSDT:
+      type: date
+      derivation: ADSL.PD1POSDT
+- id: _BASE_REC
+  dataset: _ISC
+  key:
+    USUBJID: _ISC.USUBJID
+    PARAMCD: _ISC.PARAMCD
+  filter: _ISC._AVISITN_MAP = 1 AND _ISC._AVALC_RAW IS NOT NULL AND _ISC.ADT <= _ISC._VAX101DT AND _ISC._ISUSE
+    = 'Y'
+  order_by:
+  - variable: _ISC.ADT
+    direction: asc
+  - variable: _ISC.ISSEQ
+    direction: asc
+  keep: last
+  derivations:
+    _VAX101DT:
+      type: date
+      derivation: _ADSL2._VAX101DT
+    _AVAL:
+      type: float
+      derivation: _ISC._AVAL_RAW
+    _AVALC:
+      type: str
+      derivation: _ISC._AVALC_RAW
+    _ADTM:
+      type: datetime
+      derivation: _ISC.ADTM
+    _SRCSEQ:
+      type: int
+      derivation: _ISC.ISSEQ
+- id: _V3
+  dataset: _ISC
+  key:
+    USUBJID: _ISC.USUBJID
+  filter: (_ISC.VISITNUM = 60754 OR _ISC.VISITNUM = 60767) AND _ISC._ISUSE = 'Y'
+  order_by:
+  - variable: _ISC.ISSEQ
+    direction: asc
+  keep: first
+  derivations:
+    _X:
+      type: int
+      derivation: 1
+- id: _V1CELL
+  dataset: _ISC
+  key:
+    USUBJID: _ISC.USUBJID
+  filter: _ISC._AVISITN_MAP = 1 AND _ISC._AVALC_RAW IS NOT NULL AND _ISC.ADT <= _ISC._VAX101DT AND _ISC._ISUSE
+    = 'Y'
+  order_by:
+  - variable: _ISC.ADT
+    direction: asc
+  - variable: _ISC.ISSEQ
+    direction: asc
+  keep: last
+  derivations:
+    _VAX101DT:
+      type: date
+      derivation: _ADSL2._VAX101DT
+    _CELL_VISITNUM:
+      type: int
+      derivation: _ISC.VISITNUM
+    _ADT:
+      type: date
+      derivation: _ISC.ADT
+- id: _R_NT50
+  dataset: _ISC
+  key:
+    USUBJID: _ISC.USUBJID
+    VISITNUM: _ISC.VISITNUM
+    ADT: _ISC.ADT
+  filter: _ISC.PARAMCD = 'C2NGNT50' AND _ISC._ISUSE = 'Y'
+  order_by:
+  - variable: _ISC.ISSEQ
+    direction: asc
+  keep: first
+  derivations:
+    _AVAL_IMP:
+      type: float
+      derivation:
+        case:
+        - when: (((_ISC._AVAL_RAW < _ISC._ISLLOQ) AND (_ISC._AVAL_RAW IS NOT NULL)) OR (_ISC._AVALC_RAW
+            = 'BLQ'))
+          then: _ISC._ISLLOQ * 0.5
+        - otherwise: _ISC._AVAL_RAW
+- id: _R_S1
+  dataset: _ISC
+  key:
+    USUBJID: _ISC.USUBJID
+    VISITNUM: _ISC.VISITNUM
+    ADT: _ISC.ADT
+  filter: _ISC.PARAMCD = 'C19S1IGG' AND _ISC._ISUSE = 'Y'
+  order_by:
+  - variable: _ISC.ISSEQ
+    direction: asc
+  keep: first
+  derivations:
+    _AVAL_IMP:
+      type: float
+      derivation:
+        case:
+        - when: (((_ISC._AVAL_RAW < _ISC._ISLLOQ) AND (_ISC._AVAL_RAW IS NOT NULL)) OR (_ISC._AVALC_RAW
+            = 'BLQ'))
+          then: _ISC._ISLLOQ * 0.5
+        - otherwise: _ISC._AVAL_RAW
+- id: _R_NT90
+  dataset: _ISC
+  key:
+    USUBJID: _ISC.USUBJID
+    VISITNUM: _ISC.VISITNUM
+    ADT: _ISC.ADT
+  filter: _ISC.PARAMCD = 'C2NGNT90' AND _ISC._ISUSE = 'Y'
+  order_by:
+  - variable: _ISC.ISSEQ
+    direction: asc
+  keep: first
+  derivations:
+    _AVAL_IMP:
+      type: float
+      derivation:
+        case:
+        - when: (((_ISC._AVAL_RAW < _ISC._ISLLOQ) AND (_ISC._AVAL_RAW IS NOT NULL)) OR (_ISC._AVALC_RAW
+            = 'BLQ'))
+          then: _ISC._ISLLOQ * 0.5
+        - otherwise: _ISC._AVAL_RAW
+- id: _HAS_ABL
+  dataset: _ISC
+  key:
+    USUBJID: _ISC.USUBJID
+    PARAMCD: _ISC.PARAMCD
+  filter: _ISC.ISSEQ = _ISC._SRCSEQ
+  order_by:
+  - variable: _ISC.ISSEQ
+    direction: asc
+  keep: first
+  derivations:
+    _SRCSEQ:
+      type: int
+      derivation: _BASE_REC._SRCSEQ
+    _X:
+      type: int
+      derivation: 1
+- id: _IS2
+  dataset: _ISC
+  key:
+    USUBJID: _ISC.USUBJID
+    ISSEQ: _ISC.ISSEQ
+  derivations:
+    _TR01SDT:
+      type: date
+      derivation: _ADSL2._TR01SDT
+    _TR01SDTM:
+      type: datetime
+      derivation: _ADSL2._TR01SDTM
+    _TR01EDT:
+      type: date
+      derivation: _ADSL2._TR01EDT
+    _TR01EDTM:
+      type: datetime
+      derivation: _ADSL2._TR01EDTM
+    _TR02SDT:
+      type: date
+      derivation: _ADSL2._TR02SDT
+    _TR02SDTM:
+      type: datetime
+      derivation: _ADSL2._TR02SDTM
+    _TR02EDT:
+      type: date
+      derivation: _ADSL2._TR02EDT
+    _TR02EDTM:
+      type: datetime
+      derivation: _ADSL2._TR02EDTM
+    _TRT01P:
+      type: str
+      derivation: _ADSL2._TRT01P
+    _TRT01PN:
+      type: int
+      derivation: _ADSL2._TRT01PN
+    _TRT01A:
+      type: str
+      derivation: _ADSL2._TRT01A
+    _TRT01AN:
+      type: int
+      derivation: _ADSL2._TRT01AN
+    _TRT02P:
+      type: str
+      derivation: _ADSL2._TRT02P
+    _TRT02PN:
+      type: int
+      derivation: _ADSL2._TRT02PN
+    _TRT02A:
+      type: str
+      derivation: _ADSL2._TRT02A
+    _TRT02AN:
+      type: int
+      derivation: _ADSL2._TRT02AN
+    _COHORTN:
+      type: float
+      derivation: _ADSL2._COHORTN
+    _TR01SDT_MID:
+      type: datetime
+      derivation:
+        impute:
+          type: datetime
+          source: _TR01SDT
+          time: first
+    _APX_TR01SDTM_FB:
+      type: datetime
+      derivation:
+        shift:
+          type: datetime
+          source: _TR01SDT_MID
+          amount: 86370
+          unit: second
+    _APX_TR01SDTM_RAW:
+      type: datetime
+      derivation:
+        case:
+        - when: (_TR01SDTM IS NOT NULL)
+          then: _TR01SDTM
+        - otherwise: _APX_TR01SDTM_FB
+    _TR01EDT_MID:
+      type: datetime
+      derivation:
+        impute:
+          type: datetime
+          source: _TR01EDT
+          time: first
+    _APX_TR01EDTM_FB:
+      type: datetime
+      derivation:
+        shift:
+          type: datetime
+          source: _TR01EDT_MID
+          amount: 86369
+          unit: second
+    _APX_TR01EDTM_RAW:
+      type: datetime
+      derivation:
+        case:
+        - when: (_TR01EDTM IS NOT NULL)
+          then: _TR01EDTM
+        - otherwise: _APX_TR01EDTM_FB
+    _TR02SDT_MID:
+      type: datetime
+      derivation:
+        impute:
+          type: datetime
+          source: _TR02SDT
+          time: first
+    _APX_TR02SDTM_FB:
+      type: datetime
+      derivation:
+        shift:
+          type: datetime
+          source: _TR02SDT_MID
+          amount: 86370
+          unit: second
+    _APX_TR02SDTM_RAW:
+      type: datetime
+      derivation:
+        case:
+        - when: (_TR02SDTM IS NOT NULL)
+          then: _TR02SDTM
+        - otherwise: _APX_TR02SDTM_FB
+    _TR02EDT_MID:
+      type: datetime
+      derivation:
+        impute:
+          type: datetime
+          source: _TR02EDT
+          time: first
+    _APX_TR02EDTM_FB:
+      type: datetime
+      derivation:
+        shift:
+          type: datetime
+          source: _TR02EDT_MID
+          amount: 86369
+          unit: second
+    _APX_TR02EDTM_RAW:
+      type: datetime
+      derivation:
+        case:
+        - when: (_TR02EDTM IS NOT NULL)
+          then: _TR02EDTM
+        - otherwise: _APX_TR02EDTM_FB
+    _APX_TR02SDTM_M1:
+      type: datetime
+      derivation:
+        shift:
+          type: datetime
+          source: _APX_TR02SDTM_RAW
+          amount: -1
+          unit: second
+    _APX_TR01EDTM_P365:
+      type: datetime
+      derivation:
+        shift:
+          type: datetime
+          source: _APX_TR01EDTM_RAW
+          amount: 365
+          unit: day
+    _APX_TR01EDTM:
+      type: datetime
+      derivation:
+        case:
+        - when: (_APX_TR02SDTM_RAW IS NOT NULL) AND (_APX_TR02SDTM_M1 <= _APX_TR01EDTM_P365)
+          then: _APX_TR02SDTM_M1
+        - otherwise: _APX_TR01EDTM_P365
+    _APX_TR01SDTM:
+      type: datetime
+      derivation: _APX_TR01SDTM_RAW
+    _APX_TR02SDTM:
+      type: datetime
+      derivation: _APX_TR02SDTM_RAW
+    _APX_TR02EDTM:
+      type: datetime
+      derivation:
+        shift:
+          type: datetime
+          source: _APX_TR02EDTM_RAW
+          amount: 365
+          unit: day
+    _TR01SDT_P1:
+      type: datetime
+      derivation:
+        shift:
+          type: datetime
+          source: _TR01SDT_MID
+          amount: 1
+          unit: day
+    _TRTDT:
+      type: datetime
+      derivation:
+        case:
+        - when: _TR01SDTM IS NOT NULL
+          then: _TR01SDTM
+        - otherwise: _TR01SDT_P1
+    APERIOD:
+      type: int
+      derivation:
+        case:
+        - when: (_ISC.ADTM IS NOT NULL) AND (_APX_TR01EDTM IS NOT NULL) AND (_ISC.ADTM <= _APX_TR01EDTM)
+          then: 1
+        - when: (_ISC.ADTM IS NOT NULL) AND (_APX_TR01EDTM IS NOT NULL) AND (_ISC.ADTM > _APX_TR01EDTM)
+          then: 2
+    APERIODC:
+      type: str
+      derivation:
+        case:
+        - when: APERIOD = 1
+          then: '''Period 01'''
+        - when: APERIOD = 2
+          then: '''Period 02'''
+    TRTP:
+      type: str
+      derivation: _TRT01P
+    TRTA:
+      type: str
+      derivation: _TRT01A
+    TRTPN:
+      type: int
+      derivation: _TRT01PN
+    TRTAN:
+      type: int
+      derivation: _TRT01AN
+    APERSDTM:
+      type: datetime
+      derivation:
+        case:
+        - when: APERIOD = 1
+          then: _APX_TR01SDTM
+        - when: APERIOD = 2
+          then: _APX_TR02SDTM
+    APEREDTM:
+      type: datetime
+      derivation:
+        case:
+        - when: APERIOD = 1
+          then: _APX_TR01EDTM
+        - when: APERIOD = 2
+          then: _APX_TR02EDTM
+    _AVISITN_RAW:
+      type: float
+      derivation:
+        case:
+        - when: (_COHORTN = 1.16) AND (_ISC.VISITNUM = 60752)
+          then: 3.1
+        - when: (_COHORTN = 1.16) AND (_ISC.VISITNUM = 60753)
+          then: 3.2
+        - when: (_COHORTN = 1.16) AND (_ISC.VISITNUM = 60754)
+          then: 3.3
+        - when: (_COHORTN = 1.16) AND (_ISC.VISITNUM = 1165454)
+          then: 3.9
+        - otherwise: _ISC._AVISITN_MAP
+    _AVISIT_RAW:
+      type: str
+      derivation:
+        case:
+        - when: (_COHORTN = 1.16) AND (_ISC.VISITNUM = 60752)
+          then: '''4 Weeks after Vaccination 1'''
+        - when: (_COHORTN = 1.16) AND (_ISC.VISITNUM = 60753)
+          then: '''5 Weeks after Vaccination 1'''
+        - when: (_COHORTN = 1.16) AND (_ISC.VISITNUM = 60754)
+          then: '''1 Month and 3 weeks after Vaccination 1'''
+        - when: (_COHORTN = 1.16) AND (_ISC.VISITNUM = 1165454)
+          then: '''Before Vaccination 2'''
+        - otherwise: _ISC._AVISIT_MAP
+    _BASEINFO:
+      type: str
+      derivation:
+        case:
+        - when: (_ISC.VISITNUM = 60748 OR _ISC.VISITNUM = 60765)
+          then: '''PRE'''
+        - when: _AVISITN_RAW IS NOT NULL
+          then: '''POST'''
+    _PARAMCD:
+      type: str
+      derivation: _ISC.PARAMCD
+    _PICK_RN:
+      type: int
+      derivation:
+        row_number:
+          window:
+            group_by:
+            - _ISC.USUBJID
+            - _PARAMCD
+            - APERIOD
+            - _AVISITN_RAW
+            order_by:
+            - variable: _ISC.ADTM
+              direction: desc
+            - variable: _ISC._ISUSE
+              direction: desc
+            filter: _AVISITN_RAW IS NOT NULL AND _BASEINFO <> 'PRE'
+    _PICK:
+      type: int
+      derivation:
+        case:
+        - when: _PICK_RN = 1
+          then: 1
+        - otherwise: 0
+    _BASE_RAW:
+      type: float
+      derivation: _BASE_REC._AVAL
+    _BASEC_RAW:
+      type: str
+      derivation: _BASE_REC._AVALC
+    _BASEDT:
+      type: datetime
+      derivation: _BASE_REC._ADTM
+    _ABLFL:
+      type: str
+      derivation:
+        case:
+        - when: _BASE_REC._SRCSEQ = _ISC.ISSEQ
+          then: '''Y'''
+    _BASETYPE_RAW:
+      type: str
+      derivation:
+        case:
+        - when: _BASE_REC._AVALC IS NOT NULL
+          then: '''Study'''
+    _APSBLFL:
+      type: str
+      derivation:
+        case:
+        - when: ((_BASEDT IS NOT NULL AND _ISC.ADTM > _BASEDT) OR (_BASEDT IS NULL AND _TRTDT IS NOT NULL
+            AND _ISC.ADTM > _TRTDT))
+          then: '''Y'''
+    _ANL01FL:
+      type: str
+      derivation:
+        case:
+        - when: _PICK = 1
+          then: '''Y'''
+        - when: (_ABLFL = 'Y') AND (_BASEINFO = 'PRE')
+          then: '''Y'''
+- id: _IS3
+  dataset: _ISC
+  key:
+    USUBJID: _ISC.USUBJID
+    ISSEQ: _ISC.ISSEQ
+  derivations:
+    _AVAL_IMPUTED:
+      type: int
+      derivation:
+        case:
+        - when: (_ISC.PARAMCD <> 'C19NIG') AND (((_ISC._AVAL_RAW < _ISC._ISLLOQ) AND (_ISC._AVAL_RAW IS
+            NOT NULL)) OR (_ISC._AVALC_RAW = 'BLQ'))
+          then: 1
+        - otherwise: 0
+    _AVAL:
+      type: float
+      derivation:
+        case:
+        - when: _AVAL_IMPUTED = 1
+          then: _ISC._ISLLOQ * 0.5
+        - when: (_ISC.PARAMCD = 'C19NIG') AND (_ISC._AVALC_RAW = 'NEG')
+          then: 0
+        - when: (_ISC.PARAMCD = 'C19NIG') AND (_ISC._AVALC_RAW = 'POS')
+          then: 1
+        - otherwise: _ISC._AVAL_RAW
+    _BASE_IMPUTED:
+      type: int
+      derivation:
+        case:
+        - when: (_ISC.PARAMCD <> 'C19NIG') AND (((_IS2._BASE_RAW < _ISC._ISLLOQ) AND (_IS2._BASE_RAW IS
+            NOT NULL)) OR (_IS2._BASEC_RAW = 'BLQ'))
+          then: 1
+        - otherwise: 0
+    _BASE:
+      type: float
+      derivation:
+        case:
+        - when: _BASE_IMPUTED = 1
+          then: _ISC._ISLLOQ * 0.5
+        - when: (_ISC.PARAMCD = 'C19NIG') AND (_IS2._BASEC_RAW = 'NEG')
+          then: 0
+        - when: (_ISC.PARAMCD = 'C19NIG') AND (_IS2._BASEC_RAW = 'POS')
+          then: 1
+        - otherwise: _IS2._BASE_RAW
+    _BASE4F:
+      type: float
+      derivation:
+        case:
+        - when: _BASE_IMPUTED = 1
+          then: _ISC._ISLLOQ
+        - when: (_ISC.PARAMCD = 'C19NIG') AND (_IS2._BASEC_RAW = 'NEG')
+          then: 0
+        - when: (_ISC.PARAMCD = 'C19NIG') AND (_IS2._BASEC_RAW = 'POS')
+          then: 1
+        - otherwise: _IS2._BASE_RAW
+    _BSSEROC:
+      type: str
+      derivation:
+        case:
+        - when: (_ISC.PARAMCD <> 'C19NIG') AND (_BASE_IMPUTED = 1)
+          then: '''< LLOQ'''
+        - when: (_ISC.PARAMCD <> 'C19NIG') AND (_BASE IS NULL)
+          then: '''Missing'''
+        - when: (_ISC.PARAMCD <> 'C19NIG')
+          then: '''>= LLOQ'''
+    _BSSERON:
+      type: int
+      derivation:
+        case:
+        - when: (_ISC.PARAMCD <> 'C19NIG') AND (_BASE_IMPUTED = 1)
+          then: 1
+        - when: (_ISC.PARAMCD <> 'C19NIG') AND (_BASE IS NULL)
+          then: 0
+        - when: (_ISC.PARAMCD <> 'C19NIG')
+          then: 2
+    _BASETYPE:
+      type: str
+      derivation:
+        case:
+        - when: (_ISC.PARAMCD <> 'C19NIG') AND (_BASE IS NOT NULL)
+          then: '''Study (LLOQIMP)'''
+        - otherwise: _IS2._BASETYPE_RAW
+    _DTYPE:
+      type: str
+      derivation:
+        case:
+        - when: (_ISC.PARAMCD <> 'C19NIG')
+          then: '''LLOQIMP'''
+    _R2BASE:
+      type: float
+      derivation:
+        case:
+        - when: (_ISC.PARAMCD <> 'C19NIG') AND (_BASE > 0) AND ((_IS2._ABLFL IS NULL) OR (_IS2._ABLFL
+            <> 'Y'))
+          then: _AVAL / _BASE
+    _R2BASE4F:
+      type: float
+      derivation:
+        case:
+        - when: (_ISC.PARAMCD <> 'C19NIG') AND (_BASE4F > 0) AND ((_IS2._ABLFL IS NULL) OR (_IS2._ABLFL
+            <> 'Y'))
+          then: _AVAL / _BASE4F
+    _FOLD4FL:
+      type: str
+      derivation:
+        case:
+        - when: (_R2BASE4F IS NOT NULL) AND (_R2BASE4F >= 4)
+          then: '''Y'''
+    _ANL03FL:
+      type: str
+      derivation:
+        case:
+        - when: (_ISC._AVALC_RAW IS NOT NULL) AND (_ISC._AVALC_RAW <> 'IND') AND (_ISC._AVALC_RAW <> 'QNS')
+            AND (_ISC._AVALC_RAW <> 'INDETERMINATE')
+          then: '''Y'''
+    _ANL04FL:
+      type: str
+      derivation:
+        case:
+        - when: (_ISC._ISLLOQ IS NOT NULL) AND (_ISC._AVAL_RAW IS NOT NULL) AND (_ISC._AVAL_RAW >= _ISC._ISLLOQ)
+          then: '''Y'''
+    _AVALC_BEST_RAW:
+      type: str
+      derivation:
+        case:
+        - when: _AVAL < 1
+          then:
+            str_decimal:
+              source: _AVAL
+              decimals: 10
+        - when: _AVAL < 10
+          then:
+            str_decimal:
+              source: _AVAL
+              decimals: 10
+        - when: _AVAL < 100
+          then:
+            str_decimal:
+              source: _AVAL
+              decimals: 9
+        - when: _AVAL < 1000
+          then:
+            str_decimal:
+              source: _AVAL
+              decimals: 8
+        - when: _AVAL < 10000
+          then:
+            str_decimal:
+              source: _AVAL
+              decimals: 7
+        - when: _AVAL < 100000
+          then:
+            str_decimal:
+              source: _AVAL
+              decimals: 6
+        - otherwise:
+            str_decimal:
+              source: _AVAL
+              decimals: 5
+    _AVALC_BEST_T1:
+      type: str
+      derivation:
+        str_extract:
+          source: _AVALC_BEST_RAW
+          pattern: ^(\d+\.\d*[1-9])0+$
+          group: 1
+          no_match: null
+    _AVALC_BEST_T2:
+      type: str
+      derivation:
+        str_extract:
+          source: _AVALC_BEST_RAW
+          pattern: ^(\d+)\.0+$
+          group: 1
+          no_match: null
+    _AVALC_BEST:
+      type: str
+      derivation:
+        case:
+        - when: _AVALC_BEST_T1 IS NOT NULL
+          then: _AVALC_BEST_T1
+        - when: _AVALC_BEST_T2 IS NOT NULL
+          then: _AVALC_BEST_T2
+        - otherwise: _AVALC_BEST_RAW
+    _BASEC_BEST_RAW:
+      type: str
+      derivation:
+        case:
+        - when: _BASE < 1
+          then:
+            str_decimal:
+              source: _BASE
+              decimals: 10
+        - when: _BASE < 10
+          then:
+            str_decimal:
+              source: _BASE
+              decimals: 10
+        - when: _BASE < 100
+          then:
+            str_decimal:
+              source: _BASE
+              decimals: 9
+        - when: _BASE < 1000
+          then:
+            str_decimal:
+              source: _BASE
+              decimals: 8
+        - when: _BASE < 10000
+          then:
+            str_decimal:
+              source: _BASE
+              decimals: 7
+        - when: _BASE < 100000
+          then:
+            str_decimal:
+              source: _BASE
+              decimals: 6
+        - otherwise:
+            str_decimal:
+              source: _BASE
+              decimals: 5
+    _BASEC_BEST_T1:
+      type: str
+      derivation:
+        str_extract:
+          source: _BASEC_BEST_RAW
+          pattern: ^(\d+\.\d*[1-9])0+$
+          group: 1
+          no_match: null
+    _BASEC_BEST_T2:
+      type: str
+      derivation:
+        str_extract:
+          source: _BASEC_BEST_RAW
+          pattern: ^(\d+)\.0+$
+          group: 1
+          no_match: null
+    _BASEC_BEST:
+      type: str
+      derivation:
+        case:
+        - when: _BASEC_BEST_T1 IS NOT NULL
+          then: _BASEC_BEST_T1
+        - when: _BASEC_BEST_T2 IS NOT NULL
+          then: _BASEC_BEST_T2
+        - otherwise: _BASEC_BEST_RAW
+    _BASEC_RAW:
+      type: str
+      derivation: _IS2._BASEC_RAW
+    _BASEC:
+      type: str
+      derivation:
+        case:
+        - when: _BASE_IMPUTED = 1
+          then: _BASEC_BEST
+        - otherwise: _IS2._BASEC_RAW
+- id: _HAS_APS
+  dataset: _ISC
+  key:
+    USUBJID: _ISC.USUBJID
+    PARAMCD: _ISC.PARAMCD
+  filter: _ISC._APSBLFL = 'Y'
+  order_by:
+  - variable: _ISC.ISSEQ
+    direction: asc
+  keep: first
+  derivations:
+    _APSBLFL:
+      type: str
+      derivation: _IS2._APSBLFL
+    _X:
+      type: int
+      derivation: 1
+- id: _FIRST_NT50
+  dataset: _ISC
+  key:
+    USUBJID: _ISC.USUBJID
+  filter: _ISC.PARAMCD = 'C2NGNT50' AND _ISC._ISUSE = 'Y' AND _ISC._S1_AVAL IS NOT NULL
+  order_by:
+  - variable: _ISC.ADT
+    direction: asc
+  - variable: _ISC.VISITNUM
+    direction: asc
+  keep: first
+  derivations:
+    _NT50_AVAL:
+      type: float
+      derivation:
+        case:
+        - when: (((_ISC._AVAL_RAW < _ISC._ISLLOQ) AND (_ISC._AVAL_RAW IS NOT NULL)) OR (_ISC._AVALC_RAW
+            = 'BLQ'))
+          then: _ISC._ISLLOQ * 0.5
+        - otherwise: _ISC._AVAL_RAW
+    _S1_AVAL:
+      type: float
+      derivation: _R_S1._AVAL_IMP
+    _RATIO_RAW:
+      type: float
+      derivation: _NT50_AVAL / _S1_AVAL
+    _RATIO_AVAL:
+      type: float
+      derivation:
+        round_half_away_from_zero:
+          source: _RATIO_RAW
+          digits: 4
+    _HAS_ABL:
+      type: int
+      derivation:
+        case:
+        - when: (_ISC.VISITNUM = _V1CELL._CELL_VISITNUM) AND (_ISC.ADT = _V1CELL._ADT)
+          then: 1
+        - otherwise: 0
+- id: _FIRST_NT90
+  dataset: _ISC
+  key:
+    USUBJID: _ISC.USUBJID
+  filter: _ISC.PARAMCD = 'C2NGNT90' AND _ISC._ISUSE = 'Y' AND _ISC._S1_AVAL IS NOT NULL
+  order_by:
+  - variable: _ISC.ADT
+    direction: asc
+  - variable: _ISC.VISITNUM
+    direction: asc
+  keep: first
+  derivations:
+    _NT90_AVAL:
+      type: float
+      derivation:
+        case:
+        - when: (((_ISC._AVAL_RAW < _ISC._ISLLOQ) AND (_ISC._AVAL_RAW IS NOT NULL)) OR (_ISC._AVALC_RAW
+            = 'BLQ'))
+          then: _ISC._ISLLOQ * 0.5
+        - otherwise: _ISC._AVAL_RAW
+    _S1_AVAL:
+      type: float
+      derivation: _R_S1._AVAL_IMP
+    _RATIO_RAW:
+      type: float
+      derivation: _NT90_AVAL / _S1_AVAL
+    _RATIO_AVAL:
+      type: float
+      derivation:
+        round_half_away_from_zero:
+          source: _RATIO_RAW
+          digits: 4
+    _HAS_ABL:
+      type: int
+      derivation:
+        case:
+        - when: (_ISC.VISITNUM = _V1CELL._CELL_VISITNUM) AND (_ISC.ADT = _V1CELL._ADT)
+          then: 1
+        - otherwise: 0
+- id: _IS4
+  dataset: _ISC
+  key:
+    USUBJID: _ISC.USUBJID
+    ISSEQ: _ISC.ISSEQ
+  derivations:
+    _V3FLAG:
+      type: int
+      derivation:
+        case:
+        - when: _V3._X IS NOT NULL
+          then: 1
+        - otherwise: 0
+    _COVID_DIFF:
+      type: int
+      derivation:
+        diff:
+          type: date
+          start: _ADSL2._VAX102DT
+          end: _ISC.ADT
+          unit: day
+          closed: right
+    _AVISITN_V3:
+      type: float
+      derivation:
+        case:
+        - when: (_ISC._IS_COVID = 1) AND (_V3FLAG = 0) AND (_COVID_DIFF >= 28) AND (_COVID_DIFF <= 42)
+          then: 6.0
+        - when: _ISC._IS_COVID = 0
+          then: _IS2._AVISITN_RAW
+    _AVISIT_V3:
+      type: str
+      derivation:
+        case:
+        - when: (_ISC._IS_COVID = 1) AND (_V3FLAG = 0) AND (_COVID_DIFF >= 28) AND (_COVID_DIFF <= 42)
+          then: '''1 Month after Vaccination 2'''
+        - when: _ISC._IS_COVID = 0
+          then: _IS2._AVISIT_RAW
+    _ANL01FL_V3:
+      type: str
+      derivation:
+        case:
+        - when: _ISC._IS_COVID = 0
+          then: _IS2._ANL01FL
+    _ANL01FL_C:
+      type: str
+      derivation:
+        case:
+        - when: (_ADSL2._COHORTN = 1.16) AND (_ISC.VISITNUM = 60752)
+          then: '''Y'''
+        - when: (_ADSL2._COHORTN = 1.16) AND (_ISC.VISITNUM = 60753)
+          then: '''Y'''
+        - when: (_ADSL2._COHORTN = 1.16) AND (_ISC.VISITNUM = 60754)
+          then: '''Y'''
+        - when: (_ADSL2._COHORTN = 1.16) AND (_ISC.VISITNUM = 1165454)
+          then: '''Y'''
+        - otherwise: _ANL01FL_V3
+    _EVIMMFL:
+      type: str
+      derivation:
+        case:
+        - when: _ADSL2._PD1POSDT IS NOT NULL AND _ISC.ADT >= _ADSL2._PD1POSDT
+          then: '''N'''
+        - when: (_ADSL2._PHASEN = 1) AND (_AVISITN_V3 < 4) AND (_ADSL2._EVAL01FL = 'Y')
+          then: '''Y'''
+        - when: (_ADSL2._PHASEN = 1) AND (_AVISITN_V3 < 4)
+          then: '''N'''
+        - when: (_ADSL2._PHASEN = 1) AND (_AVISITN_V3 >= 4) AND (_ADSL2._EVAL02FL = 'Y')
+          then: '''Y'''
+        - when: (_ADSL2._PHASEN = 1) AND (_AVISITN_V3 >= 4)
+          then: '''N'''
+        - when: ((_ADSL2._PHASEN = 2) OR (_ADSL2._PHASEN = 3) OR (_ADSL2._PHASEN = 4)) AND (_ADSL2._EVAL02FL
+            = 'Y')
+          then: '''Y'''
+        - when: ((_ADSL2._PHASEN = 2) OR (_ADSL2._PHASEN = 3) OR (_ADSL2._PHASEN = 4))
+          then: '''N'''
+    _AAIMMFL:
+      type: str
+      derivation:
+        case:
+        - when: (_ADSL2._PHASEN = 1) AND (_AVISITN_V3 < 4) AND (_ADSL2._AAI01FL = 'Y')
+          then: '''Y'''
+        - when: (_ADSL2._PHASEN = 1) AND (_AVISITN_V3 < 4)
+          then: '''N'''
+        - when: (_ADSL2._PHASEN = 1) AND (_AVISITN_V3 >= 4) AND (_ADSL2._AAI02FL = 'Y')
+          then: '''Y'''
+        - when: (_ADSL2._PHASEN = 1) AND (_AVISITN_V3 >= 4)
+          then: '''N'''
+        - when: ((_ADSL2._PHASEN = 2) OR (_ADSL2._PHASEN = 3) OR (_ADSL2._PHASEN = 4)) AND (_ADSL2._AAI02FL
+            = 'Y')
+          then: '''Y'''
+        - when: ((_ADSL2._PHASEN = 2) OR (_ADSL2._PHASEN = 3) OR (_ADSL2._PHASEN = 4))
+          then: '''N'''
+    _ADY:
+      type: int
+      derivation:
+        case:
+        - when: (_ADSL2._VAX101DT IS NOT NULL) AND (_ADSL2._VAX102DT IS NOT NULL) AND (_ISC.ADT > _ADSL2._VAX102DT)
+          then:
+            study_day:
+              source: _ISC.ADT
+              reference: _ADSL2._VAX102DT
+        - when: (_ADSL2._VAX101DT IS NOT NULL) AND (_ISC.ADT >= _ADSL2._VAX101DT)
+          then:
+            study_day:
+              source: _ISC.ADT
+              reference: _ADSL2._VAX101DT
+        - when: _ADSL2._VAX101DT IS NOT NULL
+          then: _ISC._ADY_RAW
+    _ANL01FL:
+      type: str
+      derivation:
+        case:
+        - when: (_ISC._ISUSE <> 'N') AND (((_AVISITN_V3 IS NULL) OR (_AVISITN_V3 < 4)) OR (_ADSL2._VAX201DT
+            IS NULL) OR (_ISC.ADT <= _ADSL2._VAX201DT))
+          then: _ANL01FL_C
+    _AVISITN_F:
+      type: float
+      derivation:
+        case:
+        - when: _ISC._ISUSE <> 'N'
+          then: _AVISITN_V3
+    _AVISIT_F:
+      type: str
+      derivation:
+        case:
+        - when: _ISC._ISUSE <> 'N'
+          then: _AVISIT_V3
+    _ABLPBLFL:
+      type: str
+      derivation:
+        case:
+        - when: (_HAS_ABL._X IS NOT NULL) AND (_HAS_APS._X IS NOT NULL)
+          then: '''Y'''
+        - when: _HAS_ABL._X IS NOT NULL
+          then: '''N'''
+    _AVISIT:
+      type: str
+      derivation: _AVISIT_F
+    _AVISITN:
+      type: float
+      derivation: _AVISITN_F
+    _AVISIT_PB:
+      type: str
+      derivation: _AVISIT_V3
+    _AVISITN_PB:
+      type: float
+      derivation: _AVISITN_V3
+- id: _SHELL4
+  dataset: _ISC
+  key:
+    USUBJID: _ISC.USUBJID
+    VISITNUM: _ISC.VISITNUM
+    ADT: _ISC.ADT
+  filter: _ISC._ISUSE = 'Y'
+  order_by:
+  - variable: _ISC.PARAMCD
+    direction: asc
+  keep: first
+  derivations:
+    _SHELL_ISDTC:
+      type: str
+      derivation: _ISC._ISDTC_STR
+    _SHELL_VISIT:
+      type: str
+      derivation: _ISC.VISIT
+    _ADY:
+      type: int
+      derivation: _IS4._ADY
+    _AVISIT_PB:
+      type: str
+      derivation: _IS4._AVISIT_PB
+    _AVISITN_PB:
+      type: float
+      derivation: _IS4._AVISITN_PB
+    _EVIMMFL:
+      type: str
+      derivation: _IS4._EVIMMFL
+    _AAIMMFL:
+      type: str
+      derivation: _IS4._AAIMMFL
+    TRTP:
+      type: str
+      derivation: _IS2.TRTP
+    TRTA:
+      type: str
+      derivation: _IS2.TRTA
+    TRTPN:
+      type: int
+      derivation: _IS2.TRTPN
+    TRTAN:
+      type: int
+      derivation: _IS2.TRTAN
+    APERIOD:
+      type: int
+      derivation: _IS2.APERIOD
+    APERIODC:
+      type: str
+      derivation: _IS2.APERIODC
+    APERSDTM:
+      type: datetime
+      derivation: _IS2.APERSDTM
+    APEREDTM:
+      type: datetime
+      derivation: _IS2.APEREDTM
+    _ABLFL:
+      type: str
+      derivation: _IS2._ABLFL
+    _APSBLFL:
+      type: str
+      derivation: _IS2._APSBLFL
+    _EPOCH:
+      type: str
+      derivation: _ISC.EPOCH
+    _ANL01FL:
+      type: str
+      derivation: _IS4._ANL01FL
+- id: _POP
+  dataset: ADSL
+  key:
+  - USUBJID
+  order_by:
+  - variable: ADSL.USUBJID
+    direction: asc
+  keep: first
+  derivations:
+    _X:
+      type: int
+      derivation: 1
+- id: _R_RB
+  dataset: _ISC
+  key:
+    USUBJID: _ISC.USUBJID
+    VISITNUM: _ISC.VISITNUM
+    ADT: _ISC.ADT
+  filter: _ISC.PARAMCD = 'C19RBDIG' AND _ISC._ISUSE = 'Y'
+  order_by:
+  - variable: _ISC.ISSEQ
+    direction: asc
+  keep: first
+  derivations:
+    _AVAL_IMP:
+      type: float
+      derivation:
+        case:
+        - when: (((_ISC._AVAL_RAW < _ISC._ISLLOQ) AND (_ISC._AVAL_RAW IS NOT NULL)) OR (_ISC._AVALC_RAW
+            = 'BLQ'))
+          then: _ISC._ISLLOQ * 0.5
+        - otherwise: _ISC._AVAL_RAW
+- id: _FIRST_NT50RB
+  dataset: _ISC
+  key:
+    USUBJID: _ISC.USUBJID
+  filter: _ISC.PARAMCD = 'C2NGNT50' AND _ISC._ISUSE = 'Y' AND _ISC._RB_AVAL IS NOT NULL
+  order_by:
+  - variable: _ISC.ADT
+    direction: asc
+  - variable: _ISC.VISITNUM
+    direction: asc
+  keep: first
+  derivations:
+    _NT50_AVAL:
+      type: float
+      derivation:
+        case:
+        - when: (((_ISC._AVAL_RAW < _ISC._ISLLOQ) AND (_ISC._AVAL_RAW IS NOT NULL)) OR (_ISC._AVALC_RAW
+            = 'BLQ'))
+          then: _ISC._ISLLOQ * 0.5
+        - otherwise: _ISC._AVAL_RAW
+    _RB_AVAL:
+      type: float
+      derivation: _R_RB._AVAL_IMP
+    _RATIO_RAW:
+      type: float
+      derivation: _NT50_AVAL / _RB_AVAL
+    _RATIO_AVAL:
+      type: float
+      derivation:
+        round_half_away_from_zero:
+          source: _RATIO_RAW
+          digits: 4
+    _HAS_ABL:
+      type: int
+      derivation:
+        case:
+        - when: (_ISC.VISITNUM = _V1CELL._CELL_VISITNUM) AND (_ISC.ADT = _V1CELL._ADT)
+          then: 1
+        - otherwise: 0
+- id: _FIRST_NT90RB
+  dataset: _ISC
+  key:
+    USUBJID: _ISC.USUBJID
+  filter: _ISC.PARAMCD = 'C2NGNT90' AND _ISC._ISUSE = 'Y' AND _ISC._RB_AVAL IS NOT NULL
+  order_by:
+  - variable: _ISC.ADT
+    direction: asc
+  - variable: _ISC.VISITNUM
+    direction: asc
+  keep: first
+  derivations:
+    _NT90_AVAL:
+      type: float
+      derivation:
+        case:
+        - when: (((_ISC._AVAL_RAW < _ISC._ISLLOQ) AND (_ISC._AVAL_RAW IS NOT NULL)) OR (_ISC._AVALC_RAW
+            = 'BLQ'))
+          then: _ISC._ISLLOQ * 0.5
+        - otherwise: _ISC._AVAL_RAW
+    _RB_AVAL:
+      type: float
+      derivation: _R_RB._AVAL_IMP
+    _RATIO_RAW:
+      type: float
+      derivation: _NT90_AVAL / _RB_AVAL
+    _RATIO_AVAL:
+      type: float
+      derivation:
+        round_half_away_from_zero:
+          source: _RATIO_RAW
+          digits: 4
+    _HAS_ABL:
+      type: int
+      derivation:
+        case:
+        - when: (_ISC.VISITNUM = _V1CELL._CELL_VISITNUM) AND (_ISC.ADT = _V1CELL._ADT)
+          then: 1
+        - otherwise: 0
+- id: _R_SUBJ_BASE
+  dataset: _ISC
+  key:
+    USUBJID: _ISC.USUBJID
+  filter: (_ISC.PARAMCD = 'C2NGNT50' OR _ISC.PARAMCD = 'C2NGNT90') AND _ISC._ISUSE = 'Y' AND _ISC._NT_IMP
+    IS NOT NULL AND (_ISC._S1_IMP IS NOT NULL OR _ISC._RB_IMP IS NOT NULL) AND _ISC._SHELL_ABLFL = 'Y'
+  order_by:
+  - variable: _ISC.ISSEQ
+    direction: asc
+  keep: first
+  derivations:
+    _NT_IMP:
+      type: float
+      derivation:
+        case:
+        - when: (((_ISC._AVAL_RAW < _ISC._ISLLOQ) AND (_ISC._AVAL_RAW IS NOT NULL)) OR (_ISC._AVALC_RAW
+            = 'BLQ'))
+          then: _ISC._ISLLOQ * 0.5
+        - otherwise: _ISC._AVAL_RAW
+    _S1_IMP:
+      type: float
+      derivation: _R_S1._AVAL_IMP
+    _RB_IMP:
+      type: float
+      derivation: _R_RB._AVAL_IMP
+    _SHELL_ABLFL:
+      type: str
+      derivation: _SHELL4._ABLFL
+    _X:
+      type: int
+      derivation: 1
+- id: _R_SUBJ_POST
+  dataset: _ISC
+  key:
+    USUBJID: _ISC.USUBJID
+  filter: (_ISC.PARAMCD = 'C2NGNT50' OR _ISC.PARAMCD = 'C2NGNT90') AND _ISC._ISUSE = 'Y' AND _ISC._NT_IMP
+    IS NOT NULL AND (_ISC._S1_IMP IS NOT NULL OR _ISC._RB_IMP IS NOT NULL) AND (_ISC._SHELL_ABLFL IS NULL
+    OR _ISC._SHELL_ABLFL <> 'Y')
+  order_by:
+  - variable: _ISC.ISSEQ
+    direction: asc
+  keep: first
+  derivations:
+    _NT_IMP:
+      type: float
+      derivation:
+        case:
+        - when: (((_ISC._AVAL_RAW < _ISC._ISLLOQ) AND (_ISC._AVAL_RAW IS NOT NULL)) OR (_ISC._AVALC_RAW
+            = 'BLQ'))
+          then: _ISC._ISLLOQ * 0.5
+        - otherwise: _ISC._AVAL_RAW
+    _S1_IMP:
+      type: float
+      derivation: _R_S1._AVAL_IMP
+    _RB_IMP:
+      type: float
+      derivation: _R_RB._AVAL_IMP
+    _SHELL_ABLFL:
+      type: str
+      derivation: _SHELL4._ABLFL
+    _X:
+      type: int
+      derivation: 1
+columns:
+- name: STUDYID
+  type: str
+  label: Study Identifier
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Other
+      description: 'Withheld from publication: the received define states this text.'
+- name: USUBJID
+  type: str
+  label: Unique Subject Identifier
+  submission:
+    core: Req
+    mandatory: true
+    length: 22
+    origins:
+    - type: Other
+      description: 'Withheld from publication: the received define states this text.'
+- name: SUBJID
+  type: str
+  label: Subject Identifier for the Study
+  derivation:
+    value: ADSL.SUBJID
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.SUBJID
+- name: SITEID
+  type: str
+  label: Study Site Identifier
+  derivation:
+    value: ADSL.SITEID
+  submission:
+    core: Req
+    mandatory: true
+    length: 4
+    origins:
+    - type: Predecessor
+      description: ADSL.SITEID
+- name: AGE
+  type: int
+  label: Age
+  derivation:
+    value: ADSL.AGE
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.AGE
+- name: AGEU
+  type: str
+  label: Age Units
+  derivation:
+    value: ADSL.AGEU
+  submission:
+    core: Req
+    mandatory: true
+    length: 5
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEU
+- name: SEX
+  type: str
+  label: Sex
+  derivation:
+    value: ADSL.SEX
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.SEX
+- name: RACE
+  type: str
+  label: Race
+  derivation:
+    value: ADSL.RACE
+  submission:
+    core: Req
+    mandatory: true
+    length: 32
+    origins:
+    - type: Predecessor
+      description: ADSL.RACE
+- name: ARM
+  type: str
+  label: Description of Planned Arm
+  derivation:
+    value: ADSL.ARM
+  submission:
+    core: Req
+    mandatory: true
+    length: 27
+    origins:
+    - type: Predecessor
+      description: ADSL.ARM
+- name: ARMCD
+  type: str
+  label: Planned Arm Code
+  derivation:
+    value: ADSL.ARMCD
+  submission:
+    core: Req
+    mandatory: true
+    length: 9
+    origins:
+    - type: Predecessor
+      description: ADSL.ARMCD
+- name: ACTARM
+  type: str
+  label: Description of Actual Arm
+  derivation:
+    value: ADSL.ACTARM
+  submission:
+    core: Req
+    mandatory: true
+    length: 27
+    origins:
+    - type: Predecessor
+      description: ADSL.ACTARM
+- name: ACTARMCD
+  type: str
+  label: Actual Arm Code
+  derivation:
+    value: ADSL.ACTARMCD
+  submission:
+    core: Req
+    mandatory: true
+    length: 9
+    origins:
+    - type: Predecessor
+      description: ADSL.ACTARMCD
+- name: TRTSDT
+  type: date
+  label: Date of First Exposure to Treatment
+  derivation:
+    value: ADSL.TRTSDT
+  submission:
+    core: Perm
+    mandatory: true
+    origins:
+    - type: Predecessor
+      description: ADSL.TRTSDT
+- name: TRTEDT
+  type: date
+  label: Date of Last Exposure to Treatment
+  derivation:
+    value: ADSL.TRTEDT
+  submission:
+    core: Perm
+    mandatory: true
+    origins:
+    - type: Predecessor
+      description: ADSL.TRTEDT
+- name: TRT01P
+  type: str
+  label: Planned Treatment for Period 01
+  derivation:
+    value: ADSL.TRT01P
+  submission:
+    core: Perm
+    mandatory: true
+    length: 27
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01P
+- name: TRT01PN
+  type: int
+  label: Planned Treatment for Period 01 (N)
+  derivation:
+    value: ADSL.TRT01PN
+  submission:
+    core: Perm
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01PN
+- name: TRT01A
+  type: str
+  label: Actual Treatment for Period 01
+  derivation:
+    value: ADSL.TRT01A
+  submission:
+    core: Perm
+    mandatory: true
+    length: 27
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01A
+- name: TRT01AN
+  type: int
+  label: Actual Treatment for Period 01 (N)
+  derivation:
+    value: ADSL.TRT01AN
+  submission:
+    core: Perm
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01AN
+- name: TR01SDT
+  type: date
+  label: Date of First Exposure in Period 01
+  derivation:
+    value: ADSL.TR01SDT
+  submission:
+    core: Perm
+    mandatory: true
+    origins:
+    - type: Predecessor
+      description: ADSL.TR01SDT
+- name: TR01EDT
+  type: date
+  label: Date of Last Exposure in Period 01
+  derivation:
+    value: ADSL.TR01EDT
+  submission:
+    core: Perm
+    mandatory: true
+    origins:
+    - type: Predecessor
+      description: ADSL.TR01EDT
+- name: SAFFL
+  type: str
+  label: Safety Population Flag
+  derivation:
+    value: ADSL.SAFFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.SAFFL
+- name: TRTP
+  type: str
+  label: Planned Treatment
+  submission:
+    core: Perm
+    mandatory: true
+    length: 27
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: TRTPN
+  type: int
+  label: Planned Treatment (N)
+  submission:
+    core: Perm
+    mandatory: true
+    length: 8
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: TRTA
+  type: str
+  label: Actual Treatment
+  submission:
+    core: Perm
+    mandatory: true
+    length: 27
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: TRTAN
+  type: int
+  label: Actual Treatment (N)
+  submission:
+    core: Perm
+    mandatory: true
+    length: 8
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ISDTC
+  type: str
+  label: ISDTC
+  submission:
+    core: Req
+    mandatory: true
+    origins:
+    - type: Other
+      description: 'Withheld from publication: the received define states this text.'
+- name: ADT
+  type: date
+  label: Analysis Date
+  submission:
+    core: Req
+    mandatory: true
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ADY
+  type: int
+  label: ADY
+  submission:
+    core: Perm
+    mandatory: true
+    length: 8
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AVISIT
+  type: str
+  label: Analysis Visit
+  submission:
+    core: Perm
+    mandatory: true
+    length: 39
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AVISITN
+  type: float
+  label: Analysis Visit (N)
+  submission:
+    core: Perm
+    mandatory: true
+    length: 8
+    significant_digits: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: VISIT
+  type: str
+  label: VISIT
+  submission:
+    core: Req
+    mandatory: true
+    length: 20
+    origins:
+    - type: Other
+      description: 'Withheld from publication: the received define states this text.'
+- name: VISITNUM
+  type: int
+  label: VISITNUM
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Other
+      description: 'Withheld from publication: the received define states this text.'
+- name: PARCAT1
+  type: str
+  label: PARCAT1
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Other
+      description: 'Withheld from publication: the received define states this text.'
+- name: PARCAT1N
+  type: int
+  label: Parameter Category 1 (N)
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: PARAM
+  type: str
+  label: Parameter
+  submission:
+    core: Req
+    mandatory: true
+    length: 75
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: PARAMN
+  type: int
+  label: Parameter (N)
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: PARAMCD
+  type: str
+  label: Parameter Code
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: BASE
+  type: float
+  label: Baseline Value
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    significant_digits: 15
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: BASETYPE
+  type: str
+  label: Baseline Type
+  submission:
+    core: Perm
+    mandatory: false
+    length: 15
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ABLFL
+  type: str
+  label: Baseline Record Flag
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: APSBLFL
+  type: str
+  label: Post Baseline Record Flag
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ABLPBLFL
+  type: str
+  label: Baseline and post-baseline flag
+  submission:
+    core: Req
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: DTYPE
+  type: str
+  label: Derivation Type
+  submission:
+    core: Perm
+    mandatory: false
+    length: 7
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: SRCDOM
+  type: str
+  label: Source Data
+  submission:
+    core: Perm
+    mandatory: false
+    length: 2
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: SRCVAR
+  type: str
+  label: Source Variable
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: SRCSEQ
+  type: int
+  label: Source Sequence Number
+  submission:
+    core: Perm
+    mandatory: false
+    length: 12
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ANL01FL
+  type: str
+  label: Analysis Record Flag 01:Window Record
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ANL03FL
+  type: str
+  label: Analysis Flag 03:valid value
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ANL04FL
+  type: str
+  label: Analysis Flag 04:ge LLoQ
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ISLLOQ
+  type: float
+  label: ISLLOQ
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    significant_digits: 15
+    origins:
+    - type: Other
+      description: 'Withheld from publication: the received define states this text.'
+- name: ISSTRESC
+  type: str
+  label: ISSTRESC
+  submission:
+    core: Perm
+    mandatory: false
+    length: 12
+    origins:
+    - type: Other
+      description: 'Withheld from publication: the received define states this text.'
+- name: EVIMMFL
+  type: str
+  label: Evaluable Immunogenicity Record Flag
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AAIMMFL
+  type: str
+  label: All-available Immunogenicity Record Flag
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: BSSERON
+  type: int
+  label: Baseline serostatus (N)
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: BSSEROC
+  type: str
+  label: Baseline serostatus
+  submission:
+    core: Perm
+    mandatory: false
+    length: 7
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: APERIOD
+  type: int
+  label: Period
+- name: SEXN
+  type: int
+  label: SEXN
+  derivation:
+    value: ADSL.SEXN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.SEXN
+- name: RACEN
+  type: int
+  label: RACEN
+  derivation:
+    value: ADSL.RACEN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.RACEN
+- name: TRTSTM
+  type: time
+  label: TRTSTM
+  derivation:
+    value: ADSL.TRTSTM
+  submission:
+    core: Perm
+    mandatory: true
+    origins:
+    - type: Predecessor
+      description: ADSL.TRTSTM
+- name: TRTETM
+  type: time
+  label: TRTETM
+  derivation:
+    value: ADSL.TRTETM
+  submission:
+    core: Perm
+    mandatory: true
+    origins:
+    - type: Predecessor
+      description: ADSL.TRTETM
+- name: TR01STM
+  type: time
+  label: TR01STM
+  derivation:
+    value: ADSL.TR01STM
+  submission:
+    core: Perm
+    mandatory: true
+    origins:
+    - type: Predecessor
+      description: ADSL.TR01STM
+- name: TR01SDTM
+  type: datetime
+  label: TR01SDTM
+  derivation:
+    value: ADSL.TR01SDTM
+  submission:
+    core: Perm
+    mandatory: true
+    origins:
+    - type: Predecessor
+      description: ADSL.TR01SDTM
+- name: TR01ETM
+  type: time
+  label: TR01ETM
+  derivation:
+    value: ADSL.TR01ETM
+  submission:
+    core: Perm
+    mandatory: true
+    origins:
+    - type: Predecessor
+      description: ADSL.TR01ETM
+- name: TR01EDTM
+  type: datetime
+  label: TR01EDTM
+  derivation:
+    value: ADSL.TR01EDTM
+  submission:
+    core: Perm
+    mandatory: true
+    origins:
+    - type: Predecessor
+      description: ADSL.TR01EDTM
+- name: COHORTN
+  type: float
+  label: COHORTN
+  derivation:
+    value: ADSL.COHORTN
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    significant_digits: 3
+    origins:
+    - type: Predecessor
+      description: ADSL.COHORTN
+- name: COHORT
+  type: str
+  label: COHORT
+  derivation:
+    value: ADSL.COHORT
+  submission:
+    core: Perm
+    mandatory: false
+    length: 75
+    origins:
+    - type: Predecessor
+      description: ADSL.COHORT
+- name: VAX101DT
+  type: date
+  label: VAX101DT
+  derivation:
+    value: ADSL.VAX101DT
+  submission:
+    core: Perm
+    mandatory: true
+    origins:
+    - type: Predecessor
+      description: ADSL.VAX101DT
+- name: VAX102DT
+  type: date
+  label: VAX102DT
+  derivation:
+    value: ADSL.VAX102DT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.VAX102DT
+- name: AAI01FL
+  type: str
+  label: AAI01FL
+  derivation:
+    value: ADSL.AAI01FL
+  submission:
+    core: Perm
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.AAI01FL
+- name: EVAL02FL
+  type: str
+  label: EVAL02FL
+  derivation:
+    value: ADSL.EVAL02FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.EVAL02FL
+- name: AAI02FL
+  type: str
+  label: AAI02FL
+  derivation:
+    value: ADSL.AAI02FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.AAI02FL
+- name: EVAL01FL
+  type: str
+  label: EVAL01FL
+  derivation:
+    value: ADSL.EVAL01FL
+  submission:
+    core: Perm
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.EVAL01FL
+- name: DOSALVL
+  type: str
+  label: DOSALVL
+  derivation:
+    value: ADSL.DOSALVL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 52
+    origins:
+    - type: Predecessor
+      description: ADSL.DOSALVL
+- name: DOSALVLN
+  type: int
+  label: DOSALVLN
+  derivation:
+    value: ADSL.DOSALVLN
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.DOSALVLN
+- name: DOSPLVL
+  type: str
+  label: DOSPLVL
+  derivation:
+    value: ADSL.DOSPLVL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 52
+    origins:
+    - type: Predecessor
+      description: ADSL.DOSPLVL
+- name: DOSPLVLN
+  type: int
+  label: DOSPLVLN
+  derivation:
+    value: ADSL.DOSPLVLN
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.DOSPLVLN
+- name: AGEGR1
+  type: str
+  label: AGEGR1
+  derivation:
+    value: ADSL.AGEGR1
+  submission:
+    core: Req
+    mandatory: true
+    length: 11
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR1
+- name: AGEGR1N
+  type: int
+  label: AGEGR1N
+  derivation:
+    value: ADSL.AGEGR1N
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR1N
+- name: AGEGR2
+  type: str
+  label: AGEGR2
+  derivation:
+    value: ADSL.AGEGR2
+  submission:
+    core: Req
+    mandatory: false
+    length: 11
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR2
+- name: AGEGR2N
+  type: int
+  label: AGEGR2N
+  derivation:
+    value: ADSL.AGEGR2N
+  submission:
+    core: Req
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR2N
+- name: PHASE
+  type: str
+  label: PHASE
+  derivation:
+    value: ADSL.PHASE
+  submission:
+    core: Req
+    mandatory: true
+    length: 20
+    origins:
+    - type: Predecessor
+      description: ADSL.PHASE
+- name: PHASEN
+  type: int
+  label: PHASEN
+  derivation:
+    value: ADSL.PHASEN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.PHASEN
+- name: COVBLST
+  type: str
+  label: COVBLST
+  derivation:
+    value: ADSL.COVBLST
+  submission:
+    core: Perm
+    mandatory: false
+    length: 3
+    origins:
+    - type: Predecessor
+      description: ADSL.COVBLST
+- name: _DERIVED
+  type: int
+- name: _AVAL_IMPUTED
+  type: int
+- name: _BASE_IMPUTED
+  type: int
+- name: _BASEC_RAW
+  type: str
+- name: _RATIO_RAW
+  type: float
+- name: AVAL
+  type: float
+  label: Analysis Value
+  submission:
+    core: Req
+    mandatory: true
+    length: 10
+    significant_digits: 15
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: R2BASE
+  type: float
+  label: Ratio to Baseline
+  submission:
+    core: Perm
+    mandatory: false
+    length: 21
+    significant_digits: 20
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: _EMIT
+  type: int
+- name: _AVALC_BEST_RAW
+  type: str
+- name: _AVALC_BEST_T1
+  type: str
+- name: _AVALC_BEST_T2
+  type: str
+- name: _AVALC_BEST
+  type: str
+- name: AVALC
+  type: str
+  label: Analysis Value (C)
+  derivation:
+    value:
+      case:
+      - when: (_DERIVED = 1) OR (_AVAL_IMPUTED = 1)
+        then: _AVALC_BEST
+      - otherwise: ISSTRESC
+  submission:
+    core: Req
+    mandatory: true
+    length: 12
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: _BASEC_BEST_RAW
+  type: str
+- name: _BASEC_BEST_T1
+  type: str
+- name: _BASEC_BEST_T2
+  type: str
+- name: _BASEC_BEST
+  type: str
+- name: BASEC
+  type: str
+  label: Baseline Value (C)
+  derivation:
+    value:
+      case:
+      - when: (_DERIVED = 1) OR (_BASE_IMPUTED = 1)
+        then: _BASEC_BEST
+      - otherwise: _BASEC_RAW
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: _SEQ
+  type: int
+  label: Row sequence within subject
+  derivation:
+    value:
+      row_number:
+        window:
+          group_by:
+          - USUBJID
+          order_by:
+          - variable: PARAMCD
+            direction: asc
+          - variable: VISITNUM
+            direction: asc
+          - variable: ADT
+            direction: asc
+          - variable: SRCSEQ
+            direction: asc
+  submission:
+    core: Perm
+    mandatory: true
+    length: 8
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: EPOCH
+  type: str
+  label: Epoch
+  submission:
+    core: Perm
+    mandatory: true
+    length: 11
+    origins:
+    - type: Other
+      description: 'Withheld from publication: the received define states this text.'
+- name: TRTAR
+  type: str
+  label: Actual Treatment for Reporting
+  derivation:
+    value: ADSL.TRTAR
+  submission:
+    core: Perm
+    mandatory: true
+    length: 55
+    origins:
+    - type: Predecessor
+      description: ADSL.TRTAR
+- name: TRTARN
+  type: int
+  label: Actual Treatment (N) for Reporting
+  derivation:
+    value: ADSL.TRTARN
+  submission:
+    core: Perm
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.TRTARN
+- name: TRTPR
+  type: str
+  label: Planned Treatment for Reporting
+  derivation:
+    value: ADSL.TRTPR
+  submission:
+    core: Perm
+    mandatory: true
+    length: 55
+    origins:
+    - type: Predecessor
+      description: ADSL.TRTPR
+- name: TRTPRN
+  type: int
+  label: Planned Treatment (N) for Reporting
+  derivation:
+    value: ADSL.TRTPRN
+  submission:
+    core: Perm
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.TRTPRN
+- name: PD1POSDT
+  type: date
+  label: Post-dose Positive Swab Result Date
+  derivation:
+    value: ADSL.PD1POSDT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.PD1POSDT
+rows:
+- id: base
+  dataset: _ISC
+  derivations:
+    ISDTC:
+      value: _ISC._ISDTC_STR
+    ADT:
+      value: _ISC.ADT
+    VISIT:
+      value: _ISC.VISIT
+    VISITNUM:
+      value: _ISC.VISITNUM
+    PARCAT1:
+      value: _ISC.PARCAT1
+    PARCAT1N:
+      value: _ISC.PARCAT1N
+    PARAM:
+      value: _ISC.PARAM
+    PARAMN:
+      value: _ISC.PARAMN
+    PARAMCD:
+      value: _ISC.PARAMCD
+    SRCDOM:
+      value: _ISC.SRCDOM
+    SRCVAR:
+      value: _ISC.SRCVAR
+    ISLLOQ:
+      value: _ISC.ISLLOQ
+    ISSTRESC:
+      value: _ISC._AVALC_RAW
+    TRTP:
+      value: _IS2.TRTP
+    TRTPN:
+      value: _IS2.TRTPN
+    TRTA:
+      value: _IS2.TRTA
+    TRTAN:
+      value: _IS2.TRTAN
+    APERIOD:
+      value: _IS2.APERIOD
+    ABLFL:
+      value: _IS2._ABLFL
+    APSBLFL:
+      value: _IS2._APSBLFL
+    AVAL:
+      value: _IS3._AVAL
+    BASE:
+      value: _IS3._BASE
+    BASETYPE:
+      value: _IS3._BASETYPE
+    DTYPE:
+      value: _IS3._DTYPE
+    R2BASE:
+      value: _IS3._R2BASE
+    ANL03FL:
+      value: _IS3._ANL03FL
+    ANL04FL:
+      value: _IS3._ANL04FL
+    BSSERON:
+      value: _IS3._BSSERON
+    BSSEROC:
+      value: _IS3._BSSEROC
+    _AVAL_IMPUTED:
+      value: _IS3._AVAL_IMPUTED
+    _BASE_IMPUTED:
+      value: _IS3._BASE_IMPUTED
+    _AVALC_BEST:
+      value: _IS3._AVALC_BEST
+    _BASEC_BEST:
+      value: _IS3._BASEC_BEST
+    _BASEC_RAW:
+      value: _IS3._BASEC_RAW
+    _AVALC_BEST_RAW:
+      value: _IS3._AVALC_BEST_RAW
+    _AVALC_BEST_T1:
+      value: _IS3._AVALC_BEST_T1
+    _AVALC_BEST_T2:
+      value: _IS3._AVALC_BEST_T2
+    _BASEC_BEST_RAW:
+      value: _IS3._BASEC_BEST_RAW
+    _BASEC_BEST_T1:
+      value: _IS3._BASEC_BEST_T1
+    _BASEC_BEST_T2:
+      value: _IS3._BASEC_BEST_T2
+    ADY:
+      value: _IS4._ADY
+    AVISIT:
+      value: _IS4._AVISIT
+    AVISITN:
+      value: _IS4._AVISITN
+    ANL01FL:
+      value: _IS4._ANL01FL
+    EVIMMFL:
+      value: _IS4._EVIMMFL
+    AAIMMFL:
+      value: _IS4._AAIMMFL
+    ABLPBLFL:
+      value: _IS4._ABLPBLFL
+    STUDYID:
+      value: '''C4591001'''
+    USUBJID:
+      value: _ISC.USUBJID
+    SRCSEQ:
+      value: _ISC.ISSEQ
+    _DERIVED:
+      value: 0
+    _RATIO_RAW:
+      value:
+        case:
+        - when: _ISC.VISITNUM = -1
+          then: 0
+    _EMIT:
+      value: 1
+    EPOCH:
+      value: _ISC.EPOCH
+- id: ratio_nt50_s1
+  dataset: _ISC
+  group_by:
+  - _ISC.USUBJID
+  - _ISC.VISITNUM
+  - _ISC.ADT
+  filter: _EMIT = 1
+  derivations:
+    _DERIVED:
+      value: 1
+    STUDYID:
+      value: '''C4591001'''
+    USUBJID:
+      value: _ISC.USUBJID
+    VISITNUM:
+      value: _ISC.VISITNUM
+    ADT:
+      value: _ISC.ADT
+    TRTP:
+      value: _SHELL4.TRTP
+    TRTA:
+      value: _SHELL4.TRTA
+    TRTPN:
+      value: _SHELL4.TRTPN
+    TRTAN:
+      value: _SHELL4.TRTAN
+    APERIOD:
+      value: _SHELL4.APERIOD
+    VISIT:
+      value: _SHELL4._SHELL_VISIT
+    ISDTC:
+      value: _SHELL4._SHELL_ISDTC
+    ADY:
+      value: _SHELL4._ADY
+    AVISIT:
+      value: _SHELL4._AVISIT_PB
+    AVISITN:
+      value: _SHELL4._AVISITN_PB
+    EVIMMFL:
+      value: _SHELL4._EVIMMFL
+    AAIMMFL:
+      value: _SHELL4._AAIMMFL
+    PARAMCD:
+      value: '''NT50_S1'''
+    PARAM:
+      value: '''SARS-CoV-2 serum neutralizing titer 50 to COVID-19 S1 IgG'''
+    PARAMN:
+      value: 11
+    PARCAT1:
+      value: '''SEROLOGY'''
+    PARCAT1N:
+      value: 1
+    SRCVAR:
+      value: ''''''
+    SRCDOM:
+      value: ''''''
+    ISSTRESC:
+      value: ''''''
+    ANL03FL:
+      value: ''''''
+    ANL04FL:
+      value: ''''''
+    BSSEROC:
+      value: ''''''
+    ISLLOQ:
+      value:
+        case:
+        - when: _ISC.VISITNUM = -1
+          then: 0
+    SRCSEQ:
+      value:
+        case:
+        - when: _ISC.VISITNUM = -1
+          then: 0
+    BSSERON:
+      value:
+        case:
+        - when: _ISC.VISITNUM = -1
+          then: 0
+    _RATIO_RAW:
+      value: _R_NT50._AVAL_IMP / _R_S1._AVAL_IMP
+    AVAL:
+      value:
+        round_half_away_from_zero:
+          source: _RATIO_RAW
+          digits: 4
+    _AVAL_IMPUTED:
+      value: 0
+    _BASE_IMPUTED:
+      value: 0
+    _AVALC_BEST_RAW:
+      value:
+        case:
+        - when: AVAL < 1
+          then:
+            str_decimal:
+              source: AVAL
+              decimals: 10
+        - when: AVAL < 10
+          then:
+            str_decimal:
+              source: AVAL
+              decimals: 10
+        - when: AVAL < 100
+          then:
+            str_decimal:
+              source: AVAL
+              decimals: 9
+        - when: AVAL < 1000
+          then:
+            str_decimal:
+              source: AVAL
+              decimals: 8
+        - when: AVAL < 10000
+          then:
+            str_decimal:
+              source: AVAL
+              decimals: 7
+        - when: AVAL < 100000
+          then:
+            str_decimal:
+              source: AVAL
+              decimals: 6
+        - otherwise:
+            str_decimal:
+              source: AVAL
+              decimals: 5
+    _AVALC_BEST_T1:
+      value:
+        str_extract:
+          source: _AVALC_BEST_RAW
+          pattern: ^(\d+\.\d*[1-9])0+$
+          group: 1
+          no_match: null
+    _AVALC_BEST_T2:
+      value:
+        str_extract:
+          source: _AVALC_BEST_RAW
+          pattern: ^(\d+)\.0+$
+          group: 1
+          no_match: null
+    _AVALC_BEST:
+      value:
+        case:
+        - when: _AVALC_BEST_T1 IS NOT NULL
+          then: _AVALC_BEST_T1
+        - when: _AVALC_BEST_T2 IS NOT NULL
+          then: _AVALC_BEST_T2
+        - otherwise: _AVALC_BEST_RAW
+    BASE:
+      value:
+        case:
+        - when: _FIRST_NT50._HAS_ABL = 1
+          then: _FIRST_NT50._RATIO_AVAL
+    _BASEC_RAW:
+      value: ''''''
+    _BASEC_BEST_RAW:
+      value:
+        case:
+        - when: BASE < 1
+          then:
+            str_decimal:
+              source: BASE
+              decimals: 10
+        - when: BASE < 10
+          then:
+            str_decimal:
+              source: BASE
+              decimals: 10
+        - when: BASE < 100
+          then:
+            str_decimal:
+              source: BASE
+              decimals: 9
+        - when: BASE < 1000
+          then:
+            str_decimal:
+              source: BASE
+              decimals: 8
+        - when: BASE < 10000
+          then:
+            str_decimal:
+              source: BASE
+              decimals: 7
+        - when: BASE < 100000
+          then:
+            str_decimal:
+              source: BASE
+              decimals: 6
+        - otherwise:
+            str_decimal:
+              source: BASE
+              decimals: 5
+    _BASEC_BEST_T1:
+      value:
+        str_extract:
+          source: _BASEC_BEST_RAW
+          pattern: ^(\d+\.\d*[1-9])0+$
+          group: 1
+          no_match: null
+    _BASEC_BEST_T2:
+      value:
+        str_extract:
+          source: _BASEC_BEST_RAW
+          pattern: ^(\d+)\.0+$
+          group: 1
+          no_match: null
+    _BASEC_BEST:
+      value:
+        case:
+        - when: _BASEC_BEST_T1 IS NOT NULL
+          then: _BASEC_BEST_T1
+        - when: _BASEC_BEST_T2 IS NOT NULL
+          then: _BASEC_BEST_T2
+        - otherwise: _BASEC_BEST_RAW
+    BASETYPE:
+      value:
+        case:
+        - when: BASE IS NOT NULL
+          then: '''Study (Derived)'''
+    R2BASE:
+      value:
+        case:
+        - when: (BASE > 0) AND ((ABLFL IS NULL) OR (ABLFL <> 'Y'))
+          then: AVAL / BASE
+    DTYPE:
+      value: '''Derived'''
+    ABLFL:
+      value: _SHELL4._ABLFL
+    APSBLFL:
+      value: _SHELL4._APSBLFL
+    ABLPBLFL:
+      value:
+        case:
+        - when: _R_SUBJ_BASE._X IS NOT NULL AND _R_SUBJ_POST._X IS NOT NULL
+          then: '''Y'''
+    ANL01FL:
+      value: _SHELL4._ANL01FL
+    _EMIT:
+      value:
+        case:
+        - when: _R_NT50._AVAL_IMP IS NOT NULL AND _R_S1._AVAL_IMP IS NOT NULL
+          then: 1
+        - otherwise: 0
+    EPOCH:
+      value: _SHELL4._EPOCH
+- id: ratio_nt90_s1
+  dataset: _ISC
+  group_by:
+  - _ISC.USUBJID
+  - _ISC.VISITNUM
+  - _ISC.ADT
+  filter: _EMIT = 1
+  derivations:
+    _DERIVED:
+      value: 1
+    STUDYID:
+      value: '''C4591001'''
+    USUBJID:
+      value: _ISC.USUBJID
+    VISITNUM:
+      value: _ISC.VISITNUM
+    ADT:
+      value: _ISC.ADT
+    TRTP:
+      value: _SHELL4.TRTP
+    TRTA:
+      value: _SHELL4.TRTA
+    TRTPN:
+      value: _SHELL4.TRTPN
+    TRTAN:
+      value: _SHELL4.TRTAN
+    APERIOD:
+      value: _SHELL4.APERIOD
+    VISIT:
+      value: _SHELL4._SHELL_VISIT
+    ISDTC:
+      value: _SHELL4._SHELL_ISDTC
+    ADY:
+      value: _SHELL4._ADY
+    AVISIT:
+      value: _SHELL4._AVISIT_PB
+    AVISITN:
+      value: _SHELL4._AVISITN_PB
+    EVIMMFL:
+      value: _SHELL4._EVIMMFL
+    AAIMMFL:
+      value: _SHELL4._AAIMMFL
+    PARAMCD:
+      value: '''NT90_S1'''
+    PARAM:
+      value: '''SARS-CoV-2 serum neutralizing titer 90 to COVID-19 S1 IgG'''
+    PARAMN:
+      value: 12
+    PARCAT1:
+      value: '''SEROLOGY'''
+    PARCAT1N:
+      value: 1
+    SRCVAR:
+      value: ''''''
+    SRCDOM:
+      value: ''''''
+    ISSTRESC:
+      value: ''''''
+    ANL03FL:
+      value: ''''''
+    ANL04FL:
+      value: ''''''
+    BSSEROC:
+      value: ''''''
+    ISLLOQ:
+      value:
+        case:
+        - when: _ISC.VISITNUM = -1
+          then: 0
+    SRCSEQ:
+      value:
+        case:
+        - when: _ISC.VISITNUM = -1
+          then: 0
+    BSSERON:
+      value:
+        case:
+        - when: _ISC.VISITNUM = -1
+          then: 0
+    _RATIO_RAW:
+      value: _R_NT90._AVAL_IMP / _R_S1._AVAL_IMP
+    AVAL:
+      value:
+        round_half_away_from_zero:
+          source: _RATIO_RAW
+          digits: 4
+    _AVAL_IMPUTED:
+      value: 0
+    _BASE_IMPUTED:
+      value: 0
+    _AVALC_BEST_RAW:
+      value:
+        case:
+        - when: AVAL < 1
+          then:
+            str_decimal:
+              source: AVAL
+              decimals: 10
+        - when: AVAL < 10
+          then:
+            str_decimal:
+              source: AVAL
+              decimals: 10
+        - when: AVAL < 100
+          then:
+            str_decimal:
+              source: AVAL
+              decimals: 9
+        - when: AVAL < 1000
+          then:
+            str_decimal:
+              source: AVAL
+              decimals: 8
+        - when: AVAL < 10000
+          then:
+            str_decimal:
+              source: AVAL
+              decimals: 7
+        - when: AVAL < 100000
+          then:
+            str_decimal:
+              source: AVAL
+              decimals: 6
+        - otherwise:
+            str_decimal:
+              source: AVAL
+              decimals: 5
+    _AVALC_BEST_T1:
+      value:
+        str_extract:
+          source: _AVALC_BEST_RAW
+          pattern: ^(\d+\.\d*[1-9])0+$
+          group: 1
+          no_match: null
+    _AVALC_BEST_T2:
+      value:
+        str_extract:
+          source: _AVALC_BEST_RAW
+          pattern: ^(\d+)\.0+$
+          group: 1
+          no_match: null
+    _AVALC_BEST:
+      value:
+        case:
+        - when: _AVALC_BEST_T1 IS NOT NULL
+          then: _AVALC_BEST_T1
+        - when: _AVALC_BEST_T2 IS NOT NULL
+          then: _AVALC_BEST_T2
+        - otherwise: _AVALC_BEST_RAW
+    BASE:
+      value:
+        case:
+        - when: _FIRST_NT90._HAS_ABL = 1
+          then: _FIRST_NT90._RATIO_AVAL
+    _BASEC_RAW:
+      value: ''''''
+    _BASEC_BEST_RAW:
+      value:
+        case:
+        - when: BASE < 1
+          then:
+            str_decimal:
+              source: BASE
+              decimals: 10
+        - when: BASE < 10
+          then:
+            str_decimal:
+              source: BASE
+              decimals: 10
+        - when: BASE < 100
+          then:
+            str_decimal:
+              source: BASE
+              decimals: 9
+        - when: BASE < 1000
+          then:
+            str_decimal:
+              source: BASE
+              decimals: 8
+        - when: BASE < 10000
+          then:
+            str_decimal:
+              source: BASE
+              decimals: 7
+        - when: BASE < 100000
+          then:
+            str_decimal:
+              source: BASE
+              decimals: 6
+        - otherwise:
+            str_decimal:
+              source: BASE
+              decimals: 5
+    _BASEC_BEST_T1:
+      value:
+        str_extract:
+          source: _BASEC_BEST_RAW
+          pattern: ^(\d+\.\d*[1-9])0+$
+          group: 1
+          no_match: null
+    _BASEC_BEST_T2:
+      value:
+        str_extract:
+          source: _BASEC_BEST_RAW
+          pattern: ^(\d+)\.0+$
+          group: 1
+          no_match: null
+    _BASEC_BEST:
+      value:
+        case:
+        - when: _BASEC_BEST_T1 IS NOT NULL
+          then: _BASEC_BEST_T1
+        - when: _BASEC_BEST_T2 IS NOT NULL
+          then: _BASEC_BEST_T2
+        - otherwise: _BASEC_BEST_RAW
+    BASETYPE:
+      value:
+        case:
+        - when: BASE IS NOT NULL
+          then: '''Study (Derived)'''
+    R2BASE:
+      value:
+        case:
+        - when: (BASE > 0) AND ((ABLFL IS NULL) OR (ABLFL <> 'Y'))
+          then: AVAL / BASE
+    DTYPE:
+      value: '''Derived'''
+    ABLFL:
+      value: _SHELL4._ABLFL
+    APSBLFL:
+      value: _SHELL4._APSBLFL
+    ABLPBLFL:
+      value:
+        case:
+        - when: _R_SUBJ_BASE._X IS NOT NULL AND _R_SUBJ_POST._X IS NOT NULL
+          then: '''Y'''
+    ANL01FL:
+      value: _SHELL4._ANL01FL
+    _EMIT:
+      value:
+        case:
+        - when: _R_NT90._AVAL_IMP IS NOT NULL AND _R_S1._AVAL_IMP IS NOT NULL
+          then: 1
+        - otherwise: 0
+    EPOCH:
+      value: _SHELL4._EPOCH
+- id: ratio_nt50_rb
+  dataset: _ISC
+  group_by:
+  - _ISC.USUBJID
+  - _ISC.VISITNUM
+  - _ISC.ADT
+  filter: _EMIT = 1
+  derivations:
+    EPOCH:
+      value: _SHELL4._EPOCH
+    ANL01FL:
+      value: _SHELL4._ANL01FL
+    ABLPBLFL:
+      value:
+        case:
+        - when: _R_SUBJ_BASE._X IS NOT NULL AND _R_SUBJ_POST._X IS NOT NULL
+          then: '''Y'''
+    _DERIVED:
+      value: 1
+    STUDYID:
+      value: '''C4591001'''
+    USUBJID:
+      value: _ISC.USUBJID
+    VISITNUM:
+      value: _ISC.VISITNUM
+    ADT:
+      value: _ISC.ADT
+    TRTP:
+      value: _SHELL4.TRTP
+    TRTA:
+      value: _SHELL4.TRTA
+    TRTPN:
+      value: _SHELL4.TRTPN
+    TRTAN:
+      value: _SHELL4.TRTAN
+    APERIOD:
+      value: _SHELL4.APERIOD
+    VISIT:
+      value: _SHELL4._SHELL_VISIT
+    ISDTC:
+      value: _SHELL4._SHELL_ISDTC
+    ADY:
+      value: _SHELL4._ADY
+    AVISIT:
+      value: _SHELL4._AVISIT_PB
+    AVISITN:
+      value: _SHELL4._AVISITN_PB
+    EVIMMFL:
+      value: _SHELL4._EVIMMFL
+    AAIMMFL:
+      value: _SHELL4._AAIMMFL
+    PARAMCD:
+      value: '''NT50_RB'''
+    PARAM:
+      value: '''SARS-CoV-2 serum neutralizing titer 50 to COVID-19 RBD Ig'''
+    PARAMN:
+      value: 13
+    PARCAT1:
+      value: '''SEROLOGY'''
+    PARCAT1N:
+      value: 1
+    SRCVAR:
+      value: ''''''
+    SRCDOM:
+      value: ''''''
+    ISSTRESC:
+      value: ''''''
+    ANL03FL:
+      value: ''''''
+    ANL04FL:
+      value: ''''''
+    BSSEROC:
+      value: ''''''
+    ISLLOQ:
+      value:
+        case:
+        - when: _ISC.VISITNUM = -1
+          then: 0
+    SRCSEQ:
+      value:
+        case:
+        - when: _ISC.VISITNUM = -1
+          then: 0
+    BSSERON:
+      value:
+        case:
+        - when: _ISC.VISITNUM = -1
+          then: 0
+    _RATIO_RAW:
+      value: _R_NT50._AVAL_IMP / _R_RB._AVAL_IMP
+    AVAL:
+      value:
+        round_half_away_from_zero:
+          source: _RATIO_RAW
+          digits: 4
+    _AVAL_IMPUTED:
+      value: 0
+    _BASE_IMPUTED:
+      value: 0
+    _AVALC_BEST_RAW:
+      value:
+        case:
+        - when: AVAL < 1
+          then:
+            str_decimal:
+              source: AVAL
+              decimals: 10
+        - when: AVAL < 10
+          then:
+            str_decimal:
+              source: AVAL
+              decimals: 10
+        - when: AVAL < 100
+          then:
+            str_decimal:
+              source: AVAL
+              decimals: 9
+        - when: AVAL < 1000
+          then:
+            str_decimal:
+              source: AVAL
+              decimals: 8
+        - when: AVAL < 10000
+          then:
+            str_decimal:
+              source: AVAL
+              decimals: 7
+        - when: AVAL < 100000
+          then:
+            str_decimal:
+              source: AVAL
+              decimals: 6
+        - otherwise:
+            str_decimal:
+              source: AVAL
+              decimals: 5
+    _AVALC_BEST_T1:
+      value:
+        str_extract:
+          source: _AVALC_BEST_RAW
+          pattern: ^(\d+\.\d*[1-9])0+$
+          group: 1
+          no_match: null
+    _AVALC_BEST_T2:
+      value:
+        str_extract:
+          source: _AVALC_BEST_RAW
+          pattern: ^(\d+)\.0+$
+          group: 1
+          no_match: null
+    _AVALC_BEST:
+      value:
+        case:
+        - when: _AVALC_BEST_T1 IS NOT NULL
+          then: _AVALC_BEST_T1
+        - when: _AVALC_BEST_T2 IS NOT NULL
+          then: _AVALC_BEST_T2
+        - otherwise: _AVALC_BEST_RAW
+    BASE:
+      value:
+        case:
+        - when: _FIRST_NT50RB._HAS_ABL = 1
+          then: _FIRST_NT50RB._RATIO_AVAL
+    _BASEC_RAW:
+      value: ''''''
+    _BASEC_BEST_RAW:
+      value:
+        case:
+        - when: BASE < 1
+          then:
+            str_decimal:
+              source: BASE
+              decimals: 10
+        - when: BASE < 10
+          then:
+            str_decimal:
+              source: BASE
+              decimals: 10
+        - when: BASE < 100
+          then:
+            str_decimal:
+              source: BASE
+              decimals: 9
+        - when: BASE < 1000
+          then:
+            str_decimal:
+              source: BASE
+              decimals: 8
+        - when: BASE < 10000
+          then:
+            str_decimal:
+              source: BASE
+              decimals: 7
+        - when: BASE < 100000
+          then:
+            str_decimal:
+              source: BASE
+              decimals: 6
+        - otherwise:
+            str_decimal:
+              source: BASE
+              decimals: 5
+    _BASEC_BEST_T1:
+      value:
+        str_extract:
+          source: _BASEC_BEST_RAW
+          pattern: ^(\d+\.\d*[1-9])0+$
+          group: 1
+          no_match: null
+    _BASEC_BEST_T2:
+      value:
+        str_extract:
+          source: _BASEC_BEST_RAW
+          pattern: ^(\d+)\.0+$
+          group: 1
+          no_match: null
+    _BASEC_BEST:
+      value:
+        case:
+        - when: _BASEC_BEST_T1 IS NOT NULL
+          then: _BASEC_BEST_T1
+        - when: _BASEC_BEST_T2 IS NOT NULL
+          then: _BASEC_BEST_T2
+        - otherwise: _BASEC_BEST_RAW
+    BASETYPE:
+      value:
+        case:
+        - when: BASE IS NOT NULL
+          then: '''Study (Derived)'''
+    R2BASE:
+      value:
+        case:
+        - when: (BASE > 0) AND ((ABLFL IS NULL) OR (ABLFL <> 'Y'))
+          then: AVAL / BASE
+    DTYPE:
+      value: '''Derived'''
+    ABLFL:
+      value: _SHELL4._ABLFL
+    APSBLFL:
+      value: _SHELL4._APSBLFL
+    _EMIT:
+      value:
+        case:
+        - when: _R_NT50._AVAL_IMP IS NOT NULL AND _R_RB._AVAL_IMP IS NOT NULL
+          then: 1
+        - otherwise: 0
+- id: ratio_nt90_rb
+  dataset: _ISC
+  group_by:
+  - _ISC.USUBJID
+  - _ISC.VISITNUM
+  - _ISC.ADT
+  filter: _EMIT = 1
+  derivations:
+    EPOCH:
+      value: _SHELL4._EPOCH
+    ANL01FL:
+      value: _SHELL4._ANL01FL
+    ABLPBLFL:
+      value:
+        case:
+        - when: _R_SUBJ_BASE._X IS NOT NULL AND _R_SUBJ_POST._X IS NOT NULL
+          then: '''Y'''
+    _DERIVED:
+      value: 1
+    STUDYID:
+      value: '''C4591001'''
+    USUBJID:
+      value: _ISC.USUBJID
+    VISITNUM:
+      value: _ISC.VISITNUM
+    ADT:
+      value: _ISC.ADT
+    TRTP:
+      value: _SHELL4.TRTP
+    TRTA:
+      value: _SHELL4.TRTA
+    TRTPN:
+      value: _SHELL4.TRTPN
+    TRTAN:
+      value: _SHELL4.TRTAN
+    APERIOD:
+      value: _SHELL4.APERIOD
+    VISIT:
+      value: _SHELL4._SHELL_VISIT
+    ISDTC:
+      value: _SHELL4._SHELL_ISDTC
+    ADY:
+      value: _SHELL4._ADY
+    AVISIT:
+      value: _SHELL4._AVISIT_PB
+    AVISITN:
+      value: _SHELL4._AVISITN_PB
+    EVIMMFL:
+      value: _SHELL4._EVIMMFL
+    AAIMMFL:
+      value: _SHELL4._AAIMMFL
+    PARAMCD:
+      value: '''NT90_RB'''
+    PARAM:
+      value: '''SARS-CoV-2 serum neutralizing titer 90 to COVID-19 RBD Ig'''
+    PARAMN:
+      value: 14
+    PARCAT1:
+      value: '''SEROLOGY'''
+    PARCAT1N:
+      value: 1
+    SRCVAR:
+      value: ''''''
+    SRCDOM:
+      value: ''''''
+    ISSTRESC:
+      value: ''''''
+    ANL03FL:
+      value: ''''''
+    ANL04FL:
+      value: ''''''
+    BSSEROC:
+      value: ''''''
+    ISLLOQ:
+      value:
+        case:
+        - when: _ISC.VISITNUM = -1
+          then: 0
+    SRCSEQ:
+      value:
+        case:
+        - when: _ISC.VISITNUM = -1
+          then: 0
+    BSSERON:
+      value:
+        case:
+        - when: _ISC.VISITNUM = -1
+          then: 0
+    _RATIO_RAW:
+      value: _R_NT90._AVAL_IMP / _R_RB._AVAL_IMP
+    AVAL:
+      value:
+        round_half_away_from_zero:
+          source: _RATIO_RAW
+          digits: 4
+    _AVAL_IMPUTED:
+      value: 0
+    _BASE_IMPUTED:
+      value: 0
+    _AVALC_BEST_RAW:
+      value:
+        case:
+        - when: AVAL < 1
+          then:
+            str_decimal:
+              source: AVAL
+              decimals: 10
+        - when: AVAL < 10
+          then:
+            str_decimal:
+              source: AVAL
+              decimals: 10
+        - when: AVAL < 100
+          then:
+            str_decimal:
+              source: AVAL
+              decimals: 9
+        - when: AVAL < 1000
+          then:
+            str_decimal:
+              source: AVAL
+              decimals: 8
+        - when: AVAL < 10000
+          then:
+            str_decimal:
+              source: AVAL
+              decimals: 7
+        - when: AVAL < 100000
+          then:
+            str_decimal:
+              source: AVAL
+              decimals: 6
+        - otherwise:
+            str_decimal:
+              source: AVAL
+              decimals: 5
+    _AVALC_BEST_T1:
+      value:
+        str_extract:
+          source: _AVALC_BEST_RAW
+          pattern: ^(\d+\.\d*[1-9])0+$
+          group: 1
+          no_match: null
+    _AVALC_BEST_T2:
+      value:
+        str_extract:
+          source: _AVALC_BEST_RAW
+          pattern: ^(\d+)\.0+$
+          group: 1
+          no_match: null
+    _AVALC_BEST:
+      value:
+        case:
+        - when: _AVALC_BEST_T1 IS NOT NULL
+          then: _AVALC_BEST_T1
+        - when: _AVALC_BEST_T2 IS NOT NULL
+          then: _AVALC_BEST_T2
+        - otherwise: _AVALC_BEST_RAW
+    BASE:
+      value:
+        case:
+        - when: _FIRST_NT90RB._HAS_ABL = 1
+          then: _FIRST_NT90RB._RATIO_AVAL
+    _BASEC_RAW:
+      value: ''''''
+    _BASEC_BEST_RAW:
+      value:
+        case:
+        - when: BASE < 1
+          then:
+            str_decimal:
+              source: BASE
+              decimals: 10
+        - when: BASE < 10
+          then:
+            str_decimal:
+              source: BASE
+              decimals: 10
+        - when: BASE < 100
+          then:
+            str_decimal:
+              source: BASE
+              decimals: 9
+        - when: BASE < 1000
+          then:
+            str_decimal:
+              source: BASE
+              decimals: 8
+        - when: BASE < 10000
+          then:
+            str_decimal:
+              source: BASE
+              decimals: 7
+        - when: BASE < 100000
+          then:
+            str_decimal:
+              source: BASE
+              decimals: 6
+        - otherwise:
+            str_decimal:
+              source: BASE
+              decimals: 5
+    _BASEC_BEST_T1:
+      value:
+        str_extract:
+          source: _BASEC_BEST_RAW
+          pattern: ^(\d+\.\d*[1-9])0+$
+          group: 1
+          no_match: null
+    _BASEC_BEST_T2:
+      value:
+        str_extract:
+          source: _BASEC_BEST_RAW
+          pattern: ^(\d+)\.0+$
+          group: 1
+          no_match: null
+    _BASEC_BEST:
+      value:
+        case:
+        - when: _BASEC_BEST_T1 IS NOT NULL
+          then: _BASEC_BEST_T1
+        - when: _BASEC_BEST_T2 IS NOT NULL
+          then: _BASEC_BEST_T2
+        - otherwise: _BASEC_BEST_RAW
+    BASETYPE:
+      value:
+        case:
+        - when: BASE IS NOT NULL
+          then: '''Study (Derived)'''
+    R2BASE:
+      value:
+        case:
+        - when: (BASE > 0) AND ((ABLFL IS NULL) OR (ABLFL <> 'Y'))
+          then: AVAL / BASE
+    DTYPE:
+      value: '''Derived'''
+    ABLFL:
+      value: _SHELL4._ABLFL
+    APSBLFL:
+      value: _SHELL4._APSBLFL
+    _EMIT:
+      value:
+        case:
+        - when: _R_NT90._AVAL_IMP IS NOT NULL AND _R_RB._AVAL_IMP IS NOT NULL
+          then: 1
+        - otherwise: 0
+submission:
+  has_no_data: false
+  label: Immunogenicity Analysis Dataset
+  class: BASIC DATA STRUCTURE
+  structure: One record per subject per parameter per visit
+  repeating: true
+  reference_data: false
+  non_standard: false

@@ -35,7 +35,7 @@ Each released program was ported as written. In these datasets the program's tex
 
 ## How the specs are organised
 
-Each cut's spec is the executable reproduction. A later cut of a study is a **layer** over the earlier cut's spec (`parent:`) holding only what that cut changes; `scripts/specs/inherit_cut.py` writes a layer only when yamaa resolves it to the same specification as the standalone file it replaces.
+Each cut's spec is the executable reproduction. A later cut of a study is a **layer** over the earlier cut's spec (`parent:`) holding only what that cut changes; `scripts/specs/inherit_cut.py` writes a layer only when yamaa resolves it to the same specification as the standalone file it replaces. Beside the layers, `spec/yamaa/resolved/` holds each spec as yamaa composes it from its layers, one file per dataset or helper (`scripts/specs/resolve_specs.py`); read that file to review a dataset's whole spec, and the layers to see where each statement is written. These pages read the resolved specs.
 
 | Cut | Specs | Layers over another cut | Spec lines |
 | --- | ---: | ---: | ---: |

@@ -56,11 +56,13 @@ PHMPT_EVIDENCE = 'docs/phmpt/evidence.json'
 # the results they collect (`reproduce.py site`), the spec-authoring helpers,
 # the engine repros filed with yamaa, the zip citations and the local runner.
 # A verdict they change reaches the check through docs/phmpt/evidence.json.
-# Of scripts/site/, the job reads httpzip.py (fetch) and check_verdicts.py.
+# Of scripts/site/, the job reads httpzip.py (fetch) and check_verdicts.py; of
+# scripts/specs/, resolve_specs.py (it checks the saved resolved specs).
 PHMPT_UNREAD = ('phmpt/scripts/site/', 'phmpt/data/reproduction/', 'phmpt/scripts/specs/',
                 'phmpt/scripts/define/repro/', 'phmpt/data/differences.yaml',
                 'phmpt/data/zips.txt', 'phmpt/reproduce.sh')
-PHMPT_READ = {'phmpt/scripts/site/httpzip.py', 'phmpt/scripts/site/check_verdicts.py'}
+PHMPT_READ = {'phmpt/scripts/site/httpzip.py', 'phmpt/scripts/site/check_verdicts.py',
+              'phmpt/scripts/specs/resolve_specs.py'}
 
 
 def phmpt_verdicts(text):
