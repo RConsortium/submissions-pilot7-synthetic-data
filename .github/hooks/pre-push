@@ -1,20 +1,22 @@
 #!/bin/sh
-# Run the PHMPT publication gate before every push, and stop the push on a
-# violation. Enable it once per clone, from the repository root:
+# Run the PHMPT publication gate on every commit a push publishes, and stop
+# the push on a violation. Enable it once per clone, from the repository root:
 #
 #   git config core.hooksPath .github/hooks
 #
-# It checks the files of phmpt/ and docs/phmpt/ that git would commit, in the
-# work tree (CI checks the pushed commit). When the kit holds fetched inputs
+# git gives the hook one line per ref being pushed. For each, the hook checks
+# the files of phmpt/ and docs/phmpt/ as the pushed commit holds them, not as
+# the work tree does: an edit not yet committed, or another branch checked
+# out, does not change what is published. When the kit holds fetched inputs
 # (python scripts/reproduce.py fetch, fetch --programs), it also checks them
 # against those: the subject identifiers of the fetched DMs and the word runs
 # of the sponsor programs and received defines (--source phmpt). It uses the
 # kit's Python (phmpt/.local-run/venv) when there is one.
 set -eu
-cat >/dev/null  # git sends the refs being pushed; the gate checks the work tree
 cd "$(git rev-parse --show-toplevel)"
+root=$(pwd)
 py=python3
-[ ! -x phmpt/.local-run/venv/bin/python ] || py=phmpt/.local-run/venv/bin/python
+[ ! -x phmpt/.local-run/venv/bin/python ] || py=$root/phmpt/.local-run/venv/bin/python
 "$py" -c 'import yaml' 2>/dev/null || {
     echo "pre-push: the PHMPT gate needs PyYAML: pip install pyyaml, or sh phmpt/reproduce.sh setup" >&2
     exit 1
@@ -22,11 +24,33 @@ py=python3
 set --
 for f in phmpt/*/spec/source/program/*/* phmpt/*/*/spec/define/define-adam.xml phmpt/*/*/data/sdtm/dm.parquet; do
     if [ -e "$f" ]; then
-        set -- --source phmpt
+        set -- --source "$root/phmpt"
         break
     fi
 done
-"$py" .github/scripts/check_phmpt_bundle.py . "$@" || {
-    echo "pre-push: the PHMPT gate failed (above); the push is stopped" >&2
-    exit 1
-}
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/phmpt-pre-push.XXXXXX")
+trap 'rm -rf "$tmp"' EXIT
+status=0
+seen=" "
+while read -r local_ref local_sha _ _; do
+    case $local_sha in *[!0]*) ;; *) continue ;; esac  # a deleted ref publishes nothing
+    case $seen in *" $local_sha "*) continue ;; esac
+    seen="$seen$local_sha "
+    paths=""
+    for p in phmpt docs/phmpt; do
+        if git cat-file -e "$local_sha:$p" 2>/dev/null; then
+            paths="$paths $p"
+        fi
+    done
+    [ -n "$paths" ] || continue  # a commit without the PHMPT files
+    dir=$tmp/$local_sha
+    mkdir "$dir"
+    # shellcheck disable=SC2086  # paths holds at most two plain words
+    git archive "$local_sha" -- $paths | tar -x -C "$dir"
+    echo "pre-push: $local_ref ($local_sha)"
+    (cd "$dir" && "$py" "$root/.github/scripts/check_phmpt_bundle.py" . "$@") || {
+        echo "pre-push: the PHMPT gate failed for $local_ref (above); the push is stopped" >&2
+        status=1
+    }
+done
+exit $status

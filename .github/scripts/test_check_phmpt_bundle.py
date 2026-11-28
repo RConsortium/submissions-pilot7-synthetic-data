@@ -236,31 +236,74 @@ class ProgramCitations(unittest.TestCase):
 
 
 class PrePushHook(unittest.TestCase):
-    """.github/hooks/pre-push runs the gate on the work tree and stops the push on a violation."""
+    """.github/hooks/pre-push runs the gate on each pushed commit and stops the push on a violation."""
 
-    def run_hook(self, files: dict) -> subprocess.CompletedProcess:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            bundle(root, {".github/hooks/pre-push": (REPO / ".github/hooks/pre-push").read_text(),
-                          ".github/scripts/check_phmpt_bundle.py": (HERE / f"{_name}.py").read_text(),
-                          "phmpt/.gitignore": (REPO / "phmpt/.gitignore").read_text(), **files})
-            subprocess.run(["git", "init", "-q", str(root)], check=True)
-            return subprocess.run(["sh", ".github/hooks/pre-push", "origin", "url"], cwd=root, input="",
-                                  capture_output=True, text=True)
+    ZERO = "0" * 40
+
+    def git(self, root: Path, *args: str) -> str:
+        return subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@example.org",
+                               *args], check=True, capture_output=True, text=True).stdout.strip()
+
+    def repo(self, tmp: str, files: dict) -> Path:
+        """A clone with the hook, the gate and files committed on main; returns its root."""
+        root = Path(tmp)
+        bundle(root, {".github/hooks/pre-push": (REPO / ".github/hooks/pre-push").read_text(),
+                      ".github/scripts/check_phmpt_bundle.py": (HERE / f"{_name}.py").read_text(),
+                      "phmpt/.gitignore": (REPO / "phmpt/.gitignore").read_text(), **files})
+        self.git(root, "init", "-q", "-b", "main")
+        self.git(root, "add", "-A")
+        self.git(root, "commit", "-q", "-m", "x")
+        return root
+
+    def push(self, root: Path, refs: str = "") -> subprocess.CompletedProcess:
+        refs = refs or f"refs/heads/main {self.git(root, 'rev-parse', 'HEAD')} refs/heads/main {self.ZERO}\n"
+        return subprocess.run(["sh", ".github/hooks/pre-push", "origin", "url"], cwd=root, input=refs,
+                              capture_output=True, text=True)
 
     def test_a_clean_bundle_passes_without_fetched_inputs(self):
-        r = self.run_hook({})
+        with tempfile.TemporaryDirectory() as tmp:
+            r = self.push(self.repo(tmp, {}))
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("no --source", r.stdout)
 
     def test_a_violation_stops_the_push(self):
-        r = self.run_hook({"phmpt/notes.md": "x\n"})
+        with tempfile.TemporaryDirectory() as tmp:
+            r = self.push(self.repo(tmp, {"phmpt/notes.md": "x\n"}))
         self.assertEqual(r.returncode, 1)
         self.assertIn("phmpt/notes.md: not in the publication allowlist", r.stdout)
 
+    def test_the_pushed_commit_is_checked_not_the_work_tree(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self.repo(tmp, {"phmpt/notes.md": "x\n"})
+            (root / "phmpt/notes.md").unlink()  # removed, but not committed: the push still publishes it
+            r = self.push(root)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("phmpt/notes.md: not in the publication allowlist", r.stdout)
+
+    def test_another_branch_is_checked_as_committed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self.repo(tmp, {})
+            self.git(root, "checkout", "-q", "-b", "other")
+            bundle(root, {"phmpt/notes.md": "x\n"})
+            self.git(root, "add", "-A")
+            self.git(root, "commit", "-q", "-m", "y")
+            other = self.git(root, "rev-parse", "HEAD")
+            self.git(root, "checkout", "-q", "main")  # the work tree is clean; the branch pushed is not
+            r = self.push(root, f"refs/heads/other {other} refs/heads/other {self.ZERO}\n")
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("phmpt/notes.md: not in the publication allowlist", r.stdout)
+
+    def test_a_deleted_ref_publishes_nothing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self.repo(tmp, {"phmpt/notes.md": "x\n"})
+            r = self.push(root, f"(delete) {self.ZERO} refs/heads/old {self.git(root, 'rev-parse', 'HEAD')}\n")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
     def test_fetched_programs_are_checked(self):
-        r = self.run_hook({PROGRAM: "data x; set y; if the invented flag is yes then output; run;\n",
-                           SPEC: "domain: ADXX\n# data x set y if the invented flag is yes then output run\n"})
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self.repo(tmp, {SPEC: "domain: ADXX\n# data x set y if the invented flag is yes then output run\n"})
+            bundle(root, {PROGRAM: "data x; set y; if the invented flag is yes then output; run;\n"})  # ignored
+            r = self.push(root)
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         self.assertIn(f"{SPEC}:2: 2 run(s) of 12 words also in the sponsor program", r.stdout)
         self.assertIn("1 fetched programs, 0 fetched defines, 0 fetched DMs", r.stdout)
