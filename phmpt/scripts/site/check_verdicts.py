@@ -5,7 +5,7 @@
         --study mrna-1273-p201 --cut s3-d57 [--study ... --cut ...]
 
 Compares each report scripts/reproduce.py verify wrote for the given cuts with the verdict recorded in
-data/reproduction/adam.json (exact / exact under comparison rules /
+results/adam.json (exact / exact under comparison rules /
 mismatch, and the mismatched-cell count). A dataset recorded as checkable
 that has no fresh report also fails. Used by CI (.github/workflows/verify.yml).
 
@@ -41,8 +41,8 @@ def recorded(evidence: Path | None) -> tuple[dict, dict]:
         define = {s: {c: (v["define"]["verdict"], v["define"]["unexplained"], v["define"]["identical"])
                       for c, v in st["cuts"].items() if v.get("define")} for s, st in ev.items()}
         return adam, define
-    a = json.loads((ROOT / "data/reproduction/adam.json").read_text())["studies"]
-    d = json.loads((ROOT / "data/reproduction/define.json").read_text())["studies"]
+    a = json.loads((ROOT / "results/adam.json").read_text())["studies"]
+    d = json.loads((ROOT / "results/define.json").read_text())["studies"]
     adam = {s: dict(st["cuts"]) for s, st in a.items()}
     define = {s: {c: (v["verdict"], len(v["unexplained"]), v["totals"]["match"]) for c, v in st.items()}
               for s, st in d.items()}
@@ -53,7 +53,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--reports", type=Path, default=ROOT / ".local-run/reports")
     ap.add_argument("--evidence", type=Path,
-                    help="compare with a published evidence.json instead of data/reproduction/*.json")
+                    help="compare with a published evidence.json instead of results/*.json")
     ap.add_argument("--study", action="append", default=[])
     ap.add_argument("--cut", action="append", default=[])
     a = ap.parse_args()
@@ -80,7 +80,7 @@ def main() -> int:
                 continue
             got = verdict(json.loads(rep.read_text()))
             # An accepted match (missing input, a substitute input, a submitted-file defect) is a
-            # mismatch data/differences.yaml explains.
+            # mismatch results/differences.yaml explains.
             want = ("mismatch" if row["verdict"].startswith("matches except")
                     or row["verdict"] == "reproduced on a substitute input" else row["verdict"],
                     row.get("mismatched_cells", 0))

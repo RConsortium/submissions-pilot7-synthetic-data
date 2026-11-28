@@ -40,7 +40,7 @@ The part of the release the results are counted on, fixed from the release befor
 
 ### Absent input {#absent-input}
 
-An input a derivation reads that the release does not hold: a licensed dictionary or sponsor file that was not submitted, SDTM values FDA redacted, or records the released SDTM snapshot does not carry. Each one is recorded with the columns and rows it affects and the owner's decision (`data/differences.yaml`).
+An input a derivation reads that the release does not hold: a licensed dictionary or sponsor file that was not submitted, SDTM values FDA redacted, or records the released SDTM snapshot does not carry. Each one is recorded with the columns and rows it affects and the owner's decision (`results/differences.yaml`).
 
 ### Fully reproduced {#fully-reproduced}
 
@@ -74,7 +74,7 @@ A submitted value FDA replaced with `(b)(6)` (FOIA exemption 6, personal privacy
 
 ### Matches except missing input {#missing-input}
 
-Every difference comes from an input the release lacks: a licensed dictionary that was not submitted (WHODRUG), a sponsor file the program reads, or SDTM values FDA redacted. The spec derives the columns as the program does. The verdict holds only while the differences stay within the columns and cell counts recorded for that input (`data/differences.yaml`), and it is reported apart from exact.
+Every difference comes from an input the release lacks: a licensed dictionary that was not submitted (WHODRUG), a sponsor file the program reads, or SDTM values FDA redacted. The spec derives the columns as the program does. The verdict holds only while the differences stay within the columns and cell counts recorded for that input (`results/differences.yaml`), and it is reported apart from exact.
 
 ### Reproduced on a substitute input {#substitute-input}
 
@@ -82,7 +82,7 @@ The release lacks a domain, so the spec reads another release's snapshot of it. 
 
 ### Matches except a defect of the submitted file {#submitted-defect}
 
-Every difference comes from the submitted file itself: a malformed cell, or rows its released program writes that the file lacks, so the file was not produced by the program text as released. The spec follows the program. Recorded under `submitted_defect` in `data/differences.yaml`, and reported apart from exact; a dataset that also lacks an input reads "matches except missing input and a defect of the submitted file".
+Every difference comes from the submitted file itself: a malformed cell, or rows its released program writes that the file lacks, so the file was not produced by the program text as released. The spec follows the program. Recorded under `submitted_defect` in `results/differences.yaml`, and reported apart from exact; a dataset that also lacks an input reads "matches except missing input and a defect of the submitted file".
 
 ### Open (N cells differ) {#open}
 
@@ -90,7 +90,7 @@ The dataset still differs and the cause is still to fix. The study page gives th
 
 ### No recorded reason yet {#no-reason}
 
-A differing column that no entry of `data/differences.yaml` covers. It stays open until one does.
+A differing column that no entry of `results/differences.yaml` covers. It stays open until one does.
 
 ### Not checked {#not-checked}
 
@@ -148,7 +148,7 @@ A define difference that is neither a defect of the submitted define nor an elem
 
 ### JMP-only input {#jmp-only}
 
-A file PHMPT released only as a JMP table, not as a SAS transport file. JMP's file format is not published; the kit's fetch converts the table to Parquet with [`scripts/convert_jmp.py`](https://github.com/RConsortium/submissions-pilot7-synthetic-data/blob/main/phmpt/scripts/convert_jmp.py), a Python port of the open-source reader JMPReader.jl, and keeps it only with the row and column counts `data/sources.csv` records. Every text value is cut at its first NUL byte, as JMP shows it.
+A file PHMPT released only as a JMP table, not as a SAS transport file. JMP's file format is not published; the kit's fetch converts the table to Parquet with [`scripts/convert_jmp.py`](https://github.com/RConsortium/submissions-pilot7-synthetic-data/blob/main/phmpt/scripts/convert_jmp.py), a Python port of the open-source reader JMPReader.jl, and keeps it only with the row and column counts `inputs/sources.csv` records. Every text value is cut at its first NUL byte, as JMP shows it.
 
 ### Study-level lists {#study-lists}
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write docs/phmpt/ (evidence.json and the pages) from data/reproduction/*.json.
+"""Write docs/phmpt/ (evidence.json and the pages) from results/*.json.
 
     python scripts/site/publish.py            # write ../docs/phmpt/
     python scripts/site/publish.py --check    # exit 1 if ../docs/phmpt/ differs from what this writes
@@ -11,7 +11,7 @@ by field through the gate's schema (EVIDENCE in
 out until it is added there. It holds counts, verdicts, column names and the
 recorded reasons, never a cell value or a subject identifier. columns.json
 lists every submitted column of each dataset with its status, for the review
-page; its names come from data/reproduction/columns.json
+page; its names come from results/columns.json
 (scripts/site/inventory_columns.py). The pages are
 scripts/site/build_pages.py. docs/phmpt/review/ is written by hand and left
 alone. CI runs --check on every pull request.
@@ -46,7 +46,7 @@ DATASET_FIELDS = [k for k in gate._DATASET if k not in ("source",)]
 
 
 def sources() -> dict[str, dict]:
-    with open(ROOT / "data/sources.csv", newline="") as f:
+    with open(ROOT / "inputs/sources.csv", newline="") as f:
         return {r["path"]: {"zip": r["zip"], "member": r["member"]} for r in csv.DictReader(f)}
 
 
@@ -109,15 +109,15 @@ def claim(r: dict) -> str:
 
 
 def evidence() -> dict:
-    adam = json.loads((ROOT / "data/reproduction/adam.json").read_text())
-    define = json.loads((ROOT / "data/reproduction/define.json").read_text())
+    adam = json.loads((ROOT / "results/adam.json").read_text())
+    define = json.loads((ROOT / "results/define.json").read_text())
     info = yaml.safe_load((ROOT / "studies.yaml").read_text())
     src = sources()
     # adam.json and define.json each record the run they come from; they may differ (a define
     # rerun is minutes, a dataset rerun hours), so each finding names its own. One yamaa only.
     meta, dmeta = adam["meta"], define["meta"]
     if dmeta["yamaa_commit"] != meta["yamaa_commit"]:
-        raise SystemExit(f"data/reproduction/: adam.json is from yamaa {meta['yamaa_commit']} and define.json "
+        raise SystemExit(f"results/: adam.json is from yamaa {meta['yamaa_commit']} and define.json "
                          f"from {dmeta['yamaa_commit']}; collect both with the yamaa in yamaa.lock")
     out = {"schema_version": gate.SCHEMA_VERSION,
            "meta": {"yamaa_commit": meta["yamaa_commit"], "source_commit": meta["source_commit"],
@@ -173,7 +173,7 @@ def evidence() -> dict:
 def columns() -> dict:
     """columns.json: every submitted column of every dataset finding, for the review page's drill-down.
     Compact, one dataset per line; names, statuses, counts, spec lines and recorded reasons only."""
-    adam = json.loads((ROOT / "data/reproduction/adam.json").read_text())
+    adam = json.loads((ROOT / "results/adam.json").read_text())
     out = {"schema_version": gate.COLUMNS_VERSION, "fields": gate.COLUMN_FIELDS,
            "statuses": dict(pages.COLUMN_STATUS), "datasets": {}}
     for key, st, cut, r in pages.all_rows(adam):
@@ -222,13 +222,13 @@ def main() -> int:
     stale = sorted(set(have) - set(want))
     differ = sorted(k for k in want if have.get(k) != want[k])
     for k in differ:
-        print(f"differs from data/reproduction/: docs/phmpt/{k}")
+        print(f"differs from results/: docs/phmpt/{k}")
     for k in stale:
         print(f"not written by publish.py: docs/phmpt/{k}")
     if differ or stale:
         print("run `python scripts/site/publish.py` in phmpt/ and commit docs/phmpt/")
         return 1
-    print(f"docs/phmpt/ matches data/reproduction/ ({len(want)} files)")
+    print(f"docs/phmpt/ matches results/ ({len(want)} files)")
     return 0
 
 

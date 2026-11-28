@@ -5,7 +5,7 @@
 
 For every cut with a received define (<study>/<cut>/spec/define/define-adam.xml)
 the received define is compared with the ADaM datasets PHMPT released for that
-cut (data/sources.csv; two BNT162-01 datasets were released in the SDTM folder).
+cut (inputs/sources.csv; two BNT162-01 datasets were released in the SDTM folder).
 Both files are the sponsor's; yamaa is not involved. A finding is one place
 where the two disagree:
 
@@ -30,7 +30,7 @@ type, length and labels of a file PHMPT released only as a JMP table come from
 the conversion. Redacted values are never counted as codelist or length
 findings.
 
-Writes data/reproduction/define_data.json. Reads the Parquet files under
+Writes results/define_data.json. Reads the Parquet files under
 --data-root (default: this folder, after `python scripts/reproduce.py fetch`
 of every study; or a folder of the same layout that holds the fetched data).
 """
@@ -115,7 +115,7 @@ def released(study: str, cut: str) -> dict[str, tuple[str, str]]:
     """{DATASET: (file, format)}: the ADaM datasets the release holds for a cut. ADaM datasets are
     named AD*; BNT162-01 BLA S1 released ADCEVD and ADVA in its SDTM folder."""
     out = {}
-    with open(ROOT / "data/sources.csv", newline="") as f:
+    with open(ROOT / "inputs/sources.csv", newline="") as f:
         for r in csv.DictReader(f):
             if r["study"] != study or r["cut"] != cut or not r["path"].endswith(".parquet"):
                 continue
@@ -249,7 +249,7 @@ def main() -> int:
     ap.add_argument("--only", help="study/cut to check (default: every cut with a define)")
     args = ap.parse_args()
     studies = yaml.safe_load((ROOT / "studies.yaml").read_text())
-    out_path = ROOT / "data/reproduction/define_data.json"
+    out_path = ROOT / "results/define_data.json"
     result = {"meta": {"collected": dt.date.today().isoformat()}, "checks": CHECKS, "cuts": {}}
     if args.only and out_path.exists():
         result["cuts"] = json.loads(out_path.read_text())["cuts"]

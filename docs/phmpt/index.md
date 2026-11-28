@@ -193,8 +193,8 @@ Apart from yamaa, each received define was checked against the datasets released
 | `scripts/reproduce.py fetch` | Read only the needed members of the PHMPT zips over HTTP range requests and convert SAS transport files to Parquet. |
 | `scripts/reproduce.py verify`, `scripts/verify_compare.py` | Run each spec, in USUBJID partitions where a dataset is large, and compare the output with the submitted dataset under the study's comparison rules. |
 | `scripts/reproduce.py define`: `transcribe_define.py`, `compose_define.py`, `compare_define.py` | Transcribe the received define into the reproduced-mode layer, compose the define, and compare it element by element, attributing each difference to a defect of the submitted define or a dataset with no spec. |
-| `scripts/site/collect_results.py`, `scripts/site/publish.py` | Collect the run reports into `data/reproduction/`, then write `evidence.json` and these pages from them. |
+| `scripts/site/collect_results.py`, `scripts/site/publish.py` | Collect the run reports into `results/`, then write `evidence.json` and these pages from them. |
 | `scripts/site/check_verdicts.py` | Compare a fresh run's reports with the recorded verdicts. |
 | Publication gate: `.github/scripts/check_phmpt_bundle.py` | Check every PHMPT file in Pilot 7: an allowlist, ASCII text, the closed evidence schema, the placeholder for every submission method and description in a spec, no subject identifier, and, run with the fetched inputs, no 12-word run copied from them. |
-| GitHub Actions | On each pull request: run the gate, check that the pages match `data/reproduction/`, and rerun every define and the mRNA-1273-P201 and BNT162-01 datasets from PHMPT (`ci` in `studies.yaml`). Weekly and on demand: rerun every cut from PHMPT, one job per cut (`phmpt-rerun.yml`). |
+| GitHub Actions | On each pull request: run the gate, check that the pages match `results/`, and rerun every define and the mRNA-1273-P201 and BNT162-01 datasets from PHMPT (`ci` in `studies.yaml`). Weekly and on demand: rerun every cut from PHMPT, one job per cut (`phmpt-rerun.yml`). |
 | GitHub Discussions | Record review assessments. |

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Inventory what PHMPT Module 5 holds for every study, without downloading it.
 
-Reads the central directory of each Full Productions zip in data/zips.txt
+Reads the central directory of each Full Productions zip in inputs/zips.txt
 with HTTP range requests (scripts/site/httpzip.py: a few hundred kB per
 zip, never the archive), classifies every entry that names a study, and
-writes data/reproduction/module5.json for the findings site:
+writes results/module5.json for the findings site:
 
     python scripts/site/inventory_module5.py            # network, ~1 minute
 
@@ -73,7 +73,7 @@ def study_of(name: str) -> str | None:
 
 
 def main() -> int:
-    urls = [l.strip().split()[-1] for l in (ROOT / "data/zips.txt").read_text().splitlines() if "http" in l]
+    urls = [l.strip().split()[-1] for l in (ROOT / "inputs/zips.txt").read_text().splitlines() if "http" in l]
 
     def one(u):
         for _ in range(3):
@@ -99,7 +99,7 @@ def main() -> int:
     out = {"collected": dt.date.today().isoformat(), "zips": len(urls), "unread_zips": unread,
            "studies": {sid: {"sponsor": STUDIES[sid][0], "folder": STUDIES[sid][1],
                              "files": dict(per[sid]), "zips": sorted(zips_of[sid])} for sid in STUDIES}}
-    path = ROOT / "data/reproduction/module5.json"
+    path = ROOT / "results/module5.json"
     path.write_text(json.dumps(out, indent=1) + "\n")
     for sid, c in per.items():
         print(f"{sid:16s} {dict(c)}")

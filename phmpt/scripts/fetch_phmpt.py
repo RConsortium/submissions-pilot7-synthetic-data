@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fetch a cut's submitted datasets from PHMPT (python scripts/reproduce.py fetch).
 
-data/sources.csv lists every dataset file the repository holds, and each
+inputs/sources.csv lists every dataset file the repository holds, and each
 cut's received define-adam.xml, with the PHMPT Full Productions zip and the
 zip member it came from. For each file in scope this reads only that member
 from the zip on PHMPT's storage, with HTTP range requests (the zips are up to
@@ -13,14 +13,14 @@ copied byte for byte.
 Forty files exist on PHMPT only as JMP tables (P301 and C4591001, format jmp).
 Each is converted to Parquet by scripts/convert_jmp.py, a port of
 JMPReader.jl (fetch_jmp), and its row and column counts are checked against
-data/sources.csv; a conversion with other counts is deleted and reported.
+inputs/sources.csv; a conversion with other counts is deleted and reported.
 The original is read into the system's temporary folder and deleted once
 converted; with jmp=True (`fetch --jmp`) it is kept as <path>.jmp beside its
 conversion, to compare the two in JMP.
 
 A file already at its repository path is kept, so a rerun reads only what is
 missing. A Parquet is kept when its row and column counts are the ones
-data/sources.csv records; an interrupted conversion has fewer rows or no
+inputs/sources.csv records; an interrupted conversion has fewer rows or no
 footer and is fetched again. A define is kept when it parses as XML: it is
 written as <name>.part and renamed once complete, and a copy cut short by an
 older run that wrote in place does not parse. With jmp=True a JMP table is
@@ -51,7 +51,7 @@ def norm(name: str) -> str:
 
 def sources(scope, dataset):
     want = set(scope)
-    for r in csv.DictReader(open(ROOT / "data/sources.csv")):
+    for r in csv.DictReader(open(ROOT / "inputs/sources.csv")):
         if (r["study"], r["cut"]) in want and (not dataset or Path(r["path"]).stem == dataset):
             yield r
 
@@ -186,7 +186,7 @@ def fetch_jmp(write, r, dest, out_data=None, keep=False) -> int:
 
 def convert_jmp_input(original, dest, r) -> str | None:
     """Convert the JMP table `original` to Parquet at dest (scripts/convert_jmp.py) and check
-    its row and column counts against the data/sources.csv row r. Returns None, or what is
+    its row and column counts against the inputs/sources.csv row r. Returns None, or what is
     wrong; a conversion with other counts is deleted."""
     import pyarrow.parquet as pq
     from convert_jmp import convert_file
@@ -197,7 +197,7 @@ def convert_jmp_input(original, dest, r) -> str | None:
     got, want = (m.num_rows, m.num_columns), (int(r["rows"]), int(r["columns"]))
     if got != want:
         dest.unlink()
-        return (f"converted to {got[0]:,} rows and {got[1]} columns, but data/sources.csv records "
+        return (f"converted to {got[0]:,} rows and {got[1]} columns, but inputs/sources.csv records "
                 f"{want[0]:,} and {want[1]}; not kept")
     return None
 
@@ -209,7 +209,7 @@ def pq_rows(p) -> int:
 
 # ---------------------------------------------------------------- sponsor programs
 def program_path(r) -> Path:
-    """Where a program of data/programs.csv is kept: <study>/spec/source/program/adam/<member>.
+    """Where a program of inputs/programs.csv is kept: <study>/spec/source/program/adam/<member>.
 
     Every program listed is an ADaM program (A_P in its Bates name). No spec
     reads one: the publication gate compares the bundle's prose with them
@@ -220,15 +220,15 @@ def program_path(r) -> Path:
 
 
 def fetch_programs(scope, dry_run=False, refresh=False) -> int:
-    """Fetch the sponsor programs of data/programs.csv in scope (`fetch --programs`).
+    """Fetch the sponsor programs of inputs/programs.csv in scope (`fetch --programs`).
 
-    data/programs.csv cites each program as data/sources.csv cites a dataset:
+    inputs/programs.csv cites each program as inputs/sources.csv cites a dataset:
     the cut whose submission holds it, the PHMPT zip, the member and its size
     in bytes. A program already present with that size is kept; a fetched one
     of another size is reported and not kept.
     """
     want = set(scope)
-    with open(ROOT / "data/programs.csv", newline="") as fh:
+    with open(ROOT / "inputs/programs.csv", newline="") as fh:
         rows = [r for r in csv.DictReader(fh) if (r["study"], r["cut"]) in want]
     keep = set() if refresh else {r["member"] for r in rows
                                   if program_path(r).is_file() and program_path(r).stat().st_size == int(r["bytes"])}
@@ -264,7 +264,7 @@ def fetch_programs(scope, dry_run=False, refresh=False) -> int:
                 with z.open(member) as src, open(path, "wb") as dst:
                     shutil.copyfileobj(src, dst)
                 if path.stat().st_size != size:
-                    raise ValueError(f"{path.stat().st_size:,} bytes, not the {size:,} data/programs.csv records")
+                    raise ValueError(f"{path.stat().st_size:,} bytes, not the {size:,} inputs/programs.csv records")
             try:
                 write_complete(dest, write)
             except ValueError as e:

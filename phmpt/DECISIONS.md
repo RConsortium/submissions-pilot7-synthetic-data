@@ -8,7 +8,7 @@ decision.
 Two kinds of decision are kept elsewhere, each with its own date:
 
 - Per-dataset decisions that a difference is a missing input are the
-  `decided:` field of each entry in [`data/differences.yaml`](data/differences.yaml).
+  `decided:` field of each entry in [`results/differences.yaml`](results/differences.yaml).
 - What a reproduced define may write is decided in yamaa, on the issues that
   each [defect of the submitted define](../docs/phmpt/glossary.md#define-defect) links.
 
@@ -28,14 +28,14 @@ JMP reader of the kit. It is a Python port of
 MIT License, notice in the file); no other JMP reader is used or shipped.
 Every text value is cut at its first NUL byte, as JMP shows it; what follows
 can be text FDA redacted and is never written. fetch keeps a conversion only
-with the row and column counts `data/sources.csv` records. Checked on
+with the row and column counts `inputs/sources.csv` records. Checked on
 2026-11-28 on all 40 originals against the reviewed conversions the
 published results used: equal, except 2 C4591001 EUA S1 `CO.COVAL` values
 where the reviewed conversion kept the text after a NUL byte. The two
 datasets that read that CO (ADSL, and ADVA through a helper) reran on the
 new conversion with the published verdicts and cell counts. *Files:*
 `scripts/convert_jmp.py`, `scripts/fetch_phmpt.py` (`fetch_jmp`),
-`data/sources.csv` (`format` jmp).
+`inputs/sources.csv` (`format` jmp).
 
 **JMP-only datasets** (2026-11-22, and again on 2026-11-25; replaced on
 2026-11-27, above). *Scope:* the
@@ -45,7 +45,7 @@ the conversions were checked. The checks were done by 2026-11-24. On
 2026-11-25: no XPT version of the P301 S3, S5 or S80 ADSL or the S3 ADSLSF
 is in any Module 5 zip, and an ADSL cannot be built from XPT alone, so the
 checked JMP conversions stay the inputs until XPT versions are published.
-*Files:* `data/sources.csv` (`format` jmp), `scripts/cut_jmp_strings.py`
+*Files:* `inputs/sources.csv` (`format` jmp), `scripts/cut_jmp_strings.py`
 (removed on 2026-11-28: the kit's reader cuts at the NUL itself).
 
 ## Specs
@@ -102,7 +102,7 @@ as a licensed dictionary that was not submitted (WHODRUG) or SDTM values FDA
 redacted. The spec derives the columns as the program does. The dataset is
 reported as "matches except missing input", a category apart from exact, and
 only while its differences stay within the declared columns and cell counts.
-*Files:* `data/differences.yaml` (`missing_input`),
+*Files:* `results/differences.yaml` (`missing_input`),
 `scripts/site/collect_results.py`.
 
 **Reproduced on a substitute input** (2026-11-26). *Scope:* datasets whose
@@ -110,7 +110,7 @@ spec reads another release's snapshot of a domain this release lacks (the
 P301 S5 and S80 datasets built on the S3 FACE). They are reported apart from
 "matches except missing input", with the number of subjects that reproduce
 exactly: their differences are everything the two snapshots disagree on, not
-a few values that cannot be recovered. *Files:* `data/differences.yaml`
+a few values that cannot be recovered. *Files:* `results/differences.yaml`
 (`substitute`, `subjects`), `scripts/site/collect_results.py`.
 
 **Submitted ADaM datasets as inputs** (2026-11-26). *Scope:* a spec may read
@@ -125,7 +125,7 @@ datasets it reads. *Files:* `scripts/site/collect_results.py`
 program's code and its stated intent disagree and the submitted data follow
 the intent, the spec follows the intent and the case is recorded as an open
 difference of the program (P301 S3 ADSLSF: two subjects with two screen
-failures). *Files:* `data/differences.yaml` (`program_notes`).
+failures). *Files:* `results/differences.yaml` (`program_notes`).
 
 **Matches except a defect of the submitted file** (2026-11-27). *Scope:*
 differences that come from the submitted file itself, not from the spec or a
@@ -135,7 +135,7 @@ three times), or rows the released program writes that the file lacks
 released program. The dataset is reported as "matches except a submitted-file
 defect", a category apart from exact and from missing input, and only while
 its differences stay within the declared columns and cell counts. *Files:*
-`data/differences.yaml` (`submitted_defect`),
+`results/differences.yaml` (`submitted_defect`),
 `scripts/site/collect_results.py`.
 
 **Defects of the submitted define** (2026-11-27). *Scope:* every define
@@ -155,12 +155,22 @@ engine gaps page is retired. *Files:* `scripts/define/compare_define.py`
 whose CM input was truncated in the release. The 24 columns it cannot derive
 stay a missing input; the values of a later cut (S5 CMSEQ) are not used in
 their place, because they would make S3 look reproduced from an input that
-was never received. *Files:* `data/differences.yaml` (`missing_input`).
+was never received. *Files:* `results/differences.yaml` (`missing_input`).
 
 **Holds** (2026-11-25). *Scope:* P201 Day 57 ADARP7D was put on hold on
 2026-11-25. The hold was lifted on 2026-11-26 once it reproduced exactly
-(150 rows). No dataset is on hold now. *Files:* `data/differences.yaml`
+(150 rows). No dataset is on hold now. *Files:* `results/differences.yaml`
 (`hold`).
+
+**Layout for reviewers** (2026-11-28). *Scope:* the committed files of
+`phmpt/`. The old `data/` folder, easily taken for participant data, is split
+by what it holds: `inputs/` cites where PHMPT holds every input and sponsor
+program (`sources.csv`, `programs.csv`, `zips.txt`; no data), and `results/`
+holds the results (`adam.json`, `define.json` and the other collected files)
+with `differences.yaml`, the recorded reason for every difference. The
+README starts with the path to review one dataset: result, resolved spec,
+layers, recorded difference, inputs, rerun. *Files:* `README.md`, `inputs/`,
+`results/`.
 
 **The engine is a yamaa release** (2026-11-28). *Scope:* every result.
 `yamaa.lock` names a released yamaa version and the commit of its release
@@ -186,18 +196,18 @@ to 40 MB for them. *Files:* `scripts/specs/resolve_specs.py`,
 `.github/scripts/check_phmpt_bundle.py`.
 
 **Status is generated, not hand-kept.** *Scope:* every result. Since
-2026-11-24, `data/reproduction/*.json` is generated from the run reports by
+2026-11-24, `results/*.json` is generated from the run reports by
 `scripts/reproduce.py site`, and the engine is pinned in `yamaa.lock`.
 The hand-kept verdict record (`data/status.json`) was retired then. This entry records how the repository works, not a
 dated owner decision. *Files:*
-`data/reproduction/`, `scripts/site/collect_results.py`, `yamaa.lock`.
+`results/`, `scripts/site/collect_results.py`, `yamaa.lock`.
 
 ## Publication
 
 **Sponsor programs are fetched for the gate, never committed**
 (2026-11-28). *Scope:* the 186 sponsor ADaM programs the development
-repository held (P201 61, P301 100, C4591001 25). `data/programs.csv` cites
-each by PHMPT zip, member and size, as `data/sources.csv` cites an input;
+repository held (P201 61, P301 100, C4591001 25). `inputs/programs.csv` cites
+each by PHMPT zip, member and size, as `inputs/sources.csv` cites an input;
 `scripts/reproduce.py fetch --programs` fetches them into the ignored
 `<study>/spec/source/program/`. No spec reads them. The publication gate
 compares the prose of every PHMPT file with them and with the received
@@ -206,7 +216,7 @@ CI on each pull request that changes a file of `phmpt/` or `docs/phmpt/`
 (since 2026-11-28 a job of its own, so that a change to text alone is
 checked too), and before each push with the hook enabled. The gate refuses any file under `<study>/spec/source/`,
 and its messages give a file and line, never the matched words. *Files:*
-`data/programs.csv`, `scripts/fetch_phmpt.py` (`fetch_programs`),
+`inputs/programs.csv`, `scripts/fetch_phmpt.py` (`fetch_programs`),
 `.github/scripts/check_phmpt_bundle.py`, `.github/hooks/pre-push`,
 `.github/workflows/phmpt-gate.yml`.
 
@@ -222,7 +232,7 @@ request.
   (`reproduce.sh`, `scripts/reproduce.py fetch`) into folders that
   `.gitignore` excludes.
 - What may be committed: original code, specs and configuration, the
-  citations of every input (`data/sources.csv`, `data/zips.txt`), the
+  citations of every input (`inputs/sources.csv`, `inputs/zips.txt`), the
   recorded reasons and decisions, and aggregate results (counts, verdicts,
   column names). Never: a PHMPT file or anything copied from one (datasets,
   received defines and their transcribed layers, generated defines, sponsor
@@ -255,4 +265,4 @@ recommendations taken:
 - O5: reviews are GitHub Discussions in Pilot 7.
 - O6: the Pilot 7 section is "PHMPT reproduction".
 
-*Files:* `data/sources.csv` (the received defines' PHMPT members).
+*Files:* `inputs/sources.csv` (the received defines' PHMPT members).

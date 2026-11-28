@@ -3,7 +3,7 @@
 
     python scripts/convert_jmp.py TABLE.jmp OUT.parquet
 
-PHMPT released 40 inputs only as JMP tables (data/sources.csv, format jmp).
+PHMPT released 40 inputs only as JMP tables (inputs/sources.csv, format jmp).
 `reproduce.py fetch` converts each one with this module, the one JMP reader
 of the kit. JMP's file format is not published; the reading below is a
 Python port of JMPReader.jl (https://github.com/jaakkor2/JMPReader.jl,

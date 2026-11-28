@@ -69,7 +69,7 @@ class GateRules(unittest.TestCase):
                                 ("index", "coverage", "glossary", "findings/bnt162-01")}, []),
             ("the kit's runner", {"phmpt/reproduce.sh": "#!/bin/sh\n"}, []),
             ("the decisions and the results", {"phmpt/DECISIONS.md": "# Owner decisions\n",
-                                               "phmpt/data/reproduction/adam.json": "{}\n"}, []),
+                                               "phmpt/results/adam.json": "{}\n"}, []),
             ("a withheld method", {SPEC: column("Derived", "method", WITHHELD)}, []),
             ("a define method in a spec", {SPEC: column("Derived", "method", "Invented text of a received define")},
              [f"{SPEC}:8: 1 submission method or description text(s) where the placeholder belongs"]),
@@ -94,7 +94,7 @@ class GateRules(unittest.TestCase):
              ["phmpt/bnt162-01/27034/spec/define/define-adam.xml: a data or document file; never published"]),
             ("a sponsor program, released as .txt", {PROGRAM: "data x; set y; run;\n"},
              [f"{PROGRAM}: a sponsor program or document; never published"]),
-            ("the program citations", {"phmpt/data/programs.csv": "study,cut,zip,member,bytes\n"}, []),
+            ("the program citations", {"phmpt/inputs/programs.csv": "study,cut,zip,member,bytes\n"}, []),
             ("a non-ASCII byte", {"phmpt/README.md": "# Kit\nrows \u00d7 columns\n"},
              ["phmpt/README.md:2: non-ASCII byte 0xC3"]),
             ("an evidence key the schema does not name", {"docs/phmpt/evidence.json": json.dumps(evidence_extra)},
@@ -174,9 +174,9 @@ class GateRules(unittest.TestCase):
              # 18 words: 7 runs of 12; the code block keeps its lines, so the text is on line 8.
              [f"{page}:8: 7 run(s) of 12 words also in the received define of bnt162-01/27034; at line(s) 8"]),
             ("define text in inline code", {page: f"# Page\n\n`{self.DEFINE_TEXT}`\n"}, []),
-            ("a copied reason in a result", {"phmpt/data/reproduction/adam.json": json.dumps(
+            ("a copied reason in a result", {"phmpt/results/adam.json": json.dumps(
                 {"x": [{"reason": "own words"}, {"reason": self.DEFINE_TEXT}]}, indent=1)},
-             ["phmpt/data/reproduction/adam.json:7: 7 run(s) of 12 words also in the received define of "
+             ["phmpt/results/adam.json:7: 7 run(s) of 12 words also in the received define of "
               "bnt162-01/27034; at line(s) 7"]),
             ("runs from both", {SPEC: f"domain: ADXX\n# {self.PROGRAM_TEXT}\n# {self.DEFINE_TEXT}\n"},
              # 13 runs of the program on line 2 and 7 of the define on line 3; runs across the two are in neither.
@@ -221,17 +221,17 @@ class GateRules(unittest.TestCase):
 
 
 class ProgramCitations(unittest.TestCase):
-    """phmpt/data/programs.csv cites each sponsor program as data/sources.csv cites a dataset."""
+    """phmpt/inputs/programs.csv cites each sponsor program as inputs/sources.csv cites a dataset."""
 
     def test_every_program_is_cited_by_zip_member_and_size(self):
         import csv
 
         import yaml
 
-        rows = list(csv.DictReader((REPO / "phmpt/data/programs.csv").read_text().splitlines()))
+        rows = list(csv.DictReader((REPO / "phmpt/inputs/programs.csv").read_text().splitlines()))
         self.assertEqual(list(rows[0]), ["study", "cut", "zip", "member", "bytes"])
         studies = yaml.safe_load((REPO / "phmpt/studies.yaml").read_text())
-        zips = set((REPO / "phmpt/data/zips.txt").read_text().split())
+        zips = set((REPO / "phmpt/inputs/zips.txt").read_text().split())
         for r in rows:
             with self.subTest(member=r["member"]):
                 self.assertIn(r["cut"], studies[r["study"]]["cuts"])

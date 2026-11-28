@@ -22,10 +22,10 @@
 # result differs from the published one.
 #
 # JMP-only inputs. PHMPT released 40 inputs only as JMP tables (format jmp in
-# data/sources.csv): files of every mRNA-1273-P301 cut and four C4591001
+# inputs/sources.csv): files of every mRNA-1273-P301 cut and four C4591001
 # files. fetch converts each to Parquet itself (scripts/convert_jmp.py, a
 # port of JMPReader.jl) and checks its row and column counts against
-# data/sources.csv. It reads the original (up to 870 MB, the P301 S5 VS) into
+# inputs/sources.csv. It reads the original (up to 870 MB, the P301 S5 VS) into
 # the system's temporary folder and deletes it once converted, so the 36 P301
 # conversions need about 1 GB of free disk there and 0.15 GB where they are
 # kept; the largest takes about 2.4 GB of memory and seconds to convert.
