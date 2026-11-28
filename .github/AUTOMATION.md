@@ -28,7 +28,8 @@ in that same job.
 | Pilot 3 planning generator or its QS/EX/plan.csv inputs | Relevant Python/R plan reproduction steps in the shared job. Input data changes also select the study job. | 1 or 2 |
 | Generic comparison tool or its keys | Comparator self-check in the shared job. | 1 |
 | Dashboard code, tests, configuration, synthetic source archives, or study source documents | Full catalog validation, strict production build, module and browser tests. | Catalog + 2 |
-| PHMPT kit (`phmpt/`, except Markdown), `docs/phmpt/evidence.json`, or `phmpt-check.yml` | Rerun every define and the P201 and BNT162-01 datasets from PHMPT; the yamaa wheel comes from the cache. | 3 |
+| A PHMPT kit file that `phmpt-check.yml` reads (`phmpt/` except Markdown and `PHMPT_UNREAD` in `ci_scope.py`), a verdict that `docs/phmpt/evidence.json` publishes, or `phmpt-check.yml` | Rerun every define and the P201 and BNT162-01 datasets from PHMPT; the yamaa wheel comes from the cache. | 3 |
+| PHMPT page builders, the results they collect, or a page-only field of `docs/phmpt/evidence.json` | None beyond the shared job, which checks that `docs/phmpt/` matches `phmpt/data/reproduction/`. | 1 |
 | Shared execution code or the reusable worker | Every affected study; each study still uses one runner. | Depends on scope |
 
 PR site previews use an isolated docs tree with explicit placeholders for study

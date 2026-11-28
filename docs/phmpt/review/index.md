@@ -27,8 +27,9 @@ contribution.
    comparison rules, not that the specification follows the analysis plan;
    columns carried from the submitted dataset are not derived at all.
 3. **Rerun it if you want rows.** Each finding says whether CI reruns it
-   from PHMPT on every pull request (every define, and the mRNA-1273-P201
-   and BNT162-01 datasets) or only you can, on your machine. This site
+   from PHMPT on each pull request that changes its reproduction (every
+   define, and the mRNA-1273-P201 and BNT162-01 datasets) or only you can,
+   on your machine. This site
    publishes no PHMPT file and no participant-level value. The commands
    under **Reproduce it** fetch the inputs from [phmpt.org](https://phmpt.org/)
    and print the differences on your machine.
