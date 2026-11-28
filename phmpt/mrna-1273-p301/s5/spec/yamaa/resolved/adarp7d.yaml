@@ -1,0 +1,2970 @@
+# Resolved by yamaa 0.9.0 from the layers its .inspection.json lists, by
+# scripts/specs/resolve_specs.py. Edit the layers, not this file, then rerun it.
+yamaa: '1.0'
+type: spec
+model: ADaM
+domain: ADARP7D
+keys:
+- STUDYID
+- USUBJID
+- ASEQ
+input:
+  FACE:
+    path: <study-dir>/s3/data/sdtm/face.parquet
+    relative_to: declaring
+    empty_string: missing
+  FAAE:
+    path: ../../../s3/spec/yamaa/<sdtm-dir>/faae.parquet
+    relative_to: declaring
+    empty_string: missing
+  VS:
+    path: ../../../s3/spec/yamaa/<sdtm-dir>/vs.parquet
+    relative_to: declaring
+    empty_string: missing
+  SUPPFACE:
+    path: <study-dir>/s3/data/sdtm/suppface.parquet
+    relative_to: declaring
+    empty_string: missing
+  SUPPFAAE:
+    path: ../../../s3/spec/yamaa/<sdtm-dir>/suppfaae.parquet
+    relative_to: declaring
+    empty_string: missing
+  ADSL:
+    path: ../../../s3/spec/yamaa/<adam-dir>/adsl.parquet
+    relative_to: declaring
+    empty_string: missing
+    key:
+    - STUDYID
+    - USUBJID
+output:
+  path: ../../../s3/spec/yamaa/<adam-dir>/adarp7d-yamaa.parquet
+  relative_to: declaring
+  columns:
+  - STUDYID
+  - USUBJID
+  - SUBJID
+  - SITEID
+  - COUNTRY
+  - AGE
+  - AGEU
+  - STRATAR
+  - STRATARN
+  - AGEGR1
+  - AGEGR1N
+  - AGEGR2
+  - AGEGR2N
+  - SEX
+  - RACE
+  - RACESPY
+  - ETHNIC
+  - RANDFL
+  - FASFL
+  - SAFFL
+  - SAR1FL
+  - SAR2FL
+  - SARAFL
+  - MITTFL
+  - PPROTFL
+  - COMPLFL
+  - DOSE1FL
+  - DOSE2FL
+  - RTPCRBL
+  - ELECSBL
+  - SCOV2BL
+  - TRT01P
+  - TRT01PN
+  - TRT01A
+  - TRT01AN
+  - TR01SDT
+  - TR01SDTM
+  - TR01EDT
+  - TR01EDTM
+  - DOSE2DT
+  - DOS2DTM
+  - RSKF1
+  - RSKF2
+  - RSKF3
+  - RSKF4
+  - RSKF5
+  - RSKF6
+  - STRATAV
+  - STRATAVN
+  - MINORITY
+  - RACEGR1
+  - RACEGR1N
+  - RISKGR1
+  - RISKGR1N
+  - RETHGR1
+  - RETHGR1N
+  - ASEQ
+  - ADT
+  - ATM
+  - ADTM
+  - ADY
+  - ATPTREF
+  - ATPT
+  - ATPTN
+  - PARCAT1
+  - PARCAT1N
+  - PARAMCD
+  - PARAM
+  - AVAL
+  - AVALC
+  - ATOXGR
+  - ATOXGRN
+  - SRCDOM
+  - SRCSEQ
+  - SRCVAR
+  - ANL01FL
+  - ANL02FL
+  - ANL03FL
+  - ATPTGR1
+  - ATPTGR1N
+  - FAEVAL
+  - MAAEFL
+  - ANL04FL
+  order_by:
+  - variable: USUBJID
+    direction: asc
+  - variable: ASEQ
+    direction: asc
+intermediates:
+- id: SUPP_P_FACE
+  dataset: SUPPFACE
+  key:
+    STUDYID: STUDYID
+    USUBJID: USUBJID
+    IDVARVAL:
+      str_decimal:
+        source: _FASEQ
+        decimals: 0
+  filter: SUPPFACE.QNAM IN ('MAAEFL') AND SUPPFACE.IDVAR = 'FASEQ'
+  pivot:
+    name: QNAM
+    value: QVAL
+    fields:
+    - MAAEFL
+- id: SUPP_P_FAAE
+  dataset: SUPPFAAE
+  key:
+    STUDYID: STUDYID
+    USUBJID: USUBJID
+    IDVARVAL:
+      str_decimal:
+        source: _FASEQ
+        decimals: 0
+  filter: SUPPFAAE.QNAM IN ('MAAEFL') AND SUPPFAAE.IDVAR = 'FASEQ'
+  pivot:
+    name: QNAM
+    value: QVAL
+    fields:
+    - MAAEFL
+- id: K_FAAE_FA
+  dataset: FAAE
+  key:
+    USUBJID: USUBJID
+    _PCD_E: _PCD_E
+    FATPTREF: _FATPTREF
+  filter: NOT((FAAE.FAOBJ IN ('Erythema', 'Swelling') AND FAAE.FATEST = 'Occurrence Indicator' AND FAAE.FAORRES
+    = 'Y') OR (FAAE.FASTAT IS NOT NULL AND FAAE.FASTAT = 'NOT DONE')) AND FAAE.FATPTREF IS NOT NULL AND
+    FAAE.FATPTREF NOT IN ('')
+  order_by:
+  - variable: FAAE.FASEQ
+    direction: asc
+  keep: first
+  derivations:
+    _FAOBJ: FAAE.FAOBJ
+    _PCD_E:
+      case:
+      - when: (_FAOBJ = 'Underarm Gland Swelling or Tenderness')
+        then: '''LYMPH'''
+      - when: (_FAOBJ = 'Pain')
+        then: '''PAIN'''
+      - when: (_FAOBJ = 'Erythema')
+        then: '''ERYTHDIA'''
+      - when: (_FAOBJ = 'Swelling')
+        then: '''SWELLDIA'''
+      - when: (_FAOBJ = 'Headache')
+        then: '''HEADACHE'''
+      - when: (_FAOBJ = 'Fatigue')
+        then: '''FATIGUE'''
+      - when: (_FAOBJ = 'Myalgia')
+        then: '''MYALGIA'''
+      - when: (_FAOBJ = 'Arthralgia')
+        then: '''ARTHRALG'''
+      - when: (_FAOBJ = 'Nausea/Vomiting')
+        then: '''NAUSEA'''
+      - when: (_FAOBJ = 'Chills')
+        then: '''CHILLS'''
+      - when: (_FAOBJ = 'Receive Medical Attention?')
+        then: '''MEDATTEN'''
+      - when: (_FAOBJ IN ('Pyrexia', 'Fever'))
+        then: '''FEVER'''
+      - otherwise: null
+    _HIT: 1
+- id: K_FAAE_VS
+  dataset: VS
+  key:
+    USUBJID: USUBJID
+    _PCD: _PCD_E
+    _FATPTREF: _FATPTREF
+  filter: VS.VSTPTNUM > 7 AND VS.VSCAT = 'REACTOGENICITY' AND (VS.VSSTAT IS NULL OR VS.VSSTAT <> 'NOT
+    DONE') AND VS.VSTPTREF IS NOT NULL AND VS.VSTPTREF NOT IN ('') AND VS.VSTESTCD = 'TEMP'
+  order_by:
+  - variable: VS.VSSEQ
+    direction: asc
+  keep: first
+  derivations:
+    _PCD: '''FEVER'''
+    _FATPTREF: VS.VSTPTREF
+    _HIT: 1
+- id: K_VS_VS
+  dataset: VS
+  key:
+    USUBJID: USUBJID
+    VSTESTCD: _VSTESTCD
+    VSTPTREF: _VSTPTREF
+  filter: VS.VSTPTNUM > 7 AND VS.VSCAT = 'REACTOGENICITY' AND (VS.VSSTAT IS NULL OR VS.VSSTAT <> 'NOT
+    DONE') AND VS.VSTPTREF IS NOT NULL AND VS.VSTPTREF NOT IN ('')
+  order_by:
+  - variable: VS.VSSEQ
+    direction: asc
+  keep: first
+  derivations:
+    _HIT: 1
+- id: K_VS_FAAE
+  dataset: FAAE
+  key:
+    USUBJID: USUBJID
+    _VSTESTCD: _VSTESTCD
+    _VSTPTREF: _VSTPTREF
+  filter: NOT((FAAE.FAOBJ IN ('Erythema', 'Swelling') AND FAAE.FATEST = 'Occurrence Indicator' AND FAAE.FAORRES
+    = 'Y') OR (FAAE.FASTAT IS NOT NULL AND FAAE.FASTAT = 'NOT DONE')) AND FAAE.FATPTREF IS NOT NULL AND
+    FAAE.FATPTREF NOT IN ('') AND FAAE._PCD_E = 'FEVER'
+  order_by:
+  - variable: FAAE.FASEQ
+    direction: asc
+  keep: first
+  derivations:
+    _FAOBJ: FAAE.FAOBJ
+    _PCD_E:
+      case:
+      - when: (_FAOBJ = 'Underarm Gland Swelling or Tenderness')
+        then: '''LYMPH'''
+      - when: (_FAOBJ = 'Pain')
+        then: '''PAIN'''
+      - when: (_FAOBJ = 'Erythema')
+        then: '''ERYTHDIA'''
+      - when: (_FAOBJ = 'Swelling')
+        then: '''SWELLDIA'''
+      - when: (_FAOBJ = 'Headache')
+        then: '''HEADACHE'''
+      - when: (_FAOBJ = 'Fatigue')
+        then: '''FATIGUE'''
+      - when: (_FAOBJ = 'Myalgia')
+        then: '''MYALGIA'''
+      - when: (_FAOBJ = 'Arthralgia')
+        then: '''ARTHRALG'''
+      - when: (_FAOBJ = 'Nausea/Vomiting')
+        then: '''NAUSEA'''
+      - when: (_FAOBJ = 'Chills')
+        then: '''CHILLS'''
+      - when: (_FAOBJ = 'Receive Medical Attention?')
+        then: '''MEDATTEN'''
+      - when: (_FAOBJ IN ('Pyrexia', 'Fever'))
+        then: '''FEVER'''
+      - otherwise: null
+    _VSTESTCD: '''TEMP'''
+    _VSTPTREF: FAAE.FATPTREF
+    _HIT: 1
+columns:
+- name: STUDYID
+  type: str
+  label: Study Identifier
+  submission:
+    core: Req
+    mandatory: true
+    length: 20
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: USUBJID
+  type: str
+  label: Unique Subject Identifier
+  submission:
+    core: Req
+    mandatory: true
+    length: 50
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: SUBJID
+  type: str
+  label: Subject Identifier for the Study
+  derivation:
+    value: ADSL.SUBJID
+  submission:
+    core: Req
+    mandatory: true
+    length: 20
+    origins:
+    - type: Predecessor
+      description: ADSL.SUBJID
+- name: SITEID
+  type: str
+  label: Study Site Identifier
+  derivation:
+    value: ADSL.SITEID
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.SITEID
+- name: COUNTRY
+  type: str
+  label: Country
+  derivation:
+    value: ADSL.COUNTRY
+  submission:
+    core: Req
+    mandatory: true
+    length: 10
+    origins:
+    - type: Predecessor
+      description: ADSL.COUNTRY
+- name: AGE
+  type: int
+  label: Age
+  derivation:
+    value: ADSL.AGE
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.AGE
+- name: AGEU
+  type: str
+  label: Age Units
+  derivation:
+    value: ADSL.AGEU
+  submission:
+    core: Req
+    mandatory: true
+    length: 15
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEU
+- name: STRATAR
+  type: str
+  label: Strata Used for Randomization
+  derivation:
+    value: ADSL.STRATAR
+  submission:
+    core: Req
+    mandatory: true
+    length: 40
+    origins:
+    - type: Predecessor
+      description: ADSL.STRATAR
+- name: STRATARN
+  type: int
+  label: Strata Used for Randomization (N)
+  derivation:
+    value: ADSL.STRATARN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.STRATARN
+- name: AGEGR1
+  type: str
+  label: Pooled Age Group 1
+  derivation:
+    value: ADSL.AGEGR1
+  submission:
+    core: Req
+    mandatory: true
+    length: 40
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR1
+- name: AGEGR1N
+  type: int
+  label: Pooled Age Group 1 (N)
+  derivation:
+    value: ADSL.AGEGR1N
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR1N
+- name: AGEGR2
+  type: str
+  label: Pooled Age Group 2
+  derivation:
+    value: ADSL.AGEGR2
+  submission:
+    core: Req
+    mandatory: true
+    length: 40
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR2
+- name: AGEGR2N
+  type: int
+  label: Pooled Age Group 2 (N)
+  derivation:
+    value: ADSL.AGEGR2N
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR2N
+- name: SEX
+  type: str
+  label: Sex
+  derivation:
+    value: ADSL.SEX
+  submission:
+    core: Req
+    mandatory: true
+    length: 18
+    origins:
+    - type: Predecessor
+      description: ADSL.SEX
+- name: RACE
+  type: str
+  label: Race
+  derivation:
+    value: ADSL.RACE
+  submission:
+    core: Req
+    mandatory: false
+    length: 50
+    origins:
+    - type: Predecessor
+      description: ADSL.RACE
+- name: RACESPY
+  type: str
+  label: Race Specify
+  derivation:
+    value: ADSL.RACESPY
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Predecessor
+      description: ADSL.RACESPY
+- name: ETHNIC
+  type: str
+  label: Ethnicity
+  derivation:
+    value: ADSL.ETHNIC
+  submission:
+    core: Req
+    mandatory: true
+    length: 75
+    origins:
+    - type: Predecessor
+      description: ADSL.ETHNIC
+- name: RANDFL
+  type: str
+  label: Randomized Population Flag
+  derivation:
+    value: ADSL.RANDFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.RANDFL
+- name: FASFL
+  type: str
+  label: Full Analysis Set Population Flag
+  derivation:
+    value: ADSL.FASFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.FASFL
+- name: SAFFL
+  type: str
+  label: Safety Population Flag
+  derivation:
+    value: ADSL.SAFFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.SAFFL
+- name: SAR1FL
+  type: str
+  label: First Solicited Safety Population Flag
+  derivation:
+    value: ADSL.SAR1FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.SAR1FL
+- name: SAR2FL
+  type: str
+  label: Second Solicited Safety Population Flag
+  derivation:
+    value: ADSL.SAR2FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.SAR2FL
+- name: SARAFL
+  type: str
+  label: Solicited Safety Population Flag
+  derivation:
+    value: ADSL.SARAFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.SARAFL
+- name: MITTFL
+  type: str
+  label: Modified Intent to Treat Population Flag
+  derivation:
+    value: ADSL.MITTFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.MITTFL
+- name: PPROTFL
+  type: str
+  label: Per-Protocol Population Flag
+  derivation:
+    value: ADSL.PPROTFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.PPROTFL
+- name: COMPLFL
+  type: str
+  label: Completers Population Flag
+  derivation:
+    value: ADSL.COMPLFL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.COMPLFL
+- name: DOSE1FL
+  type: str
+  label: Vaccination 1 Flag
+  derivation:
+    value: ADSL.DOSE1FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.DOSE1FL
+- name: DOSE2FL
+  type: str
+  label: Vaccination 2 Flag
+  derivation:
+    value: ADSL.DOSE2FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.DOSE2FL
+- name: RTPCRBL
+  type: str
+  label: Baseline RT-PCR Test
+  derivation:
+    value: ADSL.RTPCRBL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 20
+    origins:
+    - type: Predecessor
+      description: ADSL.RTPCRBL
+- name: ELECSBL
+  type: str
+  label: Baseline Elecsys Sars Cov-2 Assay
+  derivation:
+    value: ADSL.ELECSBL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 20
+    origins:
+    - type: Predecessor
+      description: ADSL.ELECSBL
+- name: SCOV2BL
+  type: str
+  label: Baseline SARS-CoV-2 Status
+  derivation:
+    value: ADSL.SCOV2BL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 20
+    origins:
+    - type: Predecessor
+      description: ADSL.SCOV2BL
+- name: TRT01P
+  type: str
+  label: Planned Treatment for Period 01
+  derivation:
+    value: ADSL.TRT01P
+  submission:
+    core: Req
+    mandatory: true
+    length: 25
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01P
+- name: TRT01PN
+  type: int
+  label: Planned Treatment for Period 01 (N)
+  derivation:
+    value: ADSL.TRT01PN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01PN
+- name: TRT01A
+  type: str
+  label: Actual Treatment for Period 01
+  derivation:
+    value: ADSL.TRT01A
+  submission:
+    core: Perm
+    mandatory: false
+    length: 25
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01A
+- name: TRT01AN
+  type: int
+  label: Actual Treatment for Period 01 (N)
+  derivation:
+    value: ADSL.TRT01AN
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01AN
+- name: TR01SDT
+  type: date
+  label: Date of First Exposure in Period 01
+  derivation:
+    value: ADSL.TR01SDT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.TR01SDT
+- name: TR01SDTM
+  type: datetime
+  label: Datetime of First Exposure in Period 01
+  derivation:
+    value: ADSL.TR01SDTM
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.TR01SDTM
+- name: TR01EDT
+  type: date
+  label: Date of Last Exposure in Period 01
+  derivation:
+    value: ADSL.TR01EDT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.TR01EDT
+- name: TR01EDTM
+  type: datetime
+  label: Datetime of Last Exposure in Period 01
+  derivation:
+    value: ADSL.TR01EDTM
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.TR01EDTM
+- name: DOSE2DT
+  type: date
+  label: Date of Dose 2 in Blinded Phase
+  derivation:
+    value: ADSL.DOSE2DT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.DOSE2DT
+- name: DOS2DTM
+  type: datetime
+  label: Datetime of Dose 2 in Blinded Phase
+  derivation:
+    value: ADSL.DOS2DTM
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.DOS2DTM
+- name: RSKF1
+  type: str
+  label: Risk Factor 1
+  derivation:
+    value: ADSL.RSKF1
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Predecessor
+      description: ADSL.RSKF1
+- name: RSKF2
+  type: str
+  label: Risk Factor 2
+  derivation:
+    value: ADSL.RSKF2
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Predecessor
+      description: ADSL.RSKF2
+- name: RSKF3
+  type: str
+  label: Risk Factor 3
+  derivation:
+    value: ADSL.RSKF3
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Predecessor
+      description: ADSL.RSKF3
+- name: RSKF4
+  type: str
+  label: Risk Factor 4
+  derivation:
+    value: ADSL.RSKF4
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Predecessor
+      description: ADSL.RSKF4
+- name: RSKF5
+  type: str
+  label: Risk Factor 5
+  derivation:
+    value: ADSL.RSKF5
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Predecessor
+      description: ADSL.RSKF5
+- name: RSKF6
+  type: str
+  label: Risk Factor 6
+  derivation:
+    value: ADSL.RSKF6
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Predecessor
+      description: ADSL.RSKF6
+- name: STRATAV
+  type: str
+  label: Strata from Verification Source
+  derivation:
+    value: ADSL.STRATAV
+  submission:
+    core: Perm
+    mandatory: false
+    length: 40
+    origins:
+    - type: Predecessor
+      description: ADSL.STRATAV
+- name: STRATAVN
+  type: int
+  label: Strata from Verification Source (N)
+  derivation:
+    value: ADSL.STRATAVN
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.STRATAVN
+- name: MINORITY
+  type: str
+  label: Minority
+  derivation:
+    value: ADSL.MINORITY
+  submission:
+    core: Perm
+    mandatory: false
+    length: 20
+    origins:
+    - type: Predecessor
+      description: ADSL.MINORITY
+- name: RACEGR1
+  type: str
+  label: Pooled Race Group 1
+  derivation:
+    value: ADSL.RACEGR1
+  submission:
+    core: Req
+    mandatory: false
+    length: 40
+    origins:
+    - type: Predecessor
+      description: ADSL.RACEGR1
+- name: RACEGR1N
+  type: int
+  label: Pooled Race Group 1 (N)
+  derivation:
+    value: ADSL.RACEGR1N
+  submission:
+    core: Req
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.RACEGR1N
+- name: RISKGR1
+  type: str
+  label: Pooled Risk Group 1
+  derivation:
+    value: ADSL.RISKGR1
+  submission:
+    core: Perm
+    mandatory: false
+    length: 40
+    origins:
+    - type: Predecessor
+      description: ADSL.RISKGR1
+- name: RISKGR1N
+  type: int
+  label: Pooled Risk Group 1 (N)
+  derivation:
+    value: ADSL.RISKGR1N
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.RISKGR1N
+- name: RETHGR1
+  type: str
+  label: Pooled Race and Ethnicity Group 1
+  derivation:
+    value: ADSL.RETHGR1
+  submission:
+    core: Perm
+    mandatory: false
+    length: 40
+    origins:
+    - type: Predecessor
+      description: ADSL.RETHGR1
+- name: RETHGR1N
+  type: int
+  label: Pooled Race and Ethnicity Group 1 (N)
+  derivation:
+    value: ADSL.RETHGR1N
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.RETHGR1N
+- name: _ADSL
+  type: str
+  derivation:
+    value: ADSL.USUBJID
+- name: _DOSE2FL
+  type: str
+  derivation:
+    value: ADSL.DOSE2FL
+- name: _DOMAIN
+  type: str
+- name: _DTC
+  type: str
+- name: _FADY
+  type: float
+- name: _VSDY
+  type: float
+- name: _FATPTREF
+  type: str
+- name: _VSTPTREF
+  type: str
+- name: _FATPT
+  type: str
+- name: _VSTPT
+  type: str
+- name: _FAOBJ
+  type: str
+- name: _FATEST
+  type: str
+- name: _FATESTCD
+  type: str
+- name: _FAORRES
+  type: str
+- name: _FASTRESC
+  type: str
+- name: _FASTRESN
+  type: float
+- name: _FASTAT
+  type: str
+- name: _FAEVAL
+  type: str
+- name: _FASCAT
+  type: str
+- name: _FACAT
+  type: str
+- name: _FATEST_UP
+  type: str
+- name: _FAORRES_UP
+  type: str
+- name: _FASEQ
+  type: float
+- name: _VSTESTCD
+  type: str
+- name: _VSCAT
+  type: str
+- name: _VSSCAT
+  type: str
+- name: _VSSTRESC
+  type: str
+- name: _VSORRESU
+  type: str
+- name: _VSSTAT
+  type: str
+- name: _VSSEQ
+  type: float
+- name: _STRESN_NUM
+  type: float
+- name: _ORRES_NUM
+  type: float
+- name: _MAAEFL
+  type: str
+- name: _PCD_E
+  type: str
+- name: _PARAMCD
+  type: str
+- name: _PTREF
+  type: str
+- name: _PTREF_NB
+  type: str
+- name: _ATPTREF
+  type: str
+- name: _ATPT
+  type: str
+- name: _ATPTGR1_TOK
+  type: str
+- name: _ATPTGR1
+  type: str
+- name: _PARCAT1
+  type: str
+- name: _PARCAT1N
+  type: float
+- name: _AVAL_NUM
+  type: float
+- name: _AVALC
+  type: str
+- name: _AVALC_UP
+  type: str
+- name: _FAEVAL_NUM
+  type: float
+- name: _K_FAAE_FA
+  type: float
+- name: _K_FAAE_VS
+  type: float
+- name: _K_VS_VS
+  type: float
+- name: _K_VS_FAAE
+  type: float
+- name: _ORI_ADTM_RAW
+  type: datetime
+  derivation:
+    value:
+      impute:
+        type: datetime
+        source: _DTC
+        time: first
+- name: _ORI_ADTM
+  type: datetime
+  derivation:
+    value:
+      case:
+      - when: (_DTC IS NOT NULL AND NOT str_contains(_DTC, 'T'))
+        then: null
+      - otherwise: _ORI_ADTM_RAW
+- name: _ATPTN_TXT
+  type: str
+  derivation:
+    value:
+      str_extract:
+        source: _ATPT
+        pattern: DAY ([0-9]+)
+        group: 1
+        no_match: ''
+- name: _ATPTN_F
+  type: float
+  derivation:
+    value:
+      case:
+      - when: (_ATPT IS NOT NULL AND _ATPT NOT IN (''))
+        then: _ATPTN_TXT
+      - otherwise: null
+- name: _ATPTGR1N_TXT
+  type: str
+  derivation:
+    value:
+      str_extract:
+        source: _ATPTGR1
+        pattern: DAY ([0-9]+)
+        group: 1
+        no_match: ''
+- name: _ATPTGR1N
+  type: int
+  derivation:
+    value:
+      case:
+      - when: (_ATPTGR1 IS NOT NULL AND _ATPTGR1 NOT IN (''))
+        then: _ATPTGR1N_TXT
+      - otherwise: null
+- name: ADT
+  type: date
+  label: Analysis Date
+  derivation:
+    value:
+      to_date:
+        source: _DTC
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ADTM
+  type: datetime
+  label: Analysis Datetime
+  derivation:
+    value: _ORI_ADTM
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ADY
+  type: int
+  label: Analysis Relative Day
+  derivation:
+    value:
+      case:
+      - when: (_DOMAIN = 'VS')
+        then: _VSDY
+      - otherwise: _FADY
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ATPTREF
+  type: str
+  label: Analysis Timepoint Reference
+  derivation:
+    value: _ATPTREF
+  submission:
+    core: Perm
+    mandatory: false
+    length: 50
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ATPT
+  type: str
+  label: Analysis Timepoint
+  derivation:
+    value: _ATPT
+  submission:
+    core: Perm
+    mandatory: false
+    length: 100
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ATPTN
+  type: float
+  label: Analysis Timepoint (N)
+  derivation:
+    value:
+      case:
+      - when: (_ATPT = 'DAY 1, 30 MINUTES AFTER VACCINATION (AT STUDY CLINIC)')
+        then: 1.1
+      - when: (_ATPT = 'DAY 1, AFTER VACCINATION (AT HOME)')
+        then: 1.2
+      - otherwise: _ATPTN_F
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    significant_digits: 15
+    origins:
+    - type: Assigned
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: PARCAT1
+  type: str
+  label: Parameter Category 1
+  derivation:
+    value: _PARCAT1
+  submission:
+    core: Perm
+    mandatory: true
+    length: 50
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: PARCAT1N
+  type: int
+  label: Parameter Category 1 (N)
+  derivation:
+    value: _PARCAT1N
+  submission:
+    core: Perm
+    mandatory: true
+    length: 8
+    origins:
+    - type: Assigned
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: PARAMCD
+  type: str
+  label: Parameter Code
+  derivation:
+    value: _PARAMCD
+  submission:
+    core: Perm
+    mandatory: true
+    length: 8
+    origins:
+    - type: Assigned
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: PARAM
+  type: str
+  label: Parameter
+  derivation:
+    value:
+      case:
+      - when: PARAMCD = 'LYMPH'
+        then: '''Lymphadenopathy'''
+      - when: PARAMCD = 'PAIN'
+        then: '''Pain'''
+      - when: PARAMCD = 'ERYTHDIA'
+        then: '''Erythema Longest Diameter (mm)'''
+      - when: PARAMCD = 'SWELLDIA'
+        then: '''Swelling Longest Diameter (mm)'''
+      - when: PARAMCD = 'HEADACHE'
+        then: '''Headache'''
+      - when: PARAMCD = 'FATIGUE'
+        then: '''Fatigue'''
+      - when: PARAMCD = 'MYALGIA'
+        then: '''Myalgia'''
+      - when: PARAMCD = 'ARTHRALG'
+        then: '''Arthralgia'''
+      - when: PARAMCD = 'NAUSEA'
+        then: '''Nausea/Vomiting'''
+      - when: PARAMCD = 'CHILLS'
+        then: '''Chills'''
+      - when: PARAMCD = 'FEVER'
+        then: '''Fever (C)'''
+      - otherwise: _FAOBJ
+  submission:
+    core: Perm
+    mandatory: true
+    length: 200
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AVAL
+  type: float
+  label: Analysis Value
+  derivation:
+    value:
+      case:
+      - when: _FAORRES_UP IN ('N', 'NO') AND _FATEST = 'Occurrence Indicator' AND _PARAMCD IN ('ERYTHDIA',
+          'SWELLDIA')
+        then: 0.0
+      - otherwise: _AVAL_NUM
+  submission:
+    core: Perm
+    mandatory: false
+    length: 17
+    significant_digits: 15
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AVALC
+  type: str
+  label: Analysis Value (C)
+  derivation:
+    value: _AVALC
+  submission:
+    core: Perm
+    mandatory: false
+    length: 100
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ATOXGRN
+  type: int
+  label: Analysis Toxicity Grade (N)
+  derivation:
+    value:
+      case:
+      - when: _PARAMCD IN ('ERYTHDIA', 'SWELLDIA') AND ((AVAL IS NOT NULL AND AVAL < 25) OR (_FASTRESC
+          IS NOT NULL AND str_contains(_FASTRESC, 'GRADE 0')))
+        then: 0
+      - when: _PARAMCD IN ('ERYTHDIA', 'SWELLDIA') AND ((AVAL >= 25 AND AVAL <= 50) OR (_FASTRESC IS NOT
+          NULL AND str_contains(_FASTRESC, 'GRADE 1')))
+        then: 1
+      - when: _PARAMCD IN ('ERYTHDIA', 'SWELLDIA') AND ((AVAL > 50 AND AVAL <= 100) OR (_FASTRESC IS NOT
+          NULL AND str_contains(_FASTRESC, 'GRADE 2')))
+        then: 2
+      - when: _PARAMCD IN ('ERYTHDIA', 'SWELLDIA') AND (AVAL > 100 OR (_FASTRESC IS NOT NULL AND str_contains(_FASTRESC,
+          'GRADE 3')))
+        then: 3
+      - when: _PARAMCD IN ('ERYTHDIA', 'SWELLDIA') AND (_FASTRESC IS NOT NULL AND str_contains(_FASTRESC,
+          'GRADE 4'))
+        then: 4
+      - when: _PARAMCD = 'FEVER' AND ((AVAL IS NOT NULL AND AVAL < 38) OR (_FASTRESC IS NOT NULL AND str_contains(_FASTRESC,
+          'GRADE 0')))
+        then: 0
+      - when: _PARAMCD = 'FEVER' AND ((AVAL >= 38 AND AVAL <= 38.4) OR (_FASTRESC IS NOT NULL AND str_contains(_FASTRESC,
+          'GRADE 1')))
+        then: 1
+      - when: _PARAMCD = 'FEVER' AND ((AVAL > 38.4 AND AVAL <= 38.9) OR (_FASTRESC IS NOT NULL AND str_contains(_FASTRESC,
+          'GRADE 2')))
+        then: 2
+      - when: _PARAMCD = 'FEVER' AND ((AVAL > 38.9 AND AVAL <= 40) OR (_FASTRESC IS NOT NULL AND str_contains(_FASTRESC,
+          'GRADE 3')))
+        then: 3
+      - when: _PARAMCD = 'FEVER' AND (AVAL > 40 OR (_FASTRESC IS NOT NULL AND str_contains(_FASTRESC,
+          'GRADE 4')))
+        then: 4
+      - when: _PARAMCD IN ('PAIN', 'LYMPH', 'HEADACHE') AND (_AVALC_UP = 'NONE' OR (_FASTRESC IS NOT NULL
+          AND str_contains(_FASTRESC, 'GRADE 0')))
+        then: 0
+      - when: _PARAMCD IN ('PAIN', 'LYMPH', 'HEADACHE') AND (_AVALC_UP IN ('DOES NOT INTERFERE WITH ACTIVITY',
+          'NO INTERFERENCE WITH ACTIVITY') OR (_FASTRESC IS NOT NULL AND str_contains(_FASTRESC, 'GRADE
+          1')))
+        then: 1
+      - when: _PARAMCD IN ('PAIN', 'LYMPH', 'HEADACHE') AND ((_AVALC_UP IS NOT NULL AND str_contains(_AVALC_UP,
+          'REPEATED')) OR (_FASTRESC IS NOT NULL AND str_contains(_FASTRESC, 'GRADE 2')))
+        then: 2
+      - when: _PARAMCD IN ('PAIN', 'LYMPH', 'HEADACHE') AND (_AVALC_UP IN ('ANY USE OF PRESCRIPTION RELIEVER
+          OR PREVENTS DAILY ACTIVITY', 'ANY USE OF PRESCRIPTION PAIN RELIEVER OR PREVENTS DAILY ACTIVITY')
+          OR (_FASTRESC IS NOT NULL AND str_contains(_FASTRESC, 'GRADE 3')))
+        then: 3
+      - when: _PARAMCD IN ('PAIN', 'LYMPH', 'HEADACHE') AND (_FASTRESC IS NOT NULL AND str_contains(_FASTRESC,
+          'GRADE 4'))
+        then: 4
+      - when: _PARAMCD IN ('FATIGUE', 'MYALGIA', 'ARTHRALG') AND (_AVALC_UP = 'NONE' OR (_FASTRESC IS
+          NOT NULL AND str_contains(_FASTRESC, 'GRADE 0')))
+        then: 0
+      - when: _PARAMCD IN ('FATIGUE', 'MYALGIA', 'ARTHRALG') AND (_AVALC_UP = 'NO INTERFERENCE WITH ACTIVITY'
+          OR (_FASTRESC IS NOT NULL AND str_contains(_FASTRESC, 'GRADE 1')))
+        then: 1
+      - when: _PARAMCD IN ('FATIGUE', 'MYALGIA', 'ARTHRALG') AND (_AVALC_UP = 'SOME INTERFERENCE WITH
+          ACTIVITY' OR (_FASTRESC IS NOT NULL AND str_contains(_FASTRESC, 'GRADE 2')))
+        then: 2
+      - when: _PARAMCD IN ('FATIGUE', 'MYALGIA', 'ARTHRALG') AND (_AVALC_UP = 'SIGNIFICANT; PREVENTS DAILY
+          ACTIVITY' OR (_FASTRESC IS NOT NULL AND str_contains(_FASTRESC, 'GRADE 3')))
+        then: 3
+      - when: _PARAMCD IN ('FATIGUE', 'MYALGIA', 'ARTHRALG') AND (_FASTRESC IS NOT NULL AND str_contains(_FASTRESC,
+          'GRADE 4'))
+        then: 4
+      - when: _PARAMCD = 'NAUSEA' AND (_AVALC_UP = 'NONE' OR (_FASTRESC IS NOT NULL AND str_contains(_FASTRESC,
+          'GRADE 0')))
+        then: 0
+      - when: _PARAMCD = 'NAUSEA' AND (_AVALC_UP = 'NO INTERFERENCE WITH ACTIVITY OR 1-2 EPISODES/24 HOURS'
+          OR (_FASTRESC IS NOT NULL AND str_contains(_FASTRESC, 'GRADE 1')))
+        then: 1
+      - when: _PARAMCD = 'NAUSEA' AND (_AVALC_UP = 'SOME INTERFERENCE WITH ACTIVITY OR >2 EPISODES/24
+          HOURS' OR (_FASTRESC IS NOT NULL AND str_contains(_FASTRESC, 'GRADE 2')))
+        then: 2
+      - when: _PARAMCD = 'NAUSEA' AND (_AVALC_UP = 'PREVENTS DAILY ACTIVITY, REQUIRES OUTPATIENT IV HYDRATION'
+          OR (_FASTRESC IS NOT NULL AND str_contains(_FASTRESC, 'GRADE 3')))
+        then: 3
+      - when: _PARAMCD = 'NAUSEA' AND (_FASTRESC IS NOT NULL AND str_contains(_FASTRESC, 'GRADE 4'))
+        then: 4
+      - when: _PARAMCD = 'CHILLS' AND (_AVALC_UP = 'NONE' OR (_FASTRESC IS NOT NULL AND str_contains(_FASTRESC,
+          'GRADE 0')))
+        then: 0
+      - when: _PARAMCD = 'CHILLS' AND (_AVALC_UP = 'NO INTERFERENCE WITH ACTIVITY' OR (_FASTRESC IS NOT
+          NULL AND str_contains(_FASTRESC, 'GRADE 1')))
+        then: 1
+      - when: _PARAMCD = 'CHILLS' AND (_AVALC_UP = 'SOME INTERFERENCE WITH ACTIVITY NOT REQUIRING MEDICAL
+          ATTENTION' OR (_FASTRESC IS NOT NULL AND str_contains(_FASTRESC, 'GRADE 2')))
+        then: 2
+      - when: _PARAMCD = 'CHILLS' AND (_AVALC_UP = 'PREVENTS DAILY ACTIVITY AND REQUIRES MEDICAL ATTENTION'
+          OR (_FASTRESC IS NOT NULL AND str_contains(_FASTRESC, 'GRADE 3')))
+        then: 3
+      - when: _PARAMCD = 'CHILLS' AND (_FASTRESC IS NOT NULL AND str_contains(_FASTRESC, 'GRADE 4'))
+        then: 4
+      - otherwise: null
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Assigned
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ATOXGR
+  type: str
+  label: Analysis Toxicity Grade
+  derivation:
+    value:
+      case:
+      - when: ATOXGRN = 0
+        then: '''Grade 0'''
+      - when: ATOXGRN = 1
+        then: '''Grade 1'''
+      - when: ATOXGRN = 2
+        then: '''Grade 2'''
+      - when: ATOXGRN = 3
+        then: '''Grade 3'''
+      - when: ATOXGRN = 4
+        then: '''Grade 4'''
+      - otherwise: ''''''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 20
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: SRCDOM
+  type: str
+  label: Source Data
+  derivation:
+    value: _DOMAIN
+  submission:
+    core: Perm
+    mandatory: true
+    length: 20
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: SRCSEQ
+  type: int
+  label: Source Sequence Number
+  derivation:
+    value:
+      case:
+      - when: (_DOMAIN = 'VS')
+        then: _VSSEQ
+      - otherwise: _FASEQ
+  submission:
+    core: Perm
+    mandatory: true
+    length: 8
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ASEQ
+  type: int
+  label: Analysis Sequence Number
+  derivation:
+    value:
+      row_number:
+        window:
+          group_by:
+          - USUBJID
+          order_by:
+          - variable: PARCAT1
+            direction: asc
+          - variable: PARAMCD
+            direction: asc
+          - variable: ATPTREF
+            direction: asc
+          - variable: ADT
+            direction: asc
+          - variable: _ORI_ADTM
+            direction: asc
+          - variable: SRCSEQ
+            direction: asc
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Assigned
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: SRCVAR
+  type: str
+  label: Source Variable
+  derivation:
+    value:
+      case:
+      - when: (_PARAMCD = 'MEDTAKP')
+        then: '''SUPPVS.QVAL where QNAM=''''MEDTAKP'''''''
+      - when: (_PARAMCD = 'MEDTAKT')
+        then: '''SUPPVS.QVAL where QNAM=''''MEDTAKT'''''''
+      - when: (_PARAMCD = 'MEDTAK')
+        then: '''SUPPVS.QVAL where QNAM=''''MEDTAK'''''''
+      - when: (_DOMAIN = 'VS')
+        then: '''VSSTRESN'''
+      - otherwise: '''FASTRESC'''
+  submission:
+    core: Perm
+    mandatory: true
+    length: 50
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ATPTGR1
+  type: str
+  label: Poolded Analysis Timepoint
+  derivation:
+    value: _ATPTGR1
+  submission:
+    core: Perm
+    mandatory: false
+    length: 50
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ATPTGR1N
+  type: int
+  label: Poolded Analysis Timepoint (N)
+  derivation:
+    value: _ATPTGR1N
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Assigned
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: _ATPTA
+  type: int
+  derivation:
+    value:
+      case:
+      - when: (ATPTGR1N IS NOT NULL)
+        then: 1
+      - otherwise: null
+- name: _ANL06_MIN
+  type: int
+  derivation:
+    value:
+      aggregate:
+        filter: ATOXGRN > 0
+        group_by:
+        - USUBJID
+        - PARAMCD
+        - ATPTREF
+        expr: MIN(ATPTGR1N)
+- name: _ANL06_MAX
+  type: int
+  derivation:
+    value:
+      aggregate:
+        filter: ATOXGRN > 0
+        group_by:
+        - USUBJID
+        - PARAMCD
+        - ATPTREF
+        expr: MAX(ATPTGR1N)
+- name: FAEVAL
+  type: str
+  label: Evaluator
+  derivation:
+    value:
+      case:
+      - when: (_FAEVAL IS NULL OR _FAEVAL IN (''))
+        then: ''''''
+      - otherwise: _FAEVAL
+  submission:
+    core: Perm
+    mandatory: true
+    length: 40
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: MAAEFL
+  type: str
+  label: Medically-attended AE Flag
+  derivation:
+    value:
+      case:
+      - when: (_MAAEFL IS NULL)
+        then: ''''''
+      - otherwise: _MAAEFL
+  submission:
+    core: Perm
+    mandatory: true
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ANL01FL
+  type: str
+  label: Analysis Flag 01
+  derivation:
+    value:
+      case:
+      - when: PARAMCD IN ('PAIN', 'ERYTHDIA', 'SWELLDIA') AND ATOXGRN > 0
+        then: '''Y'''
+      - otherwise: ''''''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: _ANL04_RN
+  type: int
+  derivation:
+    value:
+      row_number:
+        window:
+          group_by:
+          - USUBJID
+          - PARAMCD
+          - ANL01FL
+          - ATPTREF
+          order_by:
+          - variable: _ATPTA
+            direction: desc
+          - variable: ATPTGR1N
+            direction: asc
+          - variable: ADT
+            direction: asc
+          - variable: _ORI_ADTM
+            direction: asc
+- name: _ANL04_CAND
+  type: int
+  derivation:
+    value:
+      case:
+      - when: (_ANL04_RN = 1 AND ATPTGR1N >= 8 AND _ATPTA = 1 AND ANL01FL = 'Y')
+        then: 1
+      - otherwise: 0
+- name: _ANL04_MAX
+  type: int
+  derivation:
+    value:
+      aggregate:
+        group_by:
+        - USUBJID
+        - PARAMCD
+        - ANL01FL
+        - ATPTREF
+        expr: MAX(_ANL04_CAND)
+- name: ANL02FL
+  type: str
+  label: Analysis Flag 02
+  derivation:
+    value:
+      case:
+      - when: _ANL04_MAX = 1
+        then: '''Y'''
+      - otherwise: ''''''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ANL04FL
+  type: str
+  label: Analysis Flag 04
+  derivation:
+    value:
+      case:
+      - when: _ANL06_MIN < 8 AND _ANL06_MAX >= 8
+        then: '''Y'''
+      - otherwise: ''''''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ATM
+  type: time
+  label: Analysis Time
+  derivation:
+    value:
+      to_time:
+        source: _ORI_ADTM
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: _AGFL_S5
+  type: int
+  derivation:
+    value:
+      case:
+      - when: ATOXGRN IS NOT NULL
+        then: 1
+      - otherwise: null
+- name: _ANL05_RN
+  type: int
+  derivation:
+    value:
+      row_number:
+        window:
+          group_by:
+          - USUBJID
+          - PARAM
+          - ATPTREF
+          - ATPT
+          order_by:
+          - variable: _AGFL_S5
+            direction: asc
+          - variable: ATOXGRN
+            direction: asc
+          - variable: ADT
+            direction: desc
+          - variable: _FAEVAL_NUM
+            direction: desc
+          - variable: SRCSEQ
+            direction: desc
+- name: _ANL05_CNT
+  type: int
+  derivation:
+    value:
+      aggregate:
+        group_by:
+        - USUBJID
+        - PARAM
+        - ATPTREF
+        - ATPT
+        expr: COUNT(_ANL05_RN)
+- name: ANL03FL
+  type: str
+  label: Analysis Flag 03
+  derivation:
+    value:
+      case:
+      - when: _ANL05_RN = _ANL05_CNT AND _AGFL_S5 = 1
+        then: '''Y'''
+      - otherwise: ''''''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+rows:
+- id: faae_rows
+  dataset: FAAE
+  filter: ((_K_FAAE_FA IS NOT NULL OR _K_FAAE_VS IS NOT NULL) AND NOT((_FAOBJ IN ('Erythema', 'Swelling')
+    AND _FATEST = 'Occurrence Indicator' AND _FAORRES = 'Y') OR (_FASTAT IS NOT NULL AND _FASTAT = 'NOT
+    DONE') OR _FACAT IS NULL OR _FACAT <> 'REACTOGENICITY') AND NOT(_ATPTREF = 'Vaccination 2' AND _DOSE2FL
+    = 'N') AND _ADSL IS NOT NULL)
+  derivations:
+    STUDYID:
+      value: FAAE.STUDYID
+    USUBJID:
+      value: FAAE.USUBJID
+    _DOMAIN:
+      value: '''FA'''
+    _DTC:
+      value: FAAE.FADTC
+    _FADY:
+      value: FAAE.FADY
+    _VSDY:
+      value: null
+    _FATPTREF:
+      value: FAAE.FATPTREF
+    _VSTPTREF:
+      value: null
+    _FATPT:
+      value: FAAE.FATPT
+    _VSTPT:
+      value: null
+    _FAOBJ:
+      value: FAAE.FAOBJ
+    _FATEST:
+      value: FAAE.FATEST
+    _FATESTCD:
+      value: FAAE.FATESTCD
+    _FAORRES:
+      value: FAAE.FAORRES
+    _FASTRESC:
+      value: FAAE.FASTRESC
+    _FASTRESN:
+      value: FAAE.FASTRESN
+    _FASTAT:
+      value: FAAE.FASTAT
+    _FASCAT:
+      value: FAAE.FASCAT
+    _FACAT:
+      value: FAAE.FACAT
+    _FAEVAL:
+      value: FAAE.FAEVAL
+    _FATEST_UP:
+      value:
+        str_case:
+          source: _FATEST
+          to: upper
+    _FAORRES_UP:
+      value:
+        str_case:
+          source: _FAORRES
+          to: upper
+    _FASEQ:
+      value: FAAE.FASEQ
+    _VSTESTCD:
+      value: null
+    _VSCAT:
+      value: null
+    _VSSCAT:
+      value: null
+    _VSSTRESC:
+      value: null
+    _VSORRESU:
+      value: null
+    _VSSTAT:
+      value: null
+    _VSSEQ:
+      value: null
+    _STRESN_NUM:
+      value: null
+    _ORRES_NUM:
+      value: null
+    _MAAEFL:
+      value: SUPP_P_FAAE.MAAEFL
+    _PCD_E:
+      value:
+        case:
+        - when: (_FAOBJ = 'Underarm Gland Swelling or Tenderness')
+          then: '''LYMPH'''
+        - when: (_FAOBJ = 'Pain')
+          then: '''PAIN'''
+        - when: (_FAOBJ = 'Erythema')
+          then: '''ERYTHDIA'''
+        - when: (_FAOBJ = 'Swelling')
+          then: '''SWELLDIA'''
+        - when: (_FAOBJ = 'Headache')
+          then: '''HEADACHE'''
+        - when: (_FAOBJ = 'Fatigue')
+          then: '''FATIGUE'''
+        - when: (_FAOBJ = 'Myalgia')
+          then: '''MYALGIA'''
+        - when: (_FAOBJ = 'Arthralgia')
+          then: '''ARTHRALG'''
+        - when: (_FAOBJ = 'Nausea/Vomiting')
+          then: '''NAUSEA'''
+        - when: (_FAOBJ = 'Chills')
+          then: '''CHILLS'''
+        - when: (_FAOBJ = 'Receive Medical Attention?')
+          then: '''MEDATTEN'''
+        - when: (_FAOBJ IN ('Pyrexia', 'Fever'))
+          then: '''FEVER'''
+        - otherwise: null
+    _PARAMCD:
+      value:
+        case:
+        - when: (_VSTESTCD IN ('TEMP', 'VSALL') OR _FAOBJ IN ('Pyrexia', 'Fever'))
+          then: '''FEVER'''
+        - when: (_FAOBJ = 'Underarm Gland Swelling or Tenderness' AND _FATESTCD = 'SEV')
+          then: '''LYMPH'''
+        - when: (_FAOBJ = 'Pain')
+          then: '''PAIN'''
+        - when: (_FAOBJ = 'Nausea/Vomiting' AND _FATESTCD = 'SEV')
+          then: '''NAUSEA'''
+        - when: (_FAOBJ = 'Erythema' AND (_FATEST_UP IS NOT NULL AND str_contains(_FATEST_UP, 'OCCURRENCE'))
+            AND _FAORRES_UP IN ('N', 'NO'))
+          then: '''ERYTHDIA'''
+        - when: (_FAOBJ = 'Swelling' AND (_FATEST_UP IS NOT NULL AND str_contains(_FATEST_UP, 'OCCURRENCE'))
+            AND _FAORRES_UP IN ('N', 'NO'))
+          then: '''SWELLDIA'''
+        - when: (_FAOBJ = 'Erythema' AND (_FATEST_UP IS NOT NULL AND str_contains(_FATEST_UP, 'INTENSITY')))
+          then: '''ERYTHDIA'''
+        - when: (_FAOBJ = 'Swelling' AND (_FATEST_UP IS NOT NULL AND str_contains(_FATEST_UP, 'INTENSITY')))
+          then: '''SWELLDIA'''
+        - when: (_FAOBJ = 'Erythema' AND _FATEST = 'Longest Diameter')
+          then: '''ERYTHDIA'''
+        - when: (_FAOBJ = 'Swelling' AND _FATEST = 'Longest Diameter')
+          then: '''SWELLDIA'''
+        - when: (_FAOBJ = 'Headache')
+          then: '''HEADACHE'''
+        - when: (_FAOBJ = 'Fatigue')
+          then: '''FATIGUE'''
+        - when: (_FAOBJ = 'Myalgia')
+          then: '''MYALGIA'''
+        - when: (_FAOBJ = 'Arthralgia')
+          then: '''ARTHRALG'''
+        - when: (_FAOBJ = 'Chills')
+          then: '''CHILLS'''
+        - when: (_FAOBJ = 'Receive Medical Attention?')
+          then: '''MEDATTEN'''
+        - when: ((_VSTESTCD IS NOT NULL AND str_contains(_VSTESTCD, '^MEDTA')))
+          then: _VSTESTCD
+        - otherwise: null
+    _PTREF:
+      value:
+        case:
+        - when: (_DOMAIN = 'FA')
+          then: _FATPTREF
+        - otherwise: _VSTPTREF
+    _PTREF_NB:
+      value:
+        str_replace:
+          source: _PTREF
+          pattern: ' '
+          replacement: ''
+    _ATPTREF:
+      value:
+        case:
+        - when: (_PTREF_NB = 'DOSE1')
+          then: '''Vaccination 1'''
+        - when: (_PTREF_NB = 'DOSE2')
+          then: '''Vaccination 2'''
+        - otherwise: null
+    _ATPT:
+      value:
+        case:
+        - when: (_DOMAIN = 'FA' AND _FATPT = 'DAY 1' AND _FAEVAL = 'INVESTIGATOR')
+          then: '''DAY 1, AFTER VACCINATION (AT HOME)'''
+        - when: (_DOMAIN = 'VS')
+          then: _VSTPT
+        - otherwise: _FATPT
+    _ATPTGR1_TOK:
+      value:
+        str_extract:
+          source: _ATPT
+          pattern: ^([^,]*)
+          group: 1
+          no_match: ''
+    _ATPTGR1:
+      value:
+        case:
+        - when: (_ATPTGR1_TOK = 'DAY 1')
+          then: '''DAY 1'''
+        - otherwise: _ATPT
+    _PARCAT1:
+      value:
+        case:
+        - when: (_DOMAIN = 'FA' AND _FASCAT = 'ADMINISTRATION SITE')
+          then: '''LOCAL'''
+        - when: (_DOMAIN = 'FA')
+          then: _FASCAT
+        - otherwise: _VSSCAT
+    _PARCAT1N:
+      value:
+        case:
+        - when: (_PARCAT1 = 'LOCAL')
+          then: 1
+        - when: (_PARCAT1 = 'SYSTEMIC')
+          then: 2
+        - otherwise: null
+    _AVAL_NUM:
+      value: _FASTRESN
+    _AVALC:
+      value: _FASTRESC
+    _AVALC_UP:
+      value:
+        str_case:
+          source: _AVALC
+          to: upper
+    _FAEVAL_NUM:
+      value:
+        case:
+        - when: (_FAEVAL = 'STUDY SUBJECT')
+          then: 1
+        - when: ((_FAEVAL IS NULL OR _FAEVAL IN ('')))
+          then: 2
+        - when: (_FAEVAL = 'INVESTIGATOR')
+          then: 3
+        - otherwise: null
+    _K_FAAE_FA:
+      value: K_FAAE_FA._HIT
+    _K_FAAE_VS:
+      value: K_FAAE_VS._HIT
+    _K_VS_VS:
+      value: null
+    _K_VS_FAAE:
+      value: null
+- id: vs_rows
+  dataset: VS
+  filter: ((_K_VS_VS IS NOT NULL OR _K_VS_FAAE IS NOT NULL) AND _VSCAT = 'REACTOGENICITY' AND (_VSSTAT
+    IS NULL OR _VSSTAT <> 'NOT DONE') AND NOT(_ATPTREF = 'Vaccination 2' AND _DOSE2FL = 'N') AND _ADSL
+    IS NOT NULL)
+  derivations:
+    STUDYID:
+      value: VS.STUDYID
+    USUBJID:
+      value: VS.USUBJID
+    _DOMAIN:
+      value: '''VS'''
+    _DTC:
+      value: VS.VSDTC
+    _FADY:
+      value: null
+    _VSDY:
+      value: VS.VSDY
+    _FATPTREF:
+      value: null
+    _VSTPTREF:
+      value: VS.VSTPTREF
+    _FATPT:
+      value: null
+    _VSTPT:
+      value: VS.VSTPT
+    _FAOBJ:
+      value: null
+    _FATEST:
+      value: null
+    _FATESTCD:
+      value: null
+    _FAORRES:
+      value: null
+    _FASTRESC:
+      value: null
+    _FASTRESN:
+      value: null
+    _FASTAT:
+      value: null
+    _FASCAT:
+      value: null
+    _FACAT:
+      value: null
+    _FAEVAL:
+      value: ''''''
+    _FATEST_UP:
+      value:
+        str_case:
+          source: _FATEST
+          to: upper
+    _FAORRES_UP:
+      value:
+        str_case:
+          source: _FAORRES
+          to: upper
+    _FASEQ:
+      value: null
+    _VSTESTCD:
+      value: VS.VSTESTCD
+    _VSCAT:
+      value: VS.VSCAT
+    _VSSCAT:
+      value: VS.VSSCAT
+    _VSSTRESC:
+      value: VS.VSSTRESC
+    _VSORRESU:
+      value: VS.VSORRESU
+    _VSSTAT:
+      value: VS.VSSTAT
+    _VSSEQ:
+      value: VS.VSSEQ
+    _STRESN_NUM:
+      value: VS.VSSTRESN
+      unconvertible: null
+    _ORRES_NUM:
+      value: VS.VSORRES
+      unconvertible: null
+    _MAAEFL:
+      value: null
+    _PCD_E:
+      value: null
+    _PARAMCD:
+      value:
+        case:
+        - when: (_VSTESTCD IN ('TEMP', 'VSALL') OR _FAOBJ IN ('Pyrexia', 'Fever'))
+          then: '''FEVER'''
+        - when: (_FAOBJ = 'Underarm Gland Swelling or Tenderness' AND _FATESTCD = 'SEV')
+          then: '''LYMPH'''
+        - when: (_FAOBJ = 'Pain')
+          then: '''PAIN'''
+        - when: (_FAOBJ = 'Nausea/Vomiting' AND _FATESTCD = 'SEV')
+          then: '''NAUSEA'''
+        - when: (_FAOBJ = 'Erythema' AND (_FATEST_UP IS NOT NULL AND str_contains(_FATEST_UP, 'OCCURRENCE'))
+            AND _FAORRES_UP IN ('N', 'NO'))
+          then: '''ERYTHDIA'''
+        - when: (_FAOBJ = 'Swelling' AND (_FATEST_UP IS NOT NULL AND str_contains(_FATEST_UP, 'OCCURRENCE'))
+            AND _FAORRES_UP IN ('N', 'NO'))
+          then: '''SWELLDIA'''
+        - when: (_FAOBJ = 'Erythema' AND (_FATEST_UP IS NOT NULL AND str_contains(_FATEST_UP, 'INTENSITY')))
+          then: '''ERYTHDIA'''
+        - when: (_FAOBJ = 'Swelling' AND (_FATEST_UP IS NOT NULL AND str_contains(_FATEST_UP, 'INTENSITY')))
+          then: '''SWELLDIA'''
+        - when: (_FAOBJ = 'Erythema' AND _FATEST = 'Longest Diameter')
+          then: '''ERYTHDIA'''
+        - when: (_FAOBJ = 'Swelling' AND _FATEST = 'Longest Diameter')
+          then: '''SWELLDIA'''
+        - when: (_FAOBJ = 'Headache')
+          then: '''HEADACHE'''
+        - when: (_FAOBJ = 'Fatigue')
+          then: '''FATIGUE'''
+        - when: (_FAOBJ = 'Myalgia')
+          then: '''MYALGIA'''
+        - when: (_FAOBJ = 'Arthralgia')
+          then: '''ARTHRALG'''
+        - when: (_FAOBJ = 'Chills')
+          then: '''CHILLS'''
+        - when: (_FAOBJ = 'Receive Medical Attention?')
+          then: '''MEDATTEN'''
+        - when: ((_VSTESTCD IS NOT NULL AND str_contains(_VSTESTCD, '^MEDTA')))
+          then: _VSTESTCD
+        - otherwise: null
+    _PTREF:
+      value:
+        case:
+        - when: (_DOMAIN = 'FA')
+          then: _FATPTREF
+        - otherwise: _VSTPTREF
+    _PTREF_NB:
+      value:
+        str_replace:
+          source: _PTREF
+          pattern: ' '
+          replacement: ''
+    _ATPTREF:
+      value:
+        case:
+        - when: (_PTREF_NB = 'DOSE1')
+          then: '''Vaccination 1'''
+        - when: (_PTREF_NB = 'DOSE2')
+          then: '''Vaccination 2'''
+        - otherwise: null
+    _ATPT:
+      value:
+        case:
+        - when: (_DOMAIN = 'FA' AND _FATPT = 'DAY 1' AND _FAEVAL = 'INVESTIGATOR')
+          then: '''DAY 1, AFTER VACCINATION (AT HOME)'''
+        - when: (_DOMAIN = 'VS')
+          then: _VSTPT
+        - otherwise: _FATPT
+    _ATPTGR1_TOK:
+      value:
+        str_extract:
+          source: _ATPT
+          pattern: ^([^,]*)
+          group: 1
+          no_match: ''
+    _ATPTGR1:
+      value:
+        case:
+        - when: (_ATPTGR1_TOK = 'DAY 1')
+          then: '''DAY 1'''
+        - otherwise: _ATPT
+    _PARCAT1:
+      value:
+        case:
+        - when: (_DOMAIN = 'FA' AND _FASCAT = 'ADMINISTRATION SITE')
+          then: '''LOCAL'''
+        - when: (_DOMAIN = 'FA')
+          then: _FASCAT
+        - otherwise: _VSSCAT
+    _PARCAT1N:
+      value:
+        case:
+        - when: (_PARCAT1 = 'LOCAL')
+          then: 1
+        - when: (_PARCAT1 = 'SYSTEMIC')
+          then: 2
+        - otherwise: null
+    _AVAL_NUM:
+      value:
+        case:
+        - when: (_VSORRESU = 'F')
+          then: (_ORRES_NUM - 32) * 0.5555555555555556
+        - otherwise: _STRESN_NUM
+    _AVALC:
+      value: _VSSTRESC
+    _AVALC_UP:
+      value:
+        str_case:
+          source: _AVALC
+          to: upper
+    _FAEVAL_NUM:
+      value:
+        case:
+        - when: (_FAEVAL = 'STUDY SUBJECT')
+          then: 1
+        - when: ((_FAEVAL IS NULL OR _FAEVAL IN ('')))
+          then: 2
+        - when: (_FAEVAL = 'INVESTIGATOR')
+          then: 3
+        - otherwise: null
+    _K_FAAE_FA:
+      value: null
+    _K_FAAE_VS:
+      value: null
+    _K_VS_VS:
+      value: K_VS_VS._HIT
+    _K_VS_FAAE:
+      value: K_VS_FAAE._HIT
+- id: face_rows
+  dataset: FACE
+  filter: ((_K_FAAE_FA IS NOT NULL OR _K_FAAE_VS IS NOT NULL) AND NOT((_FAOBJ IN ('Erythema', 'Swelling')
+    AND _FATEST = 'Occurrence Indicator' AND _FAORRES = 'Y') OR (_FASTAT IS NOT NULL AND _FASTAT = 'NOT
+    DONE') OR _FACAT IS NULL OR _FACAT <> 'REACTOGENICITY') AND NOT(_ATPTREF = 'Vaccination 2' AND _DOSE2FL
+    = 'N') AND _ADSL IS NOT NULL)
+  derivations:
+    STUDYID:
+      value: FACE.STUDYID
+    USUBJID:
+      value: FACE.USUBJID
+    _DOMAIN:
+      value: '''FA'''
+    _DTC:
+      value: FACE.FADTC
+    _FADY:
+      value: FACE.FADY
+    _VSDY:
+      value: null
+    _FATPTREF:
+      value: FACE.FATPTREF
+    _VSTPTREF:
+      value: null
+    _FATPT:
+      value: FACE.FATPT
+    _VSTPT:
+      value: null
+    _FAOBJ:
+      value: FACE.FAOBJ
+    _FATEST:
+      value: FACE.FATEST
+    _FATESTCD:
+      value: FACE.FATESTCD
+    _FAORRES:
+      value: FACE.FAORRES
+    _FASTRESC:
+      value: FACE.FASTRESC
+    _FASTRESN:
+      value: FACE.FASTRESN
+    _FASTAT:
+      value: FACE.FASTAT
+    _FASCAT:
+      value: FACE.FASCAT
+    _FACAT:
+      value: FACE.FACAT
+    _FAEVAL:
+      value: FACE.FAEVAL
+    _FATEST_UP:
+      value:
+        str_case:
+          source: _FATEST
+          to: upper
+    _FAORRES_UP:
+      value:
+        str_case:
+          source: _FAORRES
+          to: upper
+    _FASEQ:
+      value: FACE.FASEQ
+    _VSTESTCD:
+      value: null
+    _VSCAT:
+      value: null
+    _VSSCAT:
+      value: null
+    _VSSTRESC:
+      value: null
+    _VSORRESU:
+      value: null
+    _VSSTAT:
+      value: null
+    _VSSEQ:
+      value: null
+    _STRESN_NUM:
+      value: null
+    _ORRES_NUM:
+      value: null
+    _MAAEFL:
+      value: SUPP_P_FACE.MAAEFL
+    _PCD_E:
+      value:
+        case:
+        - when: (_FAOBJ = 'Underarm Gland Swelling or Tenderness')
+          then: '''LYMPH'''
+        - when: (_FAOBJ = 'Pain')
+          then: '''PAIN'''
+        - when: (_FAOBJ = 'Erythema')
+          then: '''ERYTHDIA'''
+        - when: (_FAOBJ = 'Swelling')
+          then: '''SWELLDIA'''
+        - when: (_FAOBJ = 'Headache')
+          then: '''HEADACHE'''
+        - when: (_FAOBJ = 'Fatigue')
+          then: '''FATIGUE'''
+        - when: (_FAOBJ = 'Myalgia')
+          then: '''MYALGIA'''
+        - when: (_FAOBJ = 'Arthralgia')
+          then: '''ARTHRALG'''
+        - when: (_FAOBJ = 'Nausea/Vomiting')
+          then: '''NAUSEA'''
+        - when: (_FAOBJ = 'Chills')
+          then: '''CHILLS'''
+        - when: (_FAOBJ = 'Receive Medical Attention?')
+          then: '''MEDATTEN'''
+        - when: (_FAOBJ IN ('Pyrexia', 'Fever'))
+          then: '''FEVER'''
+        - otherwise: null
+    _PARAMCD:
+      value:
+        case:
+        - when: (_VSTESTCD IN ('TEMP', 'VSALL') OR _FAOBJ IN ('Pyrexia', 'Fever'))
+          then: '''FEVER'''
+        - when: (_FAOBJ = 'Underarm Gland Swelling or Tenderness' AND _FATESTCD = 'SEV')
+          then: '''LYMPH'''
+        - when: (_FAOBJ = 'Pain')
+          then: '''PAIN'''
+        - when: (_FAOBJ = 'Nausea/Vomiting' AND _FATESTCD = 'SEV')
+          then: '''NAUSEA'''
+        - when: (_FAOBJ = 'Erythema' AND (_FATEST_UP IS NOT NULL AND str_contains(_FATEST_UP, 'OCCURRENCE'))
+            AND _FAORRES_UP IN ('N', 'NO'))
+          then: '''ERYTHDIA'''
+        - when: (_FAOBJ = 'Swelling' AND (_FATEST_UP IS NOT NULL AND str_contains(_FATEST_UP, 'OCCURRENCE'))
+            AND _FAORRES_UP IN ('N', 'NO'))
+          then: '''SWELLDIA'''
+        - when: (_FAOBJ = 'Erythema' AND (_FATEST_UP IS NOT NULL AND str_contains(_FATEST_UP, 'INTENSITY')))
+          then: '''ERYTHDIA'''
+        - when: (_FAOBJ = 'Swelling' AND (_FATEST_UP IS NOT NULL AND str_contains(_FATEST_UP, 'INTENSITY')))
+          then: '''SWELLDIA'''
+        - when: (_FAOBJ = 'Erythema' AND _FATEST = 'Longest Diameter')
+          then: '''ERYTHDIA'''
+        - when: (_FAOBJ = 'Swelling' AND _FATEST = 'Longest Diameter')
+          then: '''SWELLDIA'''
+        - when: (_FAOBJ = 'Headache')
+          then: '''HEADACHE'''
+        - when: (_FAOBJ = 'Fatigue')
+          then: '''FATIGUE'''
+        - when: (_FAOBJ = 'Myalgia')
+          then: '''MYALGIA'''
+        - when: (_FAOBJ = 'Arthralgia')
+          then: '''ARTHRALG'''
+        - when: (_FAOBJ = 'Chills')
+          then: '''CHILLS'''
+        - when: (_FAOBJ = 'Receive Medical Attention?')
+          then: '''MEDATTEN'''
+        - when: ((_VSTESTCD IS NOT NULL AND str_contains(_VSTESTCD, '^MEDTA')))
+          then: _VSTESTCD
+        - otherwise: null
+    _PTREF:
+      value:
+        case:
+        - when: (_DOMAIN = 'FA')
+          then: _FATPTREF
+        - otherwise: _VSTPTREF
+    _PTREF_NB:
+      value:
+        str_replace:
+          source: _PTREF
+          pattern: ' '
+          replacement: ''
+    _ATPTREF:
+      value:
+        case:
+        - when: (_PTREF_NB = 'DOSE1')
+          then: '''Vaccination 1'''
+        - when: (_PTREF_NB = 'DOSE2')
+          then: '''Vaccination 2'''
+        - otherwise: null
+    _ATPT:
+      value:
+        case:
+        - when: (_DOMAIN = 'FA' AND _FATPT = 'DAY 1' AND _FAEVAL = 'INVESTIGATOR')
+          then: '''DAY 1, AFTER VACCINATION (AT HOME)'''
+        - when: (_DOMAIN = 'VS')
+          then: _VSTPT
+        - otherwise: _FATPT
+    _ATPTGR1_TOK:
+      value:
+        str_extract:
+          source: _ATPT
+          pattern: ^([^,]*)
+          group: 1
+          no_match: ''
+    _ATPTGR1:
+      value:
+        case:
+        - when: (_ATPTGR1_TOK = 'DAY 1')
+          then: '''DAY 1'''
+        - otherwise: _ATPT
+    _PARCAT1:
+      value:
+        case:
+        - when: (_DOMAIN = 'FA' AND _FASCAT = 'ADMINISTRATION SITE')
+          then: '''LOCAL'''
+        - when: (_DOMAIN = 'FA')
+          then: _FASCAT
+        - otherwise: _VSSCAT
+    _PARCAT1N:
+      value:
+        case:
+        - when: (_PARCAT1 = 'LOCAL')
+          then: 1
+        - when: (_PARCAT1 = 'SYSTEMIC')
+          then: 2
+        - otherwise: null
+    _AVAL_NUM:
+      value: _FASTRESN
+    _AVALC:
+      value: _FASTRESC
+    _AVALC_UP:
+      value:
+        str_case:
+          source: _AVALC
+          to: upper
+    _FAEVAL_NUM:
+      value:
+        case:
+        - when: (_FAEVAL = 'STUDY SUBJECT')
+          then: 1
+        - when: ((_FAEVAL IS NULL OR _FAEVAL IN ('')))
+          then: 2
+        - when: (_FAEVAL = 'INVESTIGATOR')
+          then: 3
+        - otherwise: null
+    _K_FAAE_FA:
+      value: K_FAAE_FA._HIT
+    _K_FAAE_VS:
+      value: K_FAAE_VS._HIT
+    _K_VS_VS:
+      value: null
+    _K_VS_FAAE:
+      value: null
+- id: vs_medtak_rows
+  dataset: VS
+  filter: '1 = 0'
+  derivations:
+    STUDYID:
+      value: VS.STUDYID
+    USUBJID:
+      value: VS.USUBJID
+    _DOMAIN:
+      value: '''VS'''
+    _DTC:
+      value: VS.VSDTC
+    _FADY:
+      value: null
+    _VSDY:
+      value: VS.VSDY
+    _FATPTREF:
+      value: null
+    _VSTPTREF:
+      value: VS.VSTPTREF
+    _FATPT:
+      value: null
+    _VSTPT:
+      value: VS.VSTPT
+    _FAOBJ:
+      value: null
+    _FATEST:
+      value: null
+    _FATESTCD:
+      value: null
+    _FAORRES:
+      value: null
+    _FASTRESC:
+      value: null
+    _FASTRESN:
+      value: null
+    _FASTAT:
+      value: null
+    _FASCAT:
+      value: null
+    _FACAT:
+      value: null
+    _FAEVAL:
+      value: ''''''
+    _FATEST_UP:
+      value:
+        str_case:
+          source: _FATEST
+          to: upper
+    _FAORRES_UP:
+      value:
+        str_case:
+          source: _FAORRES
+          to: upper
+    _FASEQ:
+      value: null
+    _VSTESTCD:
+      value: '''MEDTAK'''
+    _VSCAT:
+      value: VS.VSCAT
+    _VSSCAT:
+      value: VS.VSSCAT
+    _VSSTRESC:
+      value: VS.VSSTRESC
+    _VSORRESU:
+      value: VS.VSORRESU
+    _VSSTAT:
+      value: VS.VSSTAT
+    _VSSEQ:
+      value: VS.VSSEQ
+    _STRESN_NUM:
+      value: VS.VSSTRESN
+      unconvertible: null
+    _ORRES_NUM:
+      value: VS.VSORRES
+      unconvertible: null
+    _MAAEFL:
+      value: null
+    _PCD_E:
+      value: null
+    _PARAMCD:
+      value: '''MEDTAK'''
+    _PTREF:
+      value:
+        case:
+        - when: (_DOMAIN = 'FA')
+          then: _FATPTREF
+        - otherwise: _VSTPTREF
+    _PTREF_NB:
+      value:
+        str_replace:
+          source: _PTREF
+          pattern: ' '
+          replacement: ''
+    _ATPTREF:
+      value:
+        case:
+        - when: (_PTREF_NB = 'DOSE1')
+          then: '''Vaccination 1'''
+        - when: (_PTREF_NB = 'DOSE2')
+          then: '''Vaccination 2'''
+        - otherwise: null
+    _ATPT:
+      value:
+        case:
+        - when: (_DOMAIN = 'FA' AND _FATPT = 'DAY 1' AND _FAEVAL = 'INVESTIGATOR')
+          then: '''DAY 1, AFTER VACCINATION (AT HOME)'''
+        - when: (_DOMAIN = 'VS')
+          then: _VSTPT
+        - otherwise: _FATPT
+    _ATPTGR1_TOK:
+      value:
+        str_extract:
+          source: _ATPT
+          pattern: ^([^,]*)
+          group: 1
+          no_match: ''
+    _ATPTGR1:
+      value:
+        case:
+        - when: (_ATPTGR1_TOK = 'DAY 1')
+          then: '''DAY 1'''
+        - otherwise: _ATPT
+    _PARCAT1:
+      value:
+        case:
+        - when: (_DOMAIN = 'FA' AND _FASCAT = 'ADMINISTRATION SITE')
+          then: '''LOCAL'''
+        - when: (_DOMAIN = 'FA')
+          then: _FASCAT
+        - otherwise: _VSSCAT
+    _PARCAT1N:
+      value:
+        case:
+        - when: (_PARCAT1 = 'LOCAL')
+          then: 1
+        - when: (_PARCAT1 = 'SYSTEMIC')
+          then: 2
+        - otherwise: null
+    _AVAL_NUM:
+      value: null
+    _AVALC:
+      value: '''Y'''
+    _AVALC_UP:
+      value:
+        str_case:
+          source: _AVALC
+          to: upper
+    _FAEVAL_NUM:
+      value:
+        case:
+        - when: (_FAEVAL = 'STUDY SUBJECT')
+          then: 1
+        - when: ((_FAEVAL IS NULL OR _FAEVAL IN ('')))
+          then: 2
+        - when: (_FAEVAL = 'INVESTIGATOR')
+          then: 3
+        - otherwise: null
+    _K_FAAE_FA:
+      value: null
+    _K_FAAE_VS:
+      value: null
+    _K_VS_VS:
+      value: null
+    _K_VS_FAAE:
+      value: null
+- id: vs_medtakp_rows
+  dataset: VS
+  filter: '1 = 0'
+  derivations:
+    STUDYID:
+      value: VS.STUDYID
+    USUBJID:
+      value: VS.USUBJID
+    _DOMAIN:
+      value: '''VS'''
+    _DTC:
+      value: VS.VSDTC
+    _FADY:
+      value: null
+    _VSDY:
+      value: VS.VSDY
+    _FATPTREF:
+      value: null
+    _VSTPTREF:
+      value: VS.VSTPTREF
+    _FATPT:
+      value: null
+    _VSTPT:
+      value: VS.VSTPT
+    _FAOBJ:
+      value: null
+    _FATEST:
+      value: null
+    _FATESTCD:
+      value: null
+    _FAORRES:
+      value: null
+    _FASTRESC:
+      value: null
+    _FASTRESN:
+      value: null
+    _FASTAT:
+      value: null
+    _FASCAT:
+      value: null
+    _FACAT:
+      value: null
+    _FAEVAL:
+      value: ''''''
+    _FATEST_UP:
+      value:
+        str_case:
+          source: _FATEST
+          to: upper
+    _FAORRES_UP:
+      value:
+        str_case:
+          source: _FAORRES
+          to: upper
+    _FASEQ:
+      value: null
+    _VSTESTCD:
+      value: '''MEDTAKP'''
+    _VSCAT:
+      value: VS.VSCAT
+    _VSSCAT:
+      value: VS.VSSCAT
+    _VSSTRESC:
+      value: VS.VSSTRESC
+    _VSORRESU:
+      value: VS.VSORRESU
+    _VSSTAT:
+      value: VS.VSSTAT
+    _VSSEQ:
+      value: VS.VSSEQ
+    _STRESN_NUM:
+      value: VS.VSSTRESN
+      unconvertible: null
+    _ORRES_NUM:
+      value: VS.VSORRES
+      unconvertible: null
+    _MAAEFL:
+      value: null
+    _PCD_E:
+      value: null
+    _PARAMCD:
+      value: '''MEDTAKP'''
+    _PTREF:
+      value:
+        case:
+        - when: (_DOMAIN = 'FA')
+          then: _FATPTREF
+        - otherwise: _VSTPTREF
+    _PTREF_NB:
+      value:
+        str_replace:
+          source: _PTREF
+          pattern: ' '
+          replacement: ''
+    _ATPTREF:
+      value:
+        case:
+        - when: (_PTREF_NB = 'DOSE1')
+          then: '''Vaccination 1'''
+        - when: (_PTREF_NB = 'DOSE2')
+          then: '''Vaccination 2'''
+        - otherwise: null
+    _ATPT:
+      value:
+        case:
+        - when: (_DOMAIN = 'FA' AND _FATPT = 'DAY 1' AND _FAEVAL = 'INVESTIGATOR')
+          then: '''DAY 1, AFTER VACCINATION (AT HOME)'''
+        - when: (_DOMAIN = 'VS')
+          then: _VSTPT
+        - otherwise: _FATPT
+    _ATPTGR1_TOK:
+      value:
+        str_extract:
+          source: _ATPT
+          pattern: ^([^,]*)
+          group: 1
+          no_match: ''
+    _ATPTGR1:
+      value:
+        case:
+        - when: (_ATPTGR1_TOK = 'DAY 1')
+          then: '''DAY 1'''
+        - otherwise: _ATPT
+    _PARCAT1:
+      value:
+        case:
+        - when: (_DOMAIN = 'FA' AND _FASCAT = 'ADMINISTRATION SITE')
+          then: '''LOCAL'''
+        - when: (_DOMAIN = 'FA')
+          then: _FASCAT
+        - otherwise: _VSSCAT
+    _PARCAT1N:
+      value:
+        case:
+        - when: (_PARCAT1 = 'LOCAL')
+          then: 1
+        - when: (_PARCAT1 = 'SYSTEMIC')
+          then: 2
+        - otherwise: null
+    _AVAL_NUM:
+      value: null
+    _AVALC:
+      value: '''Y'''
+    _AVALC_UP:
+      value:
+        str_case:
+          source: _AVALC
+          to: upper
+    _FAEVAL_NUM:
+      value:
+        case:
+        - when: (_FAEVAL = 'STUDY SUBJECT')
+          then: 1
+        - when: ((_FAEVAL IS NULL OR _FAEVAL IN ('')))
+          then: 2
+        - when: (_FAEVAL = 'INVESTIGATOR')
+          then: 3
+        - otherwise: null
+    _K_FAAE_FA:
+      value: null
+    _K_FAAE_VS:
+      value: null
+    _K_VS_VS:
+      value: null
+    _K_VS_FAAE:
+      value: null
+- id: vs_medtakt_rows
+  dataset: VS
+  filter: '1 = 0'
+  derivations:
+    STUDYID:
+      value: VS.STUDYID
+    USUBJID:
+      value: VS.USUBJID
+    _DOMAIN:
+      value: '''VS'''
+    _DTC:
+      value: VS.VSDTC
+    _FADY:
+      value: null
+    _VSDY:
+      value: VS.VSDY
+    _FATPTREF:
+      value: null
+    _VSTPTREF:
+      value: VS.VSTPTREF
+    _FATPT:
+      value: null
+    _VSTPT:
+      value: VS.VSTPT
+    _FAOBJ:
+      value: null
+    _FATEST:
+      value: null
+    _FATESTCD:
+      value: null
+    _FAORRES:
+      value: null
+    _FASTRESC:
+      value: null
+    _FASTRESN:
+      value: null
+    _FASTAT:
+      value: null
+    _FASCAT:
+      value: null
+    _FACAT:
+      value: null
+    _FAEVAL:
+      value: ''''''
+    _FATEST_UP:
+      value:
+        str_case:
+          source: _FATEST
+          to: upper
+    _FAORRES_UP:
+      value:
+        str_case:
+          source: _FAORRES
+          to: upper
+    _FASEQ:
+      value: null
+    _VSTESTCD:
+      value: '''MEDTAKT'''
+    _VSCAT:
+      value: VS.VSCAT
+    _VSSCAT:
+      value: VS.VSSCAT
+    _VSSTRESC:
+      value: VS.VSSTRESC
+    _VSORRESU:
+      value: VS.VSORRESU
+    _VSSTAT:
+      value: VS.VSSTAT
+    _VSSEQ:
+      value: VS.VSSEQ
+    _STRESN_NUM:
+      value: VS.VSSTRESN
+      unconvertible: null
+    _ORRES_NUM:
+      value: VS.VSORRES
+      unconvertible: null
+    _MAAEFL:
+      value: null
+    _PCD_E:
+      value: null
+    _PARAMCD:
+      value: '''MEDTAKT'''
+    _PTREF:
+      value:
+        case:
+        - when: (_DOMAIN = 'FA')
+          then: _FATPTREF
+        - otherwise: _VSTPTREF
+    _PTREF_NB:
+      value:
+        str_replace:
+          source: _PTREF
+          pattern: ' '
+          replacement: ''
+    _ATPTREF:
+      value:
+        case:
+        - when: (_PTREF_NB = 'DOSE1')
+          then: '''Vaccination 1'''
+        - when: (_PTREF_NB = 'DOSE2')
+          then: '''Vaccination 2'''
+        - otherwise: null
+    _ATPT:
+      value:
+        case:
+        - when: (_DOMAIN = 'FA' AND _FATPT = 'DAY 1' AND _FAEVAL = 'INVESTIGATOR')
+          then: '''DAY 1, AFTER VACCINATION (AT HOME)'''
+        - when: (_DOMAIN = 'VS')
+          then: _VSTPT
+        - otherwise: _FATPT
+    _ATPTGR1_TOK:
+      value:
+        str_extract:
+          source: _ATPT
+          pattern: ^([^,]*)
+          group: 1
+          no_match: ''
+    _ATPTGR1:
+      value:
+        case:
+        - when: (_ATPTGR1_TOK = 'DAY 1')
+          then: '''DAY 1'''
+        - otherwise: _ATPT
+    _PARCAT1:
+      value:
+        case:
+        - when: (_DOMAIN = 'FA' AND _FASCAT = 'ADMINISTRATION SITE')
+          then: '''LOCAL'''
+        - when: (_DOMAIN = 'FA')
+          then: _FASCAT
+        - otherwise: _VSSCAT
+    _PARCAT1N:
+      value:
+        case:
+        - when: (_PARCAT1 = 'LOCAL')
+          then: 1
+        - when: (_PARCAT1 = 'SYSTEMIC')
+          then: 2
+        - otherwise: null
+    _AVAL_NUM:
+      value: null
+    _AVALC:
+      value: '''Y'''
+    _AVALC_UP:
+      value:
+        str_case:
+          source: _AVALC
+          to: upper
+    _FAEVAL_NUM:
+      value:
+        case:
+        - when: (_FAEVAL = 'STUDY SUBJECT')
+          then: 1
+        - when: ((_FAEVAL IS NULL OR _FAEVAL IN ('')))
+          then: 2
+        - when: (_FAEVAL = 'INVESTIGATOR')
+          then: 3
+        - otherwise: null
+    _K_FAAE_FA:
+      value: null
+    _K_FAAE_VS:
+      value: null
+    _K_VS_VS:
+      value: null
+    _K_VS_FAAE:
+      value: null
+submission:
+  has_no_data: false
+  label: Solicited AR post D7 Analysis Dataset
+  class: BASIC DATA STRUCTURE
+  structure: One record per subject, per parameter, per analysis timepoint
+  repeating: true
+  reference_data: false
+  non_standard: false

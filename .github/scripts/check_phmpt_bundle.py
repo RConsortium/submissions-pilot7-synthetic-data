@@ -72,7 +72,9 @@ ALLOWED = [re.compile(p) for p in (
     r"phmpt/scripts/[a-z0-9_/]+\.py",
     r"phmpt/scripts/define/repro/[a-z0-9_]+\.yaml",
     rf"phmpt/{_S}/spec/yamaa/base/[a-z0-9_-]+\.yaml",
-    rf"phmpt/{_S}/{_CUT}/spec/yamaa/(helper/)?[a-z0-9_-]+\.yaml",
+    rf"phmpt/{_S}/{_CUT}/spec/yamaa/(resolved/)?(helper/)?[a-z0-9_-]+\.yaml",
+    # A resolved spec's record (phmpt/scripts/specs/resolve_specs.py): digests, layers, lines.
+    rf"phmpt/{_S}/{_CUT}/spec/yamaa/resolved/(helper/)?[a-z0-9_-]+\.inspection\.json",
     r"docs/phmpt/(evidence|columns)\.json",
     r"docs/phmpt/(index|results|coverage|glossary)\.md",
     r"docs/phmpt/findings/[a-z0-9-]+\.md",
@@ -84,7 +86,9 @@ DENIED_SUFFIXES = {".parquet", ".xpt", ".jmp", ".sas", ".sas7bdat", ".pdf", ".xs
 # Where the kit keeps sponsor programs (`reproduce.py fetch --programs`) and documents. FDA
 # released the programs as .txt, a suffix the kit's own files use, so the folder is denied.
 DENIED_FOLDER = re.compile(rf"phmpt/{_S}/spec/source/")
-MAX_BYTES = 20_000_000
+# The resolved specs (phmpt/DECISIONS.md, "Resolved specs are committed", 2026-11-28) take
+# about 14 MB of the bundle; the cap stays well below what a dump of PHMPT data would need.
+MAX_BYTES = 40_000_000
 SHINGLE = 12
 PLACEHOLDER = "Withheld from publication: the received define states this text."
 WITHHELD_KEYS = ("method", "description")

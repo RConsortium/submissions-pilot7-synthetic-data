@@ -1,0 +1,772 @@
+# Resolved by yamaa 0.9.0 from the layers its .inspection.json lists, by
+# scripts/specs/resolve_specs.py. Edit the layers, not this file, then rerun it.
+yamaa: '1.0'
+type: spec
+model: ADaM
+domain: ADSYMPTV
+keys:
+- USUBJID
+- RECSEQ
+input:
+  CE:
+    path: <sdtm-dir>/ce.parquet
+    relative_to: declaring
+    empty_string: missing
+  FA:
+    path: <sdtm-dir>/face.parquet
+    relative_to: declaring
+    empty_string: missing
+  HO:
+    path: <sdtm-dir>/ho.parquet
+    relative_to: declaring
+    empty_string: missing
+  MB:
+    path: <sdtm-dir>/mb.parquet
+    relative_to: declaring
+    empty_string: missing
+  PR:
+    path: <sdtm-dir>/pr.parquet
+    relative_to: declaring
+    empty_string: missing
+  VS:
+    path: <work-dir>/vs.parquet
+    relative_to: declaring
+    schema: ../../../../../s135/spec/yamaa/resolved/helper/sdtm_vs.yaml
+    empty_string: missing
+output:
+  path: <work-dir>/adsympt_vismap.parquet
+  relative_to: declaring
+  columns:
+  - DOMAIN
+  - USUBJID
+  - RECSEQ
+  - VISITNUM
+  - VISIT
+  - ASTDT
+  - AENDT
+  - AK
+  - EK
+  - SURVFL
+  - WALKFL
+  - AVISITN
+  - AVISIT
+  - CLSPFL
+intermediates:
+- id: _FA_DATES
+  dataset: FA
+  key:
+    USUBJID: FA.USUBJID
+    VISITNUM: FA.VISITNUM
+    VISIT: FA.VISIT
+  filter: FA.FATESTCD IN ('FSYMDATE', 'LSYMDATE', 'SYMONGO') AND FA.FACAT = 'EFFICACY'
+  pivot:
+    name: FATESTCD
+    value: FAORRES
+    fields:
+    - FSYMDATE
+    - LSYMDATE
+    - SYMONGO
+- id: _FA_V
+  dataset: FA
+  filter: FA.FACAT = 'EFFICACY' AND FA.FATESTCD NOT IN ('FSYMDATE', 'LSYMDATE', 'SYMONGO') AND (FA._OBJ
+    IN ('CHILLS', 'DIARRHEA', 'FEVER', 'NEW LOSS OF TASTE OR SMELL', 'NEW OR INCREASED COUGH', 'NEW OR
+    INCREASED MUSCLE PAIN', 'NEW OR INCREASED SHORTNESS OF BREATH', 'NEW OR INCREASED SORE THROAT', 'VOMITING',
+    'LOSS OF TASTE/SMELL', 'NEW OR INCREASED NASAL CONGESTION', 'NASAL CONGESTION', 'NEW OR INCREASED
+    NASAL DISCHARGE', 'NEW OR INCREASED SPUTUM PRODUCTION', 'NEW OR INCREASED WHEEZING', 'WHEEZING', 'FATIGUE',
+    'HEADACHE', 'NAUSEA', 'RHINORRHOEA') OR str_contains(FA._OBJ, 'RUNNY NOSE'))
+  columns:
+  - _USUBJID
+  - _VISITNUM
+  - _VISIT
+  - _FSYM
+  - _LSYM
+  derivations:
+    _OBJ:
+      type: str
+      derivation:
+        str_case:
+          source: FA.FAOBJ
+          to: upper
+    _USUBJID:
+      type: str
+      derivation: FA.USUBJID
+    _VISITNUM:
+      type: float
+      derivation: FA.VISITNUM
+    _VISIT:
+      type: str
+      derivation: FA.VISIT
+    _FSYM:
+      type: str
+      derivation: _FA_DATES.FSYMDATE
+    _LSYM:
+      type: str
+      derivation: _FA_DATES.LSYMDATE
+- id: _MB_V
+  dataset: MB
+  filter: ((MB._MBTEST_U = 'SEVERE ACUTE RESP SYNDROME CORONAVIRUS 2' AND MB._MBMETHOD_U = 'IMMUNOCHROMATOGRAPHY')
+    OR (MB._MBTEST_U IN ('CEPHEID RT-PCR ASSAY FOR SARS-COV-2', 'CEPHEID RT-PCR ASSAY OF SARS-COV-2')
+    AND MB._MBMETHOD_U = 'REVERSE TRANSCRIPTASE PCR')) AND MB.MBTESTCD IN ('SARSCOV2', 'RTCOV2NS')
+  columns:
+  - _USUBJID
+  - _VISITNUM
+  - _VISIT
+  - _MBDTC
+  derivations:
+    _USUBJID:
+      type: str
+      derivation: MB.USUBJID
+    _VISITNUM:
+      type: float
+      derivation: MB.VISITNUM
+    _VISIT:
+      type: str
+      derivation: MB.VISIT
+    _MBDTC:
+      type: str
+      derivation: MB.MBDTC
+    _MBTEST_U:
+      type: str
+      derivation:
+        str_case:
+          source: MB.MBTEST
+          to: upper
+    _MBMETHOD_U:
+      type: str
+      derivation:
+        str_case:
+          source: MB.MBMETHOD
+          to: upper
+columns:
+- name: DOMAIN
+  type: str
+  label: Domain of the visit record
+- name: USUBJID
+  type: str
+  label: Unique Subject Identifier
+- name: VISITNUM
+  type: float
+  label: Visit Number
+- name: VISIT
+  type: str
+  label: Visit Name
+- name: ASTDT
+  type: date
+  label: Visit Start Date (the record date for MB and VS)
+- name: AENDT
+  type: date
+  label: Visit End Date
+- name: RECSEQ
+  type: int
+  label: Record Sequence in visit order
+  derivation:
+    value:
+      row_number:
+        window:
+          group_by:
+          - USUBJID
+          order_by:
+          - variable: VISITNUM
+            direction: asc
+          - variable: VISIT
+            direction: asc
+          - variable: ASTDT
+            direction: asc
+          - variable: AENDT
+            direction: asc
+            nulls: first
+          - variable: DOMAIN
+            direction: asc
+- name: _ASE
+  type: int
+  derivation:
+    value:
+      to_epoch_day:
+        source: ASTDT
+- name: _AEE
+  type: int
+  derivation:
+    value:
+      to_epoch_day:
+        source: AENDT
+- name: AK
+  type: int
+  label: Visit Start (epoch day)
+  derivation:
+    value: _ASE
+- name: EK
+  type: int
+  label: Visit End (epoch day, -9999999 if missing)
+  derivation:
+    value:
+      case:
+      - when: _AEE IS NULL
+        then: -9999999
+      - otherwise: _AEE
+- name: _SURVN
+  type: int
+  derivation:
+    value:
+      row_number:
+        window:
+          group_by:
+          - USUBJID
+          - VISITNUM
+          - VISIT
+          - AK
+          - EK
+          order_by:
+          - variable: RECSEQ
+            direction: asc
+- name: SURVFL
+  type: int
+  label: First record of its visit and dates
+  derivation:
+    value:
+      case:
+      - when: _SURVN = 1
+        then: 1
+      - otherwise: 0
+- name: _VNN
+  type: int
+  derivation:
+    value:
+      row_number:
+        window:
+          group_by:
+          - USUBJID
+          - VISITNUM
+          order_by:
+          - variable: RECSEQ
+            direction: asc
+- name: _VN1
+  type: int
+  derivation:
+    value:
+      case:
+      - when: _VNN = 1
+        then: 1
+      - otherwise: 0
+- name: _NVN
+  type: int
+  derivation:
+    value:
+      aggregate:
+        group_by:
+        - USUBJID
+        expr: SUM(_VN1)
+- name: WALKFL
+  type: int
+  label: Record driving the walk
+  derivation:
+    value:
+      case:
+      - when: SURVFL = 1 AND _NVN > 1
+        then: 1
+      - otherwise: 0
+- name: _PRV
+  type: int
+  derivation:
+    value:
+      row_value:
+        source: RECSEQ
+        offset: -1
+        window:
+          group_by:
+          - USUBJID
+          - WALKFL
+          order_by:
+          - variable: AK
+            direction: asc
+          - variable: EK
+            direction: desc
+          - variable: VISITNUM
+            direction: asc
+          - variable: RECSEQ
+            direction: asc
+- name: _NXR
+  type: int
+  derivation:
+    value:
+      row_value:
+        source: RECSEQ
+        offset: 1
+        window:
+          group_by:
+          - USUBJID
+          - WALKFL
+          order_by:
+          - variable: AK
+            direction: asc
+          - variable: EK
+            direction: desc
+          - variable: VISITNUM
+            direction: asc
+          - variable: RECSEQ
+            direction: asc
+- name: _NXVN0
+  type: float
+  derivation:
+    value:
+      row_value:
+        source: VISITNUM
+        offset: 1
+        window:
+          group_by:
+          - USUBJID
+          - WALKFL
+          order_by:
+          - variable: AK
+            direction: asc
+          - variable: EK
+            direction: desc
+          - variable: VISITNUM
+            direction: asc
+          - variable: RECSEQ
+            direction: asc
+- name: _NXV0
+  type: str
+  derivation:
+    value:
+      row_value:
+        source: VISIT
+        offset: 1
+        window:
+          group_by:
+          - USUBJID
+          - WALKFL
+          order_by:
+          - variable: AK
+            direction: asc
+          - variable: EK
+            direction: desc
+          - variable: VISITNUM
+            direction: asc
+          - variable: RECSEQ
+            direction: asc
+- name: _NXA0
+  type: int
+  derivation:
+    value:
+      row_value:
+        source: AK
+        offset: 1
+        window:
+          group_by:
+          - USUBJID
+          - WALKFL
+          order_by:
+          - variable: AK
+            direction: asc
+          - variable: EK
+            direction: desc
+          - variable: VISITNUM
+            direction: asc
+          - variable: RECSEQ
+            direction: asc
+- name: _NXVN
+  type: float
+  derivation:
+    value:
+      case:
+      - when: _NXR IS NULL
+        then: VISITNUM
+      - otherwise: _NXVN0
+- name: _NXV
+  type: str
+  derivation:
+    value:
+      case:
+      - when: _NXR IS NULL
+        then: VISIT
+      - otherwise: _NXV0
+- name: _NXA
+  type: int
+  derivation:
+    value:
+      case:
+      - when: _NXR IS NULL
+        then: AK
+      - otherwise: _NXA0
+- name: _PRAN
+  type: float
+  derivation:
+    value:
+      row_value:
+        source: RAN
+        offset: -1
+        window:
+          group_by:
+          - USUBJID
+          - WALKFL
+          order_by:
+          - variable: AK
+            direction: asc
+          - variable: EK
+            direction: desc
+          - variable: VISITNUM
+            direction: asc
+          - variable: RECSEQ
+            direction: asc
+- name: _PRAV
+  type: str
+  derivation:
+    value:
+      row_value:
+        source: RAV
+        offset: -1
+        window:
+          group_by:
+          - USUBJID
+          - WALKFL
+          order_by:
+          - variable: AK
+            direction: asc
+          - variable: EK
+            direction: desc
+          - variable: VISITNUM
+            direction: asc
+          - variable: RECSEQ
+            direction: asc
+- name: _PREN
+  type: int
+  derivation:
+    value:
+      row_value:
+        source: REN
+        offset: -1
+        window:
+          group_by:
+          - USUBJID
+          - WALKFL
+          order_by:
+          - variable: AK
+            direction: asc
+          - variable: EK
+            direction: desc
+          - variable: VISITNUM
+            direction: asc
+          - variable: RECSEQ
+            direction: asc
+- name: _PRCF
+  type: int
+  derivation:
+    value:
+      row_value:
+        source: RCF
+        offset: -1
+        window:
+          group_by:
+          - USUBJID
+          - WALKFL
+          order_by:
+          - variable: AK
+            direction: asc
+          - variable: EK
+            direction: desc
+          - variable: VISITNUM
+            direction: asc
+          - variable: RECSEQ
+            direction: asc
+- name: _PSAN
+  type: float
+  derivation:
+    value:
+      row_value:
+        source: RHN
+        offset: -1
+        window:
+          group_by:
+          - USUBJID
+          - WALKFL
+          order_by:
+          - variable: AK
+            direction: asc
+          - variable: EK
+            direction: desc
+          - variable: VISITNUM
+            direction: asc
+          - variable: RECSEQ
+            direction: asc
+- name: _PSAV
+  type: str
+  derivation:
+    value:
+      row_value:
+        source: RHV
+        offset: -1
+        window:
+          group_by:
+          - USUBJID
+          - WALKFL
+          order_by:
+          - variable: AK
+            direction: asc
+          - variable: EK
+            direction: desc
+          - variable: VISITNUM
+            direction: asc
+          - variable: RECSEQ
+            direction: asc
+- name: _L4
+  type: int
+  derivation:
+    value:
+      case:
+      - when: _PREN = -9999999
+        then: -3649
+      - otherwise: _PREN + 4
+- name: _NEWW
+  type: int
+  derivation:
+    value:
+      case:
+      - when: _PRV IS NULL
+        then: 0
+      - when: AK >= _L4
+        then: 1
+      - otherwise: 0
+- name: REN
+  type: int
+  derivation:
+    value:
+      case:
+      - when: _PRV IS NULL OR _NEWW = 1
+        then: EK
+      - when: EK > _PREN
+        then: EK
+      - otherwise: _PREN
+- name: _CL0
+  type: int
+  derivation:
+    value:
+      case:
+      - when: _PRV IS NULL OR _NEWW = 1
+        then: 0
+      - when: VISITNUM <> _PRAN OR VISIT <> _PRAV
+        then: 1
+      - otherwise: 2
+- name: _STK
+  type: int
+  derivation:
+    value:
+      case:
+      - when: _CL0 = 1 AND VISITNUM = _NXVN AND VISIT = _NXV AND ((EK = -9999999 AND AK <= _NXA) OR (EK
+          <> -9999999 AND AK <= _NXA AND _NXA <= EK))
+        then: 1
+      - otherwise: 0
+- name: RCF
+  type: int
+  derivation:
+    value:
+      case:
+      - when: _PRV IS NULL
+        then: null
+      - when: _STK = 1
+        then: 1
+      - otherwise: _PRCF
+- name: RHN
+  type: float
+  derivation:
+    value:
+      case:
+      - when: _PRV IS NULL
+        then: null
+      - when: _STK = 1
+        then: _PRAN
+      - otherwise: _PSAN
+- name: RHV
+  type: str
+  derivation:
+    value:
+      case:
+      - when: _PRV IS NULL
+        then: null
+      - when: _STK = 1
+        then: _PRAV
+      - otherwise: _PSAV
+- name: RAN
+  type: float
+  derivation:
+    value:
+      case:
+      - when: _PRV IS NULL
+        then: VISITNUM
+      - when: RCF = 1
+        then: RHN
+      - when: _NEWW = 1
+        then: VISITNUM
+      - otherwise: _PRAN
+- name: RAV
+  type: str
+  derivation:
+    value:
+      case:
+      - when: _PRV IS NULL
+        then: VISIT
+      - when: RCF = 1
+        then: RHV
+      - when: _NEWW = 1
+        then: VISIT
+      - otherwise: _PRAV
+- name: CLSPFL
+  type: str
+  label: Collapsed Visit Flag
+  derivation:
+    value:
+      case:
+      - when: WALKFL = 1 AND (RCF = 1 OR _CL0 = 1)
+        then: '''Y'''
+- name: AVISITN
+  type: float
+  label: Analysis Visit (N)
+  derivation:
+    value:
+      case:
+      - when: WALKFL = 1
+        then: RAN
+- name: AVISIT
+  type: str
+  label: Analysis Visit
+  derivation:
+    value:
+      case:
+      - when: WALKFL = 1
+        then: RAV
+rows:
+- id: ce
+  dataset: CE
+  filter: CE.CECAT = 'SEVERE COVID-19 ILLNESS' AND CE.CESCAT IN ('SIGNIFICANT ACUTE RENAL DYSFUNCTION',
+    'SIGNIFICANT ACUTE HEPATIC DYSFUNCTION', 'SIGNIFICANT ACUTE NEUROLOGIC DYSFUNCTION') AND VISITNUM
+    IS NOT NULL AND VISIT IS NOT NULL AND VISIT NOT IN ('V1_DAY1_VAX1_L', 'V2_VAX2_L') AND ASTDT IS NOT
+    NULL
+  derivations:
+    DOMAIN:
+      value: '''CE'''
+    USUBJID:
+      value: CE.USUBJID
+    VISITNUM:
+      value: CE.VISITNUM
+    VISIT:
+      value: CE.VISIT
+    ASTDT:
+      value:
+        to_date:
+          source: CE.CESTDTC
+    AENDT:
+      value:
+        to_date:
+          source: CE.CEENDTC
+- id: fa
+  dataset: _FA_V
+  group_by:
+  - _FA_V._USUBJID
+  - _FA_V._VISITNUM
+  - _FA_V._VISIT
+  - _FA_V._FSYM
+  - _FA_V._LSYM
+  filter: VISITNUM IS NOT NULL AND VISIT IS NOT NULL AND VISIT NOT IN ('V1_DAY1_VAX1_L', 'V2_VAX2_L')
+    AND ASTDT IS NOT NULL
+  derivations:
+    DOMAIN:
+      value: '''FA'''
+    USUBJID:
+      value: _FA_V._USUBJID
+    VISITNUM:
+      value: _FA_V._VISITNUM
+    VISIT:
+      value: _FA_V._VISIT
+    ASTDT:
+      value:
+        to_date:
+          source: _FA_V._FSYM
+    AENDT:
+      value:
+        to_date:
+          source: _FA_V._LSYM
+- id: ho
+  dataset: HO
+  filter: HO.HOTERM = 'ICU' AND VISITNUM IS NOT NULL AND VISIT IS NOT NULL AND VISIT NOT IN ('V1_DAY1_VAX1_L',
+    'V2_VAX2_L') AND ASTDT IS NOT NULL
+  derivations:
+    DOMAIN:
+      value: '''HO'''
+    USUBJID:
+      value: HO.USUBJID
+    VISITNUM:
+      value: HO.VISITNUM
+    VISIT:
+      value: HO.VISIT
+    ASTDT:
+      value:
+        to_date:
+          source: HO.HOSTDTC
+    AENDT:
+      value:
+        to_date:
+          source: HO.HOENDTC
+- id: mb
+  dataset: _MB_V
+  group_by:
+  - _MB_V._USUBJID
+  - _MB_V._VISITNUM
+  - _MB_V._VISIT
+  - _MB_V._MBDTC
+  filter: VISITNUM IS NOT NULL AND VISIT IS NOT NULL AND VISIT NOT IN ('V1_DAY1_VAX1_L', 'V2_VAX2_L')
+    AND ASTDT IS NOT NULL
+  derivations:
+    DOMAIN:
+      value: '''MB'''
+    USUBJID:
+      value: _MB_V._USUBJID
+    VISITNUM:
+      value: _MB_V._VISITNUM
+    VISIT:
+      value: _MB_V._VISIT
+    ASTDT:
+      value:
+        to_date:
+          source: _MB_V._MBDTC
+    AENDT:
+      value: null
+- id: pr
+  dataset: PR
+  filter: PR.PRCAT = 'GENERAL NON-DRUG TREATMENT' AND PR.PRTRT IS NOT NULL AND VISITNUM IS NOT NULL AND
+    VISIT IS NOT NULL AND VISIT NOT IN ('V1_DAY1_VAX1_L', 'V2_VAX2_L') AND ASTDT IS NOT NULL
+  derivations:
+    DOMAIN:
+      value: '''PR'''
+    USUBJID:
+      value: PR.USUBJID
+    VISITNUM:
+      value: PR.VISITNUM
+    VISIT:
+      value: PR.VISIT
+    ASTDT:
+      value:
+        to_date:
+          source: PR.PRSTDTC
+    AENDT:
+      value:
+        to_date:
+          source: PR.PRENDTC
+- id: vs
+  dataset: VS
+  filter: VS.VSCAT = 'GENERAL VITAL SIGNS' AND VS.VSTESTCD IN ('RESP', 'HR', 'OXYSAT', 'DIABP', 'SYSBP')
+    AND VS.VISITNUM < 60747 AND (VS.VSSTRESN IS NOT NULL OR VS.VSSTRESC <> '') AND VISITNUM IS NOT NULL
+    AND VISIT IS NOT NULL AND VISIT NOT IN ('V1_DAY1_VAX1_L', 'V2_VAX2_L') AND ASTDT IS NOT NULL
+  derivations:
+    DOMAIN:
+      value: '''VS'''
+    USUBJID:
+      value: VS.USUBJID
+    VISITNUM:
+      value: VS.VISITNUM
+    VISIT:
+      value: VS.VISIT
+    ASTDT:
+      value:
+        to_date:
+          source: VS.VSDTC
+    AENDT:
+      value: null

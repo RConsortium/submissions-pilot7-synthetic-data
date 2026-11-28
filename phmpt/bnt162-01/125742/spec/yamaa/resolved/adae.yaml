@@ -1,0 +1,2112 @@
+# Resolved by yamaa 0.9.0 from the layers its .inspection.json lists, by
+# scripts/specs/resolve_specs.py. Edit the layers, not this file, then rerun it.
+yamaa: '1.0'
+type: spec
+model: ADaM
+domain: ADAE
+keys:
+- STUDYID
+- USUBJID
+- AESEQ
+input:
+  AE:
+    path: <sdtm-dir>/ae.parquet
+    relative_to: declaring
+    empty_string: missing
+  SUPPAE:
+    path: <sdtm-dir>/suppae.parquet
+    relative_to: declaring
+    empty_string: missing
+  ADSL:
+    path: <adam-dir>/adsl.parquet
+    relative_to: declaring
+    empty_string: missing
+    key:
+    - STUDYID
+    - USUBJID
+output:
+  path: <adam-dir>/adae-yamaa.parquet
+  relative_to: declaring
+  columns:
+  - STUDYID
+  - USUBJID
+  - SUBJID
+  - SUBJIDN
+  - COHORT
+  - COHORTN
+  - AGEGR1
+  - AGEGR1N
+  - COHCAT1
+  - COHCAT1N
+  - COHCAT2
+  - COHCAT2N
+  - GROUP
+  - GROUPN
+  - TRTP
+  - TRTPN
+  - TRTA
+  - TRTAN
+  - AESEQ
+  - AEGRPID
+  - AESPID
+  - AETERM
+  - AEMODIFY
+  - AELLT
+  - AELLTCD
+  - AEDECOD
+  - AEPTCD
+  - AEHLT
+  - AEHLTCD
+  - AEHLGT
+  - AEHLGTCD
+  - AECAT
+  - AEBODSYS
+  - AEBDSYCD
+  - AESOC
+  - AESOCCD
+  - AESEV
+  - AETOXGR
+  - ASEV
+  - ASEVN
+  - AESER
+  - AESERN
+  - AEACN
+  - AACN
+  - AACNN
+  - AEREL
+  - AREL
+  - ARELN
+  - AEOUT
+  - AOUT
+  - AOUTN
+  - AESCONG
+  - AESDISAB
+  - AESDTH
+  - AESHOSP
+  - AESLIFE
+  - AESMIE
+  - AECONTRT
+  - AETRTEM
+  - AEDLT
+  - AEEPRELI
+  - AEEMREL
+  - AEEMS
+  - AEEMSREL
+  - AEEMSER
+  - AEEMSERR
+  - PTDIAFL
+  - AESTDTC
+  - ASTDT
+  - ASTTM
+  - ASTDTM
+  - AEENDTC
+  - AENDT
+  - AENTM
+  - AENDTM
+  - AESTDY
+  - ASTDY
+  - AEENDY
+  - AENDY
+  - ADURN
+  - ADURU
+  - LSTDD
+  - AEENRTPT
+  - AEENTPT
+  - TRTEMFL
+  - TMINT1FL
+  - TMINT2FL
+  - TMINT3FL
+  - TMINT4FL
+  - TMINT5FL
+  - EPOCH
+  - AGE
+  - AGEU
+  - SEX
+  - SEXN
+  - RACE
+  - RACEN
+  - SCRFL
+  - SCRFN
+  - SAFFL
+  - SAFFN
+  - SAFBFL
+  - SAFBFN
+  - IMMFL
+  - IMMFN
+  - PPROTFL
+  - PPROTFN
+  - CP7FL
+  - CP7FN
+  - CPBP28FL
+  - CPBP28FN
+  - CB7FL
+  - CB7FN
+  - CB28FL
+  - CB28FN
+  - CPB28FL
+  - CPB28FN
+  - COMPLFL
+  - COMPLFN
+  - TRTSDT
+  - TRTSTM
+  - TRTSDTM
+  - TRTEDT
+  - TRTETM
+  - TRTEDTM
+  - PRIMDT
+  - PRIMTM
+  - PRIMDTM
+  - BOIMDT
+  - BOIMTM
+  - BOIMDTM
+  - ALLOCDT
+  - ALLOCTM
+  - ALLOCDTM
+  order_by:
+  - variable: USUBJID
+    direction: asc
+  - variable: AESEQ
+    direction: asc
+intermediates:
+- id: SUPPAE_P
+  dataset: SUPPAE
+  key:
+  - STUDYID
+  - USUBJID
+  - AESEQ
+  filter: SUPPAE.QNAM IN ('AETRTEM', 'AE_DLT', 'AEEPRELI') AND SUPPAE.IDVAR = 'AESEQ'
+  pivot:
+    name: QNAM
+    value: QVAL
+    fields:
+    - AETRTEM
+    - AE_DLT
+    - AEEPRELI
+  derivations:
+    AESEQ:
+      type: int
+      derivation: SUPPAE.IDVARVAL
+columns:
+- name: STUDYID
+  type: str
+  label: Study Identifier
+  derivation:
+    value: AE.STUDYID
+  submission:
+    core: Req
+    mandatory: true
+    length: 9
+    origins:
+    - type: Predecessor
+      description: AE.STUDYID
+- name: USUBJID
+  type: str
+  label: Unique Subject Identifier
+  derivation:
+    value: AE.USUBJID
+  submission:
+    core: Req
+    mandatory: true
+    length: 21
+    origins:
+    - type: Predecessor
+      description: AE.USUBJID
+- name: SUBJID
+  type: str
+  label: Subject Identifier for the Study
+  derivation:
+    value: ADSL.SUBJID
+  submission:
+    core: Req
+    mandatory: true
+    length: 5
+    origins:
+    - type: Predecessor
+      description: ADSL.SUBJID
+- name: AGE
+  type: int
+  label: Age
+  derivation:
+    value: ADSL.AGE
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    display_format: '3.'
+    origins:
+    - type: Predecessor
+      description: ADSL.AGE
+- name: AGEU
+  type: str
+  label: Age Units
+  derivation:
+    value: ADSL.AGEU
+  submission:
+    core: Req
+    mandatory: true
+    length: 5
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEU
+- name: SEX
+  type: str
+  label: Sex
+  derivation:
+    value: ADSL.SEX
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.SEX
+- name: RACE
+  type: str
+  label: Race
+  derivation:
+    value: ADSL.RACE
+  submission:
+    core: Req
+    mandatory: true
+    length: 25
+    origins:
+    - type: Predecessor
+      description: ADSL.RACE
+- name: SUBJIDN
+  type: int
+  label: Subject Identifier for the Study (N)
+  derivation:
+    value: ADSL.SUBJIDN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.SUBJIDN
+- name: COHORT
+  type: str
+  label: Cohort
+  derivation:
+    value: ADSL.COHORT
+  submission:
+    core: Req
+    mandatory: true
+    length: 9
+    origins:
+    - type: Predecessor
+      description: ADSL.COHORT
+- name: COHORTN
+  type: int
+  label: Cohort (N)
+  derivation:
+    value: ADSL.COHORTN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.COHORTN
+- name: GROUP
+  type: str
+  label: Group
+  derivation:
+    value: ADSL.GROUP
+  submission:
+    core: Req
+    mandatory: true
+    length: 12
+    origins:
+    - type: Predecessor
+      description: ADSL.GROUP
+- name: GROUPN
+  type: int
+  label: Group (N)
+  derivation:
+    value: ADSL.GROUPN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.GROUPN
+- name: TRTP
+  type: str
+  label: Planned Treatment
+  derivation:
+    value: ADSL.TRT01P
+  submission:
+    core: Req
+    mandatory: true
+    length: 13
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01P
+- name: TRTPN
+  type: int
+  label: Planned Treatment (N)
+  derivation:
+    value: ADSL.TRT01PN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01PN
+- name: TRTA
+  type: str
+  label: Actual Treatment
+  derivation:
+    value: ADSL.TRT01A
+  submission:
+    core: Req
+    mandatory: true
+    length: 13
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01A
+- name: TRTAN
+  type: int
+  label: Actual Treatment (N)
+  derivation:
+    value: ADSL.TRT01AN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01AN
+- name: AESEQ
+  type: int
+  label: Sequence Number
+  derivation:
+    value: AE.AESEQ
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: AE.AESEQ
+- name: AEGRPID
+  type: str
+  label: Group ID
+  derivation:
+    value: AE.AEGRPID
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Predecessor
+      description: AE.AEGRPID
+- name: AESPID
+  type: str
+  label: Sponsor-Defined Identifier
+  derivation:
+    value: AE.AESPID
+  submission:
+    core: Req
+    mandatory: true
+    length: 2
+    origins:
+    - type: Predecessor
+      description: AE.AESPID
+- name: AETERM
+  type: str
+  label: Reported Term for the Adverse Event
+  derivation:
+    value: AE.AETERM
+  submission:
+    core: Req
+    mandatory: true
+    length: 145
+    origins:
+    - type: Predecessor
+      description: AE.AETERM
+- name: AEMODIFY
+  type: str
+  label: Modified Reported Term
+  derivation:
+    value: AE.AEMODIFY
+  submission:
+    core: Perm
+    mandatory: false
+    length: 37
+    origins:
+    - type: Predecessor
+      description: AE.AEMODIFY
+- name: AELLT
+  type: str
+  label: Lowest Level Term
+  derivation:
+    value: AE.AELLT
+  submission:
+    core: Req
+    mandatory: true
+    length: 37
+    origins:
+    - type: Predecessor
+      description: AE.AELLT
+- name: AELLTCD
+  type: int
+  label: Lowest Level Term Code
+  derivation:
+    value: AE.AELLTCD
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: AE.AELLTCD
+- name: AEDECOD
+  type: str
+  label: Dictionary-Derived Term
+  derivation:
+    value: AE.AEDECOD
+  submission:
+    core: Req
+    mandatory: true
+    length: 35
+    origins:
+    - type: Predecessor
+      description: AE.AEDECOD
+- name: AEPTCD
+  type: int
+  label: Preferred Term Code
+  derivation:
+    value: AE.AEPTCD
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: AE.AEPTCD
+- name: AEHLT
+  type: str
+  label: High Level Term
+  derivation:
+    value: AE.AEHLT
+  submission:
+    core: Req
+    mandatory: true
+    length: 64
+    origins:
+    - type: Predecessor
+      description: AE.AEHLT
+- name: AEHLTCD
+  type: int
+  label: High Level Term Code
+  derivation:
+    value: AE.AEHLTCD
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: AE.AEHLTCD
+- name: AEHLGT
+  type: str
+  label: High Level Group Term
+  derivation:
+    value: AE.AEHLGT
+  submission:
+    core: Req
+    mandatory: true
+    length: 58
+    origins:
+    - type: Predecessor
+      description: AE.AEHLGT
+- name: AEHLGTCD
+  type: int
+  label: High Level Group Term Code
+  derivation:
+    value: AE.AEHLGTCD
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: AE.AEHLGTCD
+- name: AECAT
+  type: str
+  label: Category for Adverse Event
+  derivation:
+    value: AE.AECAT
+  submission:
+    core: Req
+    mandatory: true
+    length: 7
+    origins:
+    - type: Predecessor
+      description: AE.AECAT
+- name: AEBODSYS
+  type: str
+  label: Body System or Organ Class
+  derivation:
+    value: AE.AEBODSYS
+  submission:
+    core: Req
+    mandatory: true
+    length: 52
+    origins:
+    - type: Predecessor
+      description: AE.AEBODSYS
+- name: AEBDSYCD
+  type: int
+  label: Body System or Organ Class Code
+  derivation:
+    value: AE.AEBDSYCD
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: AE.AEBDSYCD
+- name: AESOC
+  type: str
+  label: Primary System Organ Class
+  derivation:
+    value: AE.AESOC
+  submission:
+    core: Req
+    mandatory: true
+    length: 52
+    origins:
+    - type: Predecessor
+      description: AE.AESOC
+- name: AESOCCD
+  type: int
+  label: Primary System Organ Class Code
+  derivation:
+    value: AE.AESOCCD
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: AE.AESOCCD
+- name: AESEV
+  type: str
+  label: Severity/Intensity
+  derivation:
+    value: AE.AESEV
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: AE.AESEV
+- name: AETOXGR
+  type: str
+  label: Standard Toxicity Grade
+  derivation:
+    value: AE.AETOXGR
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: AE.AETOXGR
+- name: ASEV
+  type: str
+  label: Analysis Severity/Intensity
+  derivation:
+    value:
+      case:
+      - when: AE.AESEV IS NOT NULL AND AE.AESEV <> ''
+        then:
+          str_case:
+            source: AE.AESEV
+            to: proper
+      - when: AE.AETOXGR IS NOT NULL AND AE.AETOXGR <> ''
+        then:
+          str_case:
+            source: AE.AETOXGR
+            to: proper
+      - otherwise: ''' '''
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ASEVN
+  type: int
+  label: Analysis Severity/Intensity (N)
+  derivation:
+    value:
+      mapping:
+        source:
+          variable: ASEV
+        dict:
+          Mild: 1
+          Moderate: 2
+          Severe: 3
+          Potentially life threatening: 4
+        case_sensitive: true
+        unmapped: null
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Assigned
+      description: 'Withheld from publication: the received define states this text.'
+- name: AESER
+  type: str
+  label: Serious Event
+  derivation:
+    value: AE.AESER
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: AE.AESER
+- name: AESERN
+  type: int
+  label: Serious Event (N)
+  derivation:
+    value:
+      mapping:
+        source:
+          variable: AESER
+        dict:
+          'N': 0
+          'Y': 1
+        case_sensitive: true
+        unmapped: null
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Assigned
+      description: 'Withheld from publication: the received define states this text.'
+- name: AEACN
+  type: str
+  label: Action Taken with Study Treatment
+  derivation:
+    value: AE.AEACN
+  submission:
+    core: Perm
+    mandatory: false
+    length: 16
+    origins:
+    - type: Predecessor
+      description: AE.AEACN
+- name: AACN
+  type: str
+  label: Analysis Action Taken with Study Trtmnt
+  derivation:
+    value:
+      str_case:
+        source: AE.AEACN
+        to: proper
+  submission:
+    core: Perm
+    mandatory: false
+    length: 16
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AACNN
+  type: int
+  label: Analysis Action Taken with Trtmnt (N)
+  derivation:
+    value:
+      mapping:
+        source:
+          variable: AEACN
+        dict:
+          DOSE NOT CHANGED: 1
+          DOSE REDUCED: 2
+          DRUG INTERRUPTED: 3
+          DRUG WITHDRAWN: 4
+          NOT APPLICABLE: 5
+          UNKNOWN: 6
+        case_sensitive: true
+        unmapped: null
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Assigned
+      description: 'Withheld from publication: the received define states this text.'
+- name: AEREL
+  type: str
+  label: Causality
+  derivation:
+    value: AE.AEREL
+  submission:
+    core: Req
+    mandatory: true
+    length: 11
+    origins:
+    - type: Predecessor
+      description: AE.AEREL
+- name: AREL
+  type: str
+  label: Analysis Causality
+  derivation:
+    value:
+      str_case:
+        source: AE.AEREL
+        to: proper
+  submission:
+    core: Req
+    mandatory: true
+    length: 11
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ARELN
+  type: int
+  label: Analysis Causality (N)
+  derivation:
+    value:
+      mapping:
+        source:
+          variable: AREL
+        dict:
+          Not Related: 1
+          Related: 4
+        case_sensitive: true
+        unmapped: null
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Assigned
+      description: 'Withheld from publication: the received define states this text.'
+- name: AEOUT
+  type: str
+  label: Outcome of Adverse Event
+  derivation:
+    value: AE.AEOUT
+  submission:
+    core: Perm
+    mandatory: false
+    length: 20
+    origins:
+    - type: Predecessor
+      description: AE.AEOUT
+- name: AOUT
+  type: str
+  label: Analysis Outcome of Adverse Event
+  derivation:
+    value:
+      str_case:
+        source: AE.AEOUT
+        to: proper
+  submission:
+    core: Perm
+    mandatory: false
+    length: 20
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AOUTN
+  type: int
+  label: Analysis Outcome of Adverse Event (N)
+  derivation:
+    value:
+      mapping:
+        source:
+          variable: AEOUT
+        dict:
+          NOT RECOVERED/NOT RESOLVED: 1
+          RECOVERED/RESOLVED: 2
+          RECOVERED/RESOLVED WITH SEQUELAE: 3
+          RECOVERING/RESOLVING: 4
+          FATAL: 5
+          UNKNOWN: 6
+        case_sensitive: true
+        unmapped: null
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Assigned
+      description: 'Withheld from publication: the received define states this text.'
+- name: AESCONG
+  type: str
+  label: Congenital Anomaly or Birth Defect
+  derivation:
+    value: AE.AESCONG
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Predecessor
+      description: AE.AESCONG
+- name: AESDISAB
+  type: str
+  label: Persist or Signif Disability/Incapacity
+  derivation:
+    value: AE.AESDISAB
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Predecessor
+      description: AE.AESDISAB
+- name: AESDTH
+  type: str
+  label: Results in Death
+  derivation:
+    value: AE.AESDTH
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Predecessor
+      description: AE.AESDTH
+- name: AESHOSP
+  type: str
+  label: Requires or Prolongs Hospitalization
+  derivation:
+    value: AE.AESHOSP
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Predecessor
+      description: AE.AESHOSP
+- name: AESLIFE
+  type: str
+  label: Is Life Threatening
+  derivation:
+    value: AE.AESLIFE
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Predecessor
+      description: AE.AESLIFE
+- name: AESMIE
+  type: str
+  label: Other Medically Important Serious Event
+  derivation:
+    value: AE.AESMIE
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Predecessor
+      description: AE.AESMIE
+- name: AECONTRT
+  type: str
+  label: Concomitant or Additional Trtmnt Given
+  derivation:
+    value: AE.AECONTRT
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Predecessor
+      description: AE.AECONTRT
+- name: AETRTEM
+  type: str
+  label: Treatment Emergent Flag
+  derivation:
+    value: SUPPAE_P.AETRTEM
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AEDLT
+  type: str
+  label: Dose limiting Toxicity
+  derivation:
+    value: SUPPAE_P.AE_DLT
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AEEPRELI
+  type: str
+  label: Epi/Pandemic Related Indicator
+  derivation:
+    value: SUPPAE_P.AEEPRELI
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AESTDTC
+  type: str
+  label: Start Date/Time of Adverse Event
+  derivation:
+    value: AE.AESTDTC
+  submission:
+    core: Req
+    mandatory: true
+    origins:
+    - type: Predecessor
+      description: AE.AESTDTC
+- name: ASTDT
+  type: date
+  label: Analysis Start Date
+  derivation:
+    value:
+      to_date:
+        source: AE.AESTDTC
+  submission:
+    core: Req
+    mandatory: true
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ASTDTM
+  type: datetime
+  label: Analysis Start Date/Time
+  derivation:
+    value:
+      case:
+      - when: str_contains(AE.AESTDTC, 'T')
+        then:
+          impute:
+            type: datetime
+            source: AE.AESTDTC
+            time: first
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ASTTM
+  type: time
+  label: Analysis Start Time
+  derivation:
+    value:
+      to_time:
+        source: ASTDTM
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AEENDTC
+  type: str
+  label: End Date/Time of Adverse Event
+  derivation:
+    value: AE.AEENDTC
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: AE.AEENDTC
+- name: AENDT
+  type: date
+  label: Analysis End Date
+  derivation:
+    value:
+      to_date:
+        source: AE.AEENDTC
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: _AE_DUR_DAYS
+  type: int
+  derivation:
+    value:
+      diff:
+        type: date
+        start: ASTDT
+        end: AENDT
+        unit: day
+        closed: right
+- name: _AE_DUR1
+  type: int
+  derivation:
+    value: _AE_DUR_DAYS + 1
+- name: PTDIAFL
+  type: str
+  label: Preferred Term based on diary entry
+  derivation:
+    value:
+      case:
+      - when: AE.AEDECOD IN ('Abdominal pain', 'Abdominal pain lower', 'Arthralgia', 'Chills', 'Decreased
+          appetite', 'Diarrhoea', 'Discomfort', 'Fatigue', 'Feeling hot', 'Gastrointestinal disorder',
+          'Headache', 'Hot flush', 'Influenza like illness', 'Injection site discomfort', 'Injection site
+          erythema', 'Injection site hypersensitivity', 'Injection site pain', 'Injection site paraesthesia',
+          'Injection site reaction', 'Injection site swelling', 'Malaise', 'Muscle tightness', 'Myalgia',
+          'Nausea', 'Pyrexia', 'Vomiting', 'Axillary pain', 'Body temperature increased', 'C-reactive
+          protein increased', 'Dizziness', 'Head discomfort', 'Injection site discolouration', 'Injection
+          site hypoaesthesia', 'Neck pain') AND _AE_DUR1 <= 7
+        then: '''Y'''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AENDTM
+  type: datetime
+  label: Analysis End Date/Time
+  derivation:
+    value:
+      case:
+      - when: str_contains(AE.AEENDTC, 'T')
+        then:
+          impute:
+            type: datetime
+            source: AE.AEENDTC
+            time: first
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: _DUR_SEC
+  type: int
+  derivation:
+    value:
+      diff:
+        type: datetime
+        start: ASTDTM
+        end: AENDTM
+        unit: second
+        closed: right
+- name: AENTM
+  type: time
+  label: Analysis End Time
+  derivation:
+    value:
+      to_time:
+        source: AENDTM
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AESTDY
+  type: int
+  label: Study Day of Start of Adverse Event
+  derivation:
+    value: AE.AESTDY
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: AE.AESTDY
+- name: AEENDY
+  type: int
+  label: Study Day of End of Adverse Event
+  derivation:
+    value: AE.AEENDY
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: AE.AEENDY
+- name: ADURN
+  type: float
+  label: Analysis Duration (N)
+  derivation:
+    value: _DUR_SEC / 3600.0
+  submission:
+    core: Perm
+    mandatory: false
+    length: 19
+    significant_digits: 18
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ADURU
+  type: str
+  label: Analysis Duration Units
+  derivation:
+    value:
+      case:
+      - when: ADURN IS NOT NULL
+        then: '''hours'''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 5
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AEENRTPT
+  type: str
+  label: End Relative to Reference Time Point
+  derivation:
+    value: AE.AEENRTPT
+  submission:
+    core: Perm
+    mandatory: false
+    length: 7
+    origins:
+    - type: Predecessor
+      description: AE.AEENRTPT
+- name: AEENTPT
+  type: str
+  label: End Reference Time Point
+  derivation:
+    value: AE.AEENTPT
+  submission:
+    core: Perm
+    mandatory: false
+    length: 12
+    origins:
+    - type: Predecessor
+      description: AE.AEENTPT
+- name: EPOCH
+  type: str
+  label: Epoch
+  derivation:
+    value: AE.EPOCH
+  submission:
+    core: Req
+    mandatory: true
+    length: 9
+    origins:
+    - type: Predecessor
+      description: AE.EPOCH
+- name: SEXN
+  type: int
+  label: Sex (N)
+  derivation:
+    value: ADSL.SEXN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.SEXN
+- name: RACEN
+  type: int
+  label: Race (N)
+  derivation:
+    value: ADSL.RACEN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.RACEN
+- name: SCRFL
+  type: str
+  label: Screened Population Flag
+  derivation:
+    value: ADSL.SCRFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.SCRFL
+- name: SCRFN
+  type: int
+  label: Screened Population Flag (N)
+  derivation:
+    value: ADSL.SCRFN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.SCRFN
+- name: SAFFL
+  type: str
+  label: Safety Population Flag
+  derivation:
+    value: ADSL.SAFFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.SAFFL
+- name: SAFFN
+  type: int
+  label: Safety Population Flag (N)
+  derivation:
+    value: ADSL.SAFFN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.SAFFN
+- name: SAFBFL
+  type: str
+  label: Safety Boost Population Flag
+  derivation:
+    value: ADSL.SAFBFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.SAFBFL
+- name: SAFBFN
+  type: int
+  label: Safety Boost Population Flag (N)
+  derivation:
+    value: ADSL.SAFBFN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.SAFBFN
+- name: IMMFL
+  type: str
+  label: Immunogenicity Population Flag
+  derivation:
+    value: ADSL.IMMFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.IMMFL
+- name: IMMFN
+  type: int
+  label: Immunogenicity Population Flag (N)
+  derivation:
+    value: ADSL.IMMFN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.IMMFN
+- name: PPROTFL
+  type: str
+  label: Per-Protocol Population Flag
+  derivation:
+    value: ADSL.PPROTFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.PPROTFL
+- name: PPROTFN
+  type: int
+  label: Per-Protocol Population Flag (N)
+  derivation:
+    value: ADSL.PPROTFN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.PPROTFN
+- name: CP7FL
+  type: str
+  label: Prime + 7 Days Completers Set
+  derivation:
+    value: ADSL.CP7FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.CP7FL
+- name: CP7FN
+  type: int
+  label: Prime + 7 Days Completers Set (N)
+  derivation:
+    value: ADSL.CP7FN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.CP7FN
+- name: CPBP28FL
+  type: str
+  label: Prime to Boost or Prime +28 D. Comp. Set
+  derivation:
+    value: ADSL.CPBP28FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.CPBP28FL
+- name: CPBP28FN
+  type: int
+  label: Pri. to Bo. or Pri. +28 D. Comp. Set (N)
+  derivation:
+    value: ADSL.CPBP28FN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.CPBP28FN
+- name: CB7FL
+  type: str
+  label: Boost + 7 Days Completers Set
+  derivation:
+    value: ADSL.CB7FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.CB7FL
+- name: CB7FN
+  type: int
+  label: Boost + 7 Days Completers Set (N)
+  derivation:
+    value: ADSL.CB7FN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.CB7FN
+- name: CB28FL
+  type: str
+  label: Boost + 28 Days Completers Set
+  derivation:
+    value: ADSL.CB28FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.CB28FL
+- name: CB28FN
+  type: int
+  label: Boost + 28 Days Completers Set (N)
+  derivation:
+    value: ADSL.CB28FN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.CB28FN
+- name: CPB28FL
+  type: str
+  label: Prime or Boost + 28 Days Completers Set
+  derivation:
+    value: ADSL.CPB28FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.CPB28FL
+- name: CPB28FN
+  type: int
+  label: Prime or Boost + 28 Days Comp. Set (N)
+  derivation:
+    value: ADSL.CPB28FN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.CPB28FN
+- name: COMPLFL
+  type: str
+  label: Completers Population Flag
+  derivation:
+    value: ADSL.COMPLFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.COMPLFL
+- name: COMPLFN
+  type: int
+  label: Completers Population Flag (N)
+  derivation:
+    value: ADSL.COMPLFN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.COMPLFN
+- name: TRTSDT
+  type: date
+  label: Date of First Exposure to Treatment
+  derivation:
+    value: ADSL.TRTSDT
+  submission:
+    core: Req
+    mandatory: true
+    origins:
+    - type: Predecessor
+      description: ADSL.TRTSDT
+- name: TRTSTM
+  type: time
+  label: Time of First Exposure to Treatment
+  derivation:
+    value: ADSL.TRTSTM
+  submission:
+    core: Req
+    mandatory: true
+    origins:
+    - type: Predecessor
+      description: ADSL.TRTSTM
+- name: TRTSDTM
+  type: datetime
+  label: Datetime of First Exposure to Treatment
+  derivation:
+    value: ADSL.TRTSDTM
+  submission:
+    core: Req
+    mandatory: true
+    origins:
+    - type: Predecessor
+      description: ADSL.TRTSDTM
+- name: TRTEDT
+  type: date
+  label: Date of Last Exposure to Treatment
+  derivation:
+    value: ADSL.TRTEDT
+  submission:
+    core: Req
+    mandatory: true
+    origins:
+    - type: Predecessor
+      description: ADSL.TRTEDT
+- name: _AST_LAST_DAYS
+  type: int
+  derivation:
+    value:
+      diff:
+        type: date
+        start: TRTEDT
+        end: ASTDT
+        unit: day
+        closed: right
+- name: TRTETM
+  type: time
+  label: Time of Last Exposure to Treatment
+  derivation:
+    value: ADSL.TRTETM
+  submission:
+    core: Req
+    mandatory: true
+    origins:
+    - type: Predecessor
+      description: ADSL.TRTETM
+- name: TRTEDTM
+  type: datetime
+  label: Datetime of Last Exposure to Treatment
+  derivation:
+    value: ADSL.TRTEDTM
+  submission:
+    core: Req
+    mandatory: true
+    origins:
+    - type: Predecessor
+      description: ADSL.TRTEDTM
+- name: PRIMDT
+  type: date
+  label: Date of Prime Immunization
+  derivation:
+    value: ADSL.PRIMDT
+  submission:
+    core: Req
+    mandatory: true
+    origins:
+    - type: Predecessor
+      description: ADSL.PRIMDT
+- name: _AST_PRIM_DAYS
+  type: int
+  derivation:
+    value:
+      diff:
+        type: date
+        start: PRIMDT
+        end: ASTDT
+        unit: day
+        closed: right
+- name: _AEND_PRIM_DAYS
+  type: int
+  derivation:
+    value:
+      diff:
+        type: date
+        start: PRIMDT
+        end: AENDT
+        unit: day
+        closed: right
+- name: ASTDY
+  type: int
+  label: Analysis Start Relative Day
+  derivation:
+    value:
+      case:
+      - when: ASTDT >= PRIMDT
+        then: _AST_PRIM_DAYS + 1
+      - otherwise: _AST_PRIM_DAYS
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AENDY
+  type: int
+  label: Analysis End Relative Day
+  derivation:
+    value:
+      case:
+      - when: AENDT >= PRIMDT
+        then: _AEND_PRIM_DAYS + 1
+      - otherwise: _AEND_PRIM_DAYS
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: PRIMTM
+  type: time
+  label: Time of Prime Immunization
+  derivation:
+    value: ADSL.PRIMTM
+  submission:
+    core: Req
+    mandatory: true
+    origins:
+    - type: Predecessor
+      description: ADSL.PRIMTM
+- name: PRIMDTM
+  type: datetime
+  label: Datetime of Prime Immunization
+  derivation:
+    value: ADSL.PRIMDTM
+  submission:
+    core: Req
+    mandatory: true
+    origins:
+    - type: Predecessor
+      description: ADSL.PRIMDTM
+- name: TRTEMFL
+  type: str
+  label: Treatment Emergent Analysis Flag
+  derivation:
+    value:
+      case:
+      - when: ASTDTM IS NOT NULL AND ASTDTM >= PRIMDTM AND _AST_LAST_DAYS <= 28
+        then: '''Y'''
+      - when: ASTDTM IS NULL AND ASTDT >= PRIMDT AND _AST_LAST_DAYS <= 28
+        then: '''Y'''
+      - when: _AST_LAST_DAYS > 28 AND AE.AEREL = 'RELATED'
+        then: '''Y'''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AEEMREL
+  type: str
+  label: Treatment emergent related AE
+  derivation:
+    value:
+      case:
+      - when: TRTEMFL = 'Y' AND AE.AEREL = 'RELATED'
+        then: '''Y'''
+      - otherwise: '''N'''
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AEEMS
+  type: str
+  label: Treatment emergent severe AE
+  derivation:
+    value:
+      case:
+      - when: TRTEMFL = 'Y' AND (ASEVN = 3 OR ASEVN = 4)
+        then: '''Y'''
+      - otherwise: '''N'''
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AEEMSREL
+  type: str
+  label: Treatment emergent severe related AE
+  derivation:
+    value:
+      case:
+      - when: TRTEMFL = 'Y' AND (ASEVN = 3 OR ASEVN = 4) AND AE.AEREL = 'RELATED'
+        then: '''Y'''
+      - otherwise: '''N'''
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AEEMSER
+  type: str
+  label: Serious treatment emergent AE
+  derivation:
+    value:
+      case:
+      - when: TRTEMFL = 'Y' AND AESER = 'Y'
+        then: '''Y'''
+      - otherwise: '''N'''
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AEEMSERR
+  type: str
+  label: Serious treatment emergent related AE
+  derivation:
+    value:
+      case:
+      - when: TRTEMFL = 'Y' AND AESER = 'Y' AND AE.AEREL = 'RELATED'
+        then: '''Y'''
+      - otherwise: '''N'''
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: TMINT1FL
+  type: str
+  label: Time Interval 1 Flag
+  derivation:
+    value:
+      case:
+      - when: ASTDTM IS NOT NULL AND ASTDTM >= PRIMDTM AND _AST_PRIM_DAYS <= 7
+        then: '''Y'''
+      - when: ASTDTM IS NULL AND ASTDT >= PRIMDT AND _AST_PRIM_DAYS <= 7
+        then: '''Y'''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: BOIMDT
+  type: date
+  label: Date of Boost Immunization
+  derivation:
+    value: ADSL.BOIMDT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.BOIMDT
+- name: _AST_BOIM_DAYS
+  type: int
+  derivation:
+    value:
+      diff:
+        type: date
+        start: BOIMDT
+        end: ASTDT
+        unit: day
+        closed: right
+- name: _BOIM_PRIM_DAYS
+  type: int
+  derivation:
+    value:
+      diff:
+        type: date
+        start: PRIMDT
+        end: BOIMDT
+        unit: day
+        closed: right
+- name: _DUR2
+  type: int
+  derivation:
+    value:
+      case:
+      - when: BOIMDT IS NULL
+        then: 28
+      - when: _BOIM_PRIM_DAYS < 28
+        then: _BOIM_PRIM_DAYS
+      - otherwise: 28
+- name: LSTDD
+  type: int
+  label: Days since last dose
+  derivation:
+    value:
+      case:
+      - when: BOIMDT IS NOT NULL AND ASTDT < BOIMDT
+        then: _AST_PRIM_DAYS + 1
+      - when: BOIMDT IS NOT NULL AND ASTDT >= BOIMDT
+        then: _AST_BOIM_DAYS + 1
+      - when: BOIMDT IS NULL AND ASTDT >= PRIMDT
+        then: _AST_PRIM_DAYS + 1
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: TMINT5FL
+  type: str
+  label: Time Interval 5 Flag
+  derivation:
+    value:
+      case:
+      - when: BOIMDT IS NOT NULL AND ASTDTM IS NOT NULL AND ASTDTM >= PRIMDTM AND _AST_BOIM_DAYS <= 28
+        then: '''Y'''
+      - when: BOIMDT IS NOT NULL AND ASTDTM IS NULL AND ASTDT >= PRIMDT AND _AST_BOIM_DAYS <= 28
+        then: '''Y'''
+      - when: BOIMDT IS NULL AND ASTDTM IS NOT NULL AND ASTDTM >= PRIMDTM AND _AST_PRIM_DAYS <= 28
+        then: '''Y'''
+      - when: BOIMDT IS NULL AND ASTDTM IS NULL AND ASTDT >= PRIMDT AND _AST_PRIM_DAYS <= 28
+        then: '''Y'''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: BOIMTM
+  type: time
+  label: Time of Boost Immunization
+  derivation:
+    value: ADSL.BOIMTM
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.BOIMTM
+- name: BOIMDTM
+  type: datetime
+  label: Datetime of Boost Immunization
+  derivation:
+    value: ADSL.BOIMDTM
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.BOIMDTM
+- name: TMINT2FL
+  type: str
+  label: Time Interval 2 Flag
+  derivation:
+    value:
+      case:
+      - when: _DUR2 < 28 AND ASTDTM IS NOT NULL AND ASTDTM >= PRIMDTM AND ASTDTM <= BOIMDTM
+        then: '''Y'''
+      - when: _DUR2 < 28 AND ASTDTM IS NULL AND ASTDT >= PRIMDT AND ASTDT <= BOIMDT
+        then: '''Y'''
+      - when: _DUR2 = 28 AND ASTDTM IS NOT NULL AND ASTDTM >= PRIMDTM AND _AST_PRIM_DAYS <= 28
+        then: '''Y'''
+      - when: _DUR2 = 28 AND ASTDTM IS NULL AND ASTDT >= PRIMDT AND _AST_PRIM_DAYS <= 28
+        then: '''Y'''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: TMINT3FL
+  type: str
+  label: Time Interval 3 Flag
+  derivation:
+    value:
+      case:
+      - when: ASTDTM IS NOT NULL AND ASTDTM >= BOIMDTM AND _AST_BOIM_DAYS <= 7
+        then: '''Y'''
+      - when: ASTDTM IS NULL AND ASTDT >= BOIMDT AND _AST_BOIM_DAYS <= 7
+        then: '''Y'''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: TMINT4FL
+  type: str
+  label: Time Interval 4 Flag
+  derivation:
+    value:
+      case:
+      - when: ASTDTM IS NOT NULL AND ASTDTM >= BOIMDTM AND _AST_BOIM_DAYS <= 28
+        then: '''Y'''
+      - when: ASTDTM IS NULL AND ASTDT >= BOIMDT AND _AST_BOIM_DAYS <= 28
+        then: '''Y'''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ALLOCDT
+  type: date
+  label: Date of Allocation
+  derivation:
+    value: ADSL.ALLOCDT
+  submission:
+    core: Req
+    mandatory: true
+    origins:
+    - type: Predecessor
+      description: ADSL.ALLOCDT
+- name: ALLOCTM
+  type: time
+  label: Time of Allocation
+  derivation:
+    value: ADSL.ALLOCTM
+  submission:
+    core: Req
+    mandatory: true
+    origins:
+    - type: Predecessor
+      description: ADSL.ALLOCTM
+- name: ALLOCDTM
+  type: datetime
+  label: Datetime of Allocation
+  derivation:
+    value: ADSL.ALLOCDTM
+  submission:
+    core: Req
+    mandatory: true
+    origins:
+    - type: Predecessor
+      description: ADSL.ALLOCDTM
+- name: AGEGR1
+  type: str
+  label: Pooled Age Group 1
+  derivation:
+    value: ADSL.AGEGR1
+  submission:
+    core: Req
+    mandatory: true
+    length: 11
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR1
+- name: AGEGR1N
+  type: int
+  label: Pooled Age Group 1 (N)
+  derivation:
+    value: ADSL.AGEGR1N
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR1N
+- name: COHCAT1
+  type: str
+  label: Cohort Category 1
+  derivation:
+    value: ADSL.COHCAT1
+  submission:
+    core: Req
+    mandatory: true
+    length: 20
+    origins:
+    - type: Predecessor
+      description: ADSL.COHCAT1
+- name: COHCAT1N
+  type: int
+  label: Cohort Category 1 (N)
+  derivation:
+    value: ADSL.COHCAT1N
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.COHCAT1N
+- name: COHCAT2
+  type: str
+  label: Cohort Category 2
+  derivation:
+    value: ADSL.COHCAT2
+  submission:
+    core: Req
+    mandatory: true
+    length: 28
+    origins:
+    - type: Predecessor
+      description: ADSL.COHCAT2
+- name: COHCAT2N
+  type: int
+  label: Cohort Category 2 (N)
+  derivation:
+    value: ADSL.COHCAT2N
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.COHCAT2N
+rows:
+- id: events
+  dataset: AE
+submission:
+  has_no_data: false
+  label: Adverse Events Analysis Dataset
+  class: OCCURRENCE DATA STRUCTURE
+  structure: One record per adverse event
+  repeating: true
+  reference_data: false
+  non_standard: false

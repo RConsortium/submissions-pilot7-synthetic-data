@@ -1,0 +1,2226 @@
+# Resolved by yamaa 0.9.0 from the layers its .inspection.json lists, by
+# scripts/specs/resolve_specs.py. Edit the layers, not this file, then rerun it.
+yamaa: '1.0'
+type: spec
+model: ADaM
+domain: ADAR
+keys:
+- STUDYID
+- USUBJID
+- ASEQ
+input:
+  FACE:
+    path: ../../../s5/spec/yamaa/<study-dir>/s3/data/sdtm/face.parquet
+    relative_to: declaring
+    empty_string: missing
+  VS:
+    path: ../../../s3/spec/yamaa/<sdtm-dir>/vs.parquet
+    relative_to: declaring
+    empty_string: missing
+  SUPPFACE:
+    path: ../../../s5/spec/yamaa/<study-dir>/s3/data/sdtm/suppface.parquet
+    relative_to: declaring
+    empty_string: missing
+  SUPPVS:
+    path: ../../../s3/spec/yamaa/<sdtm-dir>/suppvs.parquet
+    relative_to: declaring
+    empty_string: missing
+  ADSL:
+    path: ../../../s3/spec/yamaa/<adam-dir>/adsl.parquet
+    relative_to: declaring
+    empty_string: missing
+    key:
+    - STUDYID
+    - USUBJID
+output:
+  path: ../../../s3/spec/yamaa/<adam-dir>/adar-yamaa.parquet
+  relative_to: declaring
+  columns:
+  - STUDYID
+  - USUBJID
+  - SUBJID
+  - SITEID
+  - COUNTRY
+  - AGE
+  - AGEU
+  - STRATAR
+  - STRATARN
+  - AGEGR1
+  - AGEGR1N
+  - AGEGR2
+  - AGEGR2N
+  - SEX
+  - RACE
+  - RACESPY
+  - ETHNIC
+  - RANDFL
+  - FASFL
+  - SAFFL
+  - SAR1FL
+  - SAR2FL
+  - SARAFL
+  - MITTFL
+  - PPROTFL
+  - COMPLFL
+  - DOSE1FL
+  - DOSE2FL
+  - ELECSBL
+  - SCOV2BL
+  - TRT01P
+  - TRT01PN
+  - TRT01A
+  - TRT01AN
+  - TR01SDT
+  - TR01SDTM
+  - TR01EDT
+  - TR01EDTM
+  - DOSE2DT
+  - DOS2DTM
+  - RSKF1
+  - RSKF2
+  - RSKF3
+  - RSKF4
+  - RSKF5
+  - RSKF6
+  - STRATAV
+  - STRATAVN
+  - MINORITY
+  - RACEGR1
+  - RACEGR1N
+  - RISKGR1
+  - RISKGR1N
+  - RETHGR1
+  - RETHGR1N
+  - ASEQ
+  - ADT
+  - ATM
+  - ADTM
+  - ADY
+  - ATPT
+  - ATPTN
+  - ATPTREF
+  - ATPTGR1
+  - ATPTGR1N
+  - PARCAT1
+  - PARCAT1N
+  - PARAMCD
+  - PARAM
+  - AVAL
+  - AVALC
+  - ATOXGR
+  - ATOXGRN
+  - ANL01FL
+  - ANL02FL
+  - ANL03FL
+  - CRIT1
+  - CRIT1FL
+  - CRIT2
+  - CRIT2FL
+  - CRIT3
+  - CRIT3FL
+  - CRIT4
+  - CRIT4FL
+  - SRCDOM
+  - SRCSEQ
+  - SRCVAR
+  - MEDTAKP
+  - MEDTAKT
+  - MEDTAK
+  - FAEVAL
+  - MAAEFL
+  order_by:
+  - variable: USUBJID
+    direction: asc
+  - variable: ASEQ
+    direction: asc
+intermediates:
+- id: SUPP_P_FACE
+  dataset: SUPPFACE
+  key:
+    STUDYID: STUDYID
+    USUBJID: USUBJID
+    IDVARVAL:
+      str_decimal:
+        source: _FASEQ
+        decimals: 0
+  filter: SUPPFACE.QNAM IN ('MAAEFL') AND SUPPFACE.IDVAR = 'FASEQ'
+  pivot:
+    name: QNAM
+    value: QVAL
+    fields:
+    - MAAEFL
+- id: SUPP_P_VS
+  dataset: SUPPVS
+  key:
+    STUDYID: STUDYID
+    USUBJID: USUBJID
+    IDVARVAL:
+      str_decimal:
+        source: _VSSEQ
+        decimals: 0
+  filter: SUPPVS.QNAM IN ('MEDTAK', 'MEDTAKP', 'MEDTAKT') AND SUPPVS.IDVAR = 'VSSEQ'
+  pivot:
+    name: QNAM
+    value: QVAL
+    fields:
+    - MEDTAK
+    - MEDTAKP
+    - MEDTAKT
+columns:
+- name: STUDYID
+  type: str
+  label: Study Identifier
+  submission:
+    core: Req
+    mandatory: true
+    length: 20
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: USUBJID
+  type: str
+  label: Unique Subject Identifier
+  submission:
+    core: Req
+    mandatory: true
+    length: 50
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: SUBJID
+  type: str
+  label: Subject Identifier for the Study
+  derivation:
+    value: ADSL.SUBJID
+  submission:
+    core: Req
+    mandatory: true
+    length: 20
+    origins:
+    - type: Predecessor
+      description: ADSL.SUBJID
+- name: SITEID
+  type: str
+  label: Study Site Identifier
+  derivation:
+    value: ADSL.SITEID
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.SITEID
+- name: COUNTRY
+  type: str
+  label: Country
+  derivation:
+    value: ADSL.COUNTRY
+  submission:
+    core: Req
+    mandatory: true
+    length: 10
+    origins:
+    - type: Predecessor
+      description: ADSL.COUNTRY
+- name: AGE
+  type: int
+  label: Age
+  derivation:
+    value: ADSL.AGE
+  submission:
+    core: Req
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.AGE
+- name: AGEU
+  type: str
+  label: Age Units
+  derivation:
+    value: ADSL.AGEU
+  submission:
+    core: Req
+    mandatory: false
+    length: 15
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEU
+- name: STRATAR
+  type: str
+  label: Strata Used for Randomization
+  derivation:
+    value: ADSL.STRATAR
+  submission:
+    core: Req
+    mandatory: true
+    length: 40
+    origins:
+    - type: Predecessor
+      description: ADSL.STRATAR
+- name: STRATARN
+  type: int
+  label: Strata Used for Randomization (N)
+  derivation:
+    value: ADSL.STRATARN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.STRATARN
+- name: AGEGR1
+  type: str
+  label: Pooled Age Group 1
+  derivation:
+    value: ADSL.AGEGR1
+  submission:
+    core: Req
+    mandatory: false
+    length: 40
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR1
+- name: AGEGR1N
+  type: int
+  label: Pooled Age Group 1 (N)
+  derivation:
+    value: ADSL.AGEGR1N
+  submission:
+    core: Req
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR1N
+- name: AGEGR2
+  type: str
+  label: Pooled Age Group 2
+  derivation:
+    value: ADSL.AGEGR2
+  submission:
+    core: Req
+    mandatory: false
+    length: 40
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR2
+- name: AGEGR2N
+  type: int
+  label: Pooled Age Group 2 (N)
+  derivation:
+    value: ADSL.AGEGR2N
+  submission:
+    core: Req
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR2N
+- name: SEX
+  type: str
+  label: Sex
+  derivation:
+    value: ADSL.SEX
+  submission:
+    core: Req
+    mandatory: false
+    length: 18
+    origins:
+    - type: Predecessor
+      description: ADSL.SEX
+- name: RACE
+  type: str
+  label: Race
+  derivation:
+    value: ADSL.RACE
+  submission:
+    core: Req
+    mandatory: false
+    length: 50
+    origins:
+    - type: Predecessor
+      description: ADSL.RACE
+- name: RACESPY
+  type: str
+  label: Race Specify
+  derivation:
+    value: ADSL.RACESPY
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Predecessor
+      description: ADSL.RACESPY
+- name: ETHNIC
+  type: str
+  label: Ethnicity
+  derivation:
+    value: ADSL.ETHNIC
+  submission:
+    core: Req
+    mandatory: false
+    length: 75
+    origins:
+    - type: Predecessor
+      description: ADSL.ETHNIC
+- name: RANDFL
+  type: str
+  label: Randomized Population Flag
+  derivation:
+    value: ADSL.RANDFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.RANDFL
+- name: FASFL
+  type: str
+  label: Full Analysis Set Population Flag
+  derivation:
+    value: ADSL.FASFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.FASFL
+- name: SAFFL
+  type: str
+  label: Safety Population Flag
+  derivation:
+    value: ADSL.SAFFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.SAFFL
+- name: SAR1FL
+  type: str
+  label: First Solicited Safety Population Flag
+  derivation:
+    value: ADSL.SAR1FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.SAR1FL
+- name: SAR2FL
+  type: str
+  label: Second Solicited Safety Population Flag
+  derivation:
+    value: ADSL.SAR2FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.SAR2FL
+- name: SARAFL
+  type: str
+  label: Solicited Safety Population Flag
+  derivation:
+    value: ADSL.SARAFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.SARAFL
+- name: MITTFL
+  type: str
+  label: Modified Intent to Treat Population Flag
+  derivation:
+    value: ADSL.MITTFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.MITTFL
+- name: PPROTFL
+  type: str
+  label: Per-Protocol Population Flag
+  derivation:
+    value: ADSL.PPROTFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.PPROTFL
+- name: COMPLFL
+  type: str
+  label: Completers Population Flag
+  derivation:
+    value: ADSL.COMPLFL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.COMPLFL
+- name: DOSE1FL
+  type: str
+  label: Vaccination 1 Flag
+  derivation:
+    value: ADSL.DOSE1FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.DOSE1FL
+- name: DOSE2FL
+  type: str
+  label: Vaccination 2 Flag
+  derivation:
+    value: ADSL.DOSE2FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.DOSE2FL
+- name: ELECSBL
+  type: str
+  label: Baseline Elecsys Sars Cov-2 Assay
+  derivation:
+    value: ADSL.ELECSBL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 20
+    origins:
+    - type: Predecessor
+      description: ADSL.ELECSBL
+- name: SCOV2BL
+  type: str
+  label: Baseline SARS-CoV-2 Status
+  derivation:
+    value: ADSL.SCOV2BL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 20
+    origins:
+    - type: Predecessor
+      description: ADSL.SCOV2BL
+- name: TRT01P
+  type: str
+  label: Planned Treatment for Period 01
+  derivation:
+    value: ADSL.TRT01P
+  submission:
+    core: Req
+    mandatory: true
+    length: 25
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01P
+- name: TRT01PN
+  type: int
+  label: Planned Treatment for Period 01 (N)
+  derivation:
+    value: ADSL.TRT01PN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01PN
+- name: TRT01A
+  type: str
+  label: Actual Treatment for Period 01
+  derivation:
+    value: ADSL.TRT01A
+  submission:
+    core: Perm
+    mandatory: false
+    length: 25
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01A
+- name: TRT01AN
+  type: int
+  label: Actual Treatment for Period 01 (N)
+  derivation:
+    value: ADSL.TRT01AN
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01AN
+- name: TR01SDT
+  type: date
+  label: Date of First Exposure in Period 01
+  derivation:
+    value: ADSL.TR01SDT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.TR01SDT
+- name: TR01SDTM
+  type: datetime
+  label: Datetime of First Exposure in Period 01
+  derivation:
+    value: ADSL.TR01SDTM
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.TR01SDTM
+- name: TR01EDT
+  type: date
+  label: Date of Last Exposure in Period 01
+  derivation:
+    value: ADSL.TR01EDT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.TR01EDT
+- name: TR01EDTM
+  type: datetime
+  label: Datetime of Last Exposure in Period 01
+  derivation:
+    value: ADSL.TR01EDTM
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.TR01EDTM
+- name: DOSE2DT
+  type: date
+  label: Date of Dose 2 in Blinded Phase
+  derivation:
+    value: ADSL.DOSE2DT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.DOSE2DT
+- name: DOS2DTM
+  type: datetime
+  label: Datetime of Dose 2 in Blinded Phase
+  derivation:
+    value: ADSL.DOS2DTM
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.DOS2DTM
+- name: RSKF1
+  type: str
+  label: Risk Factor 1
+  derivation:
+    value: ADSL.RSKF1
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Predecessor
+      description: ADSL.RSKF1
+- name: RSKF2
+  type: str
+  label: Risk Factor 2
+  derivation:
+    value: ADSL.RSKF2
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Predecessor
+      description: ADSL.RSKF2
+- name: RSKF3
+  type: str
+  label: Risk Factor 3
+  derivation:
+    value: ADSL.RSKF3
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Predecessor
+      description: ADSL.RSKF3
+- name: RSKF4
+  type: str
+  label: Risk Factor 4
+  derivation:
+    value: ADSL.RSKF4
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Predecessor
+      description: ADSL.RSKF4
+- name: RSKF5
+  type: str
+  label: Risk Factor 5
+  derivation:
+    value: ADSL.RSKF5
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Predecessor
+      description: ADSL.RSKF5
+- name: RSKF6
+  type: str
+  label: Risk Factor 6
+  derivation:
+    value: ADSL.RSKF6
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Predecessor
+      description: ADSL.RSKF6
+- name: STRATAV
+  type: str
+  label: Strata from Verification Source
+  derivation:
+    value: ADSL.STRATAV
+  submission:
+    core: Perm
+    mandatory: false
+    length: 40
+    origins:
+    - type: Predecessor
+      description: ADSL.STRATAV
+- name: STRATAVN
+  type: int
+  label: Strata from Verification Source (N)
+  derivation:
+    value: ADSL.STRATAVN
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.STRATAVN
+- name: MINORITY
+  type: str
+  label: Minority
+  derivation:
+    value: ADSL.MINORITY
+  submission:
+    core: Perm
+    mandatory: false
+    length: 20
+    origins:
+    - type: Predecessor
+      description: ADSL.MINORITY
+- name: RACEGR1
+  type: str
+  label: Pooled Race Group 1
+  derivation:
+    value: ADSL.RACEGR1
+  submission:
+    core: Req
+    mandatory: false
+    length: 40
+    origins:
+    - type: Predecessor
+      description: ADSL.RACEGR1
+- name: RACEGR1N
+  type: int
+  label: Pooled Race Group 1 (N)
+  derivation:
+    value: ADSL.RACEGR1N
+  submission:
+    core: Req
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.RACEGR1N
+- name: RISKGR1
+  type: str
+  label: Pooled Risk Group 1
+  derivation:
+    value: ADSL.RISKGR1
+  submission:
+    core: Perm
+    mandatory: false
+    length: 40
+    origins:
+    - type: Predecessor
+      description: ADSL.RISKGR1
+- name: RISKGR1N
+  type: int
+  label: Pooled Risk Group 1 (N)
+  derivation:
+    value: ADSL.RISKGR1N
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.RISKGR1N
+- name: RETHGR1
+  type: str
+  label: Pooled Race and Ethnicity Group 1
+  derivation:
+    value: ADSL.RETHGR1
+  submission:
+    core: Perm
+    mandatory: false
+    length: 40
+    origins:
+    - type: Predecessor
+      description: ADSL.RETHGR1
+- name: RETHGR1N
+  type: int
+  label: Pooled Race and Ethnicity Group 1 (N)
+  derivation:
+    value: ADSL.RETHGR1N
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.RETHGR1N
+- name: TR02SDT
+  type: date
+  label: Date of First Exposure in Period 02
+  derivation:
+    value: null
+- name: TR02SDTM
+  type: datetime
+  label: Datetime of First Exposure in Period 02
+  derivation:
+    value: null
+- name: OLDOS2DT
+  type: date
+  label: Date of Dose 2 in Open Label Phase
+  derivation:
+    value: null
+- name: OLDO2DTM
+  type: datetime
+  label: Datetime of Dose 2 in Open Label Phase
+  derivation:
+    value: null
+- name: _ADSL
+  type: str
+  derivation:
+    value: ADSL.USUBJID
+- name: _DOMAIN
+  type: str
+- name: _SRCSEQ
+  type: float
+- name: _VSSEQ
+  type: float
+- name: _FASEQ
+  type: float
+- name: _DTC
+  type: str
+- name: _DY
+  type: float
+- name: _TPT
+  type: str
+- name: _TPTREF
+  type: str
+- name: _EVAL
+  type: str
+- name: _SCAT
+  type: str
+- name: _OBJ
+  type: str
+- name: _TESTCD
+  type: str
+- name: _TEST
+  type: str
+- name: _ORRES
+  type: str
+- name: _STRESC
+  type: str
+- name: _AVALN
+  type: float
+- name: _MAAEFL
+  type: str
+- name: _ORI_ADTM_RAW
+  type: datetime
+  derivation:
+    value:
+      impute:
+        type: datetime
+        source: _DTC
+        time: first
+- name: _ORI_ADTM
+  type: datetime
+  derivation:
+    value:
+      case:
+      - when: _DTC IS NOT NULL AND NOT str_contains(_DTC, 'T')
+        then: null
+      - otherwise: _ORI_ADTM_RAW
+- name: _TEST_U
+  type: str
+  derivation:
+    value:
+      str_case:
+        source: _TEST
+        to: upper
+- name: _ORRES_U
+  type: str
+  derivation:
+    value:
+      str_case:
+        source: _ORRES
+        to: upper
+- name: _STRESC_U
+  type: str
+  derivation:
+    value:
+      str_case:
+        source: _STRESC
+        to: upper
+- name: _POSTFL
+  type: str
+  derivation:
+    value: '''Y'''
+- name: _FAEVAL
+  type: int
+  derivation:
+    value:
+      case:
+      - when: _EVAL = 'STUDY SUBJECT'
+        then: 1
+      - when: _EVAL IS NULL OR _EVAL IN ('')
+        then: 2
+      - when: _EVAL = 'INVESTIGATOR'
+        then: 3
+      - otherwise: null
+- name: ADT
+  type: date
+  label: Analysis Date
+  derivation:
+    value:
+      to_date:
+        source: _DTC
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: _XXDOSERF
+  type: str
+  derivation:
+    value:
+      case:
+      - when: (TR01SDT IS NOT NULL) AND (((TR01SDTM IS NOT NULL AND _ORI_ADTM IS NOT NULL AND TR01SDTM
+          <= _ORI_ADTM) AND (_ORI_ADTM IS NOT NULL AND DOS2DTM IS NOT NULL AND _ORI_ADTM < DOS2DTM)) OR
+          ((((TR01SDTM IS NOT NULL AND _ORI_ADTM IS NOT NULL AND TR01SDTM <= _ORI_ADTM) AND (DOSE2DT IS
+          NULL)) OR ((TR01SDTM IS NOT NULL AND _ORI_ADTM IS NOT NULL AND TR01SDTM <= _ORI_ADTM) AND (DOS2DTM
+          IS NULL) AND (ADT IS NOT NULL AND DOSE2DT IS NOT NULL AND ADT < DOSE2DT))) AND ((TR02SDT IS
+          NULL) OR (_ORI_ADTM IS NOT NULL AND TR02SDTM IS NOT NULL AND _ORI_ADTM < TR02SDTM) OR (((_ORI_ADTM
+          IS NULL) OR (TR02SDTM IS NULL)) AND (ADT IS NOT NULL AND TR02SDT IS NOT NULL AND ADT < TR02SDT))))
+          OR ((TR01SDT IS NOT NULL AND ADT IS NOT NULL AND TR01SDT <= ADT) AND (ADT IS NOT NULL AND DOSE2DT
+          IS NOT NULL AND ADT < DOSE2DT) AND ((_ORI_ADTM IS NULL) OR (TR01SDTM IS NULL))) OR ((((TR01SDT
+          IS NOT NULL AND ADT IS NOT NULL AND TR01SDT <= ADT) AND ((_ORI_ADTM IS NULL) OR (TR01SDTM IS
+          NULL)) AND (DOSE2DT IS NULL)) OR ((TR01SDT IS NOT NULL AND ADT IS NOT NULL AND TR01SDT <= ADT)
+          AND ((_ORI_ADTM IS NULL) OR (TR01SDTM IS NULL)) AND (ADT IS NOT NULL AND DOSE2DT IS NOT NULL
+          AND ADT < DOSE2DT))) AND ((TR02SDT IS NULL) OR (_ORI_ADTM IS NOT NULL AND TR02SDTM IS NOT NULL
+          AND _ORI_ADTM < TR02SDTM) OR (((_ORI_ADTM IS NULL) OR (TR02SDTM IS NULL)) AND (ADT IS NOT NULL
+          AND TR02SDT IS NOT NULL AND ADT < TR02SDT)))))
+        then: '''Vaccination 1'''
+      - when: (TR01SDT IS NOT NULL) AND (((DOS2DTM IS NOT NULL AND _ORI_ADTM IS NOT NULL AND DOS2DTM <=
+          _ORI_ADTM) AND (_ORI_ADTM IS NOT NULL AND TR02SDTM IS NOT NULL AND _ORI_ADTM < TR02SDTM)) OR
+          ((DOS2DTM IS NOT NULL AND _ORI_ADTM IS NOT NULL AND DOS2DTM <= _ORI_ADTM) AND (TR02SDT IS NULL))
+          OR ((DOS2DTM IS NOT NULL AND _ORI_ADTM IS NOT NULL AND DOS2DTM <= _ORI_ADTM) AND (TR02SDTM IS
+          NULL) AND (ADT IS NOT NULL AND TR02SDT IS NOT NULL AND ADT < TR02SDT)) OR ((DOSE2DT IS NOT NULL
+          AND ADT IS NOT NULL AND DOSE2DT <= ADT) AND (ADT IS NOT NULL AND TR02SDT IS NOT NULL AND ADT
+          < TR02SDT) AND ((DOS2DTM IS NULL) OR (_ORI_ADTM IS NULL))) OR ((DOSE2DT IS NOT NULL AND ADT
+          IS NOT NULL AND DOSE2DT <= ADT) AND ((DOS2DTM IS NULL) OR (_ORI_ADTM IS NULL)) AND (TR02SDT
+          IS NULL)) OR ((DOSE2DT IS NOT NULL AND ADT IS NOT NULL AND DOSE2DT <= ADT) AND ((DOS2DTM IS
+          NULL) OR (_ORI_ADTM IS NULL)) AND (TR02SDTM IS NULL) AND (ADT IS NOT NULL AND TR02SDT IS NOT
+          NULL AND ADT < TR02SDT)))
+        then: '''Vaccination 2'''
+      - when: (TR01SDT IS NOT NULL) AND (((TR02SDTM IS NOT NULL AND _ORI_ADTM IS NOT NULL AND TR02SDTM
+          <= _ORI_ADTM) AND (_ORI_ADTM IS NOT NULL AND OLDO2DTM IS NOT NULL AND _ORI_ADTM < OLDO2DTM))
+          OR ((TR02SDTM IS NOT NULL AND _ORI_ADTM IS NOT NULL AND TR02SDTM <= _ORI_ADTM) AND (OLDOS2DT
+          IS NULL)) OR ((TR02SDTM IS NOT NULL AND _ORI_ADTM IS NOT NULL AND TR02SDTM <= _ORI_ADTM) AND
+          (OLDO2DTM IS NULL) AND (ADT IS NOT NULL AND OLDOS2DT IS NOT NULL AND ADT < OLDOS2DT)) OR ((TR02SDT
+          IS NOT NULL AND ADT IS NOT NULL AND TR02SDT <= ADT) AND (ADT IS NOT NULL AND OLDOS2DT IS NOT
+          NULL AND ADT < OLDOS2DT) AND ((TR02SDTM IS NULL) OR (_ORI_ADTM IS NULL))) OR ((TR02SDT IS NOT
+          NULL AND ADT IS NOT NULL AND TR02SDT <= ADT) AND ((TR02SDTM IS NULL) OR (_ORI_ADTM IS NULL))
+          AND (_ORI_ADTM IS NOT NULL AND OLDO2DTM IS NOT NULL AND _ORI_ADTM < OLDO2DTM)) OR ((TR02SDT
+          IS NOT NULL AND ADT IS NOT NULL AND TR02SDT <= ADT) AND ((TR02SDTM IS NULL) OR (_ORI_ADTM IS
+          NULL)) AND (OLDOS2DT IS NULL)))
+        then: '''OL Vaccination 1'''
+      - when: (TR01SDT IS NOT NULL) AND ((OLDO2DTM IS NOT NULL AND _ORI_ADTM IS NOT NULL AND OLDO2DTM
+          <= _ORI_ADTM) OR ((OLDOS2DT IS NOT NULL AND ADT IS NOT NULL AND OLDOS2DT <= ADT) AND ((OLDO2DTM
+          IS NULL) OR (_ORI_ADTM IS NULL))))
+        then: '''OL Vaccination 2'''
+      - otherwise: ''''''
+- name: ADTM
+  type: datetime
+  label: Analysis Datetime
+  derivation:
+    value: _ORI_ADTM
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ADY
+  type: int
+  label: Analysis Relative Day
+  derivation:
+    value: _DY
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ATPT
+  type: str
+  label: Analysis Timepoint
+  derivation:
+    value:
+      case:
+      - when: _TPT = 'DAY 1' AND _EVAL = 'INVESTIGATOR'
+        then: '''DAY 1, AFTER VACCINATION (AT HOME)'''
+      - otherwise: _TPT
+  submission:
+    core: Req
+    mandatory: true
+    length: 100
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ATPTN
+  type: float
+  label: Analysis Timepoint (N)
+  derivation:
+    value:
+      case:
+      - when: ATPT = 'DAY 1, 30 MINUTES AFTER VACCINATION (AT STUDY CLINIC)'
+        then: 1.1
+      - when: ATPT = 'DAY 1, AFTER VACCINATION (AT HOME)'
+        then: 1.2
+      - when: ATPT = 'DAY 1'
+        then: 1.0
+      - when: ATPT = 'DAY 2'
+        then: 2.0
+      - when: ATPT = 'DAY 3'
+        then: 3.0
+      - when: ATPT = 'DAY 4'
+        then: 4.0
+      - when: ATPT = 'DAY 5'
+        then: 5.0
+      - when: ATPT = 'DAY 6'
+        then: 6.0
+      - when: ATPT = 'DAY 7'
+        then: 7.0
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    significant_digits: 15
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ATPTREF
+  type: str
+  label: Analysis Timepoint Reference
+  derivation:
+    value:
+      case:
+      - when: (_TPTREF IS NOT NULL AND str_contains(_TPTREF, '1'))
+        then: '''Vaccination 1'''
+      - when: (_TPTREF IS NOT NULL AND str_contains(_TPTREF, '2'))
+        then: '''Vaccination 2'''
+      - otherwise: _XXDOSERF
+  submission:
+    core: Req
+    mandatory: true
+    length: 50
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ATPTGR1
+  type: str
+  label: Poolded Analysis Timepoint
+  derivation:
+    value:
+      case:
+      - when: ATPTN IS NULL OR ATPTN < 2
+        then: '''DAY 1'''
+      - otherwise: ATPT
+  submission:
+    core: Req
+    mandatory: true
+    length: 50
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ATPTGR1N
+  type: int
+  label: Poolded Analysis Timepoint (N)
+  derivation:
+    value:
+      case:
+      - when: ATPTN IS NULL OR ATPTN < 2
+        then: 1
+      - otherwise: ATPTN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    display_format: '3.'
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: PARCAT1
+  type: str
+  label: Parameter Category 1
+  derivation:
+    value:
+      case:
+      - when: _SCAT = 'ADMINISTRATION SITE'
+        then: '''LOCAL'''
+      - otherwise: _SCAT
+  submission:
+    core: Req
+    mandatory: true
+    length: 50
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: PARCAT1N
+  type: int
+  label: Parameter Category 1 (N)
+  derivation:
+    value:
+      case:
+      - when: PARCAT1 = 'LOCAL'
+        then: 1
+      - when: PARCAT1 = 'SYSTEMIC'
+        then: 2
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    display_format: '3.'
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: PARAMCD
+  type: str
+  label: Parameter Code
+  derivation:
+    value:
+      case:
+      - when: (_TESTCD IN ('TEMP', 'VSALL') OR _OBJ IN ('Pyrexia', 'Fever'))
+        then: '''FEVER'''
+      - when: _OBJ = 'Underarm Gland Swelling or Tenderness' AND _TESTCD = 'SEV'
+        then: '''LYMPH'''
+      - when: _OBJ = 'Pain'
+        then: '''PAIN'''
+      - when: _OBJ = 'Nausea/Vomiting' AND _TESTCD = 'SEV'
+        then: '''NAUSEA'''
+      - when: _OBJ = 'Erythema' AND (_TEST_U IS NOT NULL AND str_contains(_TEST_U, 'OCCURRENCE')) AND
+          _ORRES_U IN ('N', 'NO')
+        then: '''ERYTHDIA'''
+      - when: _OBJ = 'Swelling' AND (_TEST_U IS NOT NULL AND str_contains(_TEST_U, 'OCCURRENCE')) AND
+          _ORRES_U IN ('N', 'NO')
+        then: '''SWELLDIA'''
+      - when: _OBJ = 'Erythema' AND (_TEST_U IS NOT NULL AND str_contains(_TEST_U, 'INTENSITY'))
+        then: '''ERYTHDIA'''
+      - when: _OBJ = 'Swelling' AND (_TEST_U IS NOT NULL AND str_contains(_TEST_U, 'INTENSITY'))
+        then: '''SWELLDIA'''
+      - when: _OBJ = 'Erythema' AND _TEST = 'Longest Diameter'
+        then: '''ERYTHDIA'''
+      - when: _OBJ = 'Swelling' AND _TEST = 'Longest Diameter'
+        then: '''SWELLDIA'''
+      - when: _OBJ = 'Headache'
+        then: '''HEADACHE'''
+      - when: _OBJ = 'Fatigue'
+        then: '''FATIGUE'''
+      - when: _OBJ = 'Myalgia'
+        then: '''MYALGIA'''
+      - when: _OBJ = 'Arthralgia'
+        then: '''ARTHRALG'''
+      - when: _OBJ = 'Chills'
+        then: '''CHILLS'''
+      - when: (_TESTCD IS NOT NULL AND str_contains(_TESTCD, '^MEDTA'))
+        then: _TESTCD
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: PARAM
+  type: str
+  label: Parameter
+  derivation:
+    value:
+      case:
+      - when: PARAMCD = 'FEVER'
+        then: '''Fever (C)'''
+      - when: PARAMCD = 'LYMPH'
+        then: '''Lymphadenopathy'''
+      - when: PARAMCD = 'PAIN'
+        then: '''Pain'''
+      - when: PARAMCD = 'NAUSEA'
+        then: '''Nausea/Vomiting'''
+      - when: PARAMCD = 'ERYTHDIA'
+        then: '''Erythema Longest Diameter (mm)'''
+      - when: PARAMCD = 'SWELLDIA'
+        then: '''Swelling Longest Diameter (mm)'''
+      - when: PARAMCD = 'HEADACHE'
+        then: '''Headache'''
+      - when: PARAMCD = 'FATIGUE'
+        then: '''Fatigue'''
+      - when: PARAMCD = 'MYALGIA'
+        then: '''Myalgia'''
+      - when: PARAMCD = 'ARTHRALG'
+        then: '''Arthralgia'''
+      - when: PARAMCD = 'CHILLS'
+        then: '''Chills'''
+      - otherwise: _OBJ
+  submission:
+    core: Req
+    mandatory: true
+    length: 200
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ASEQ
+  type: int
+  label: Analysis Sequence Number
+  derivation:
+    value:
+      row_number:
+        window:
+          group_by:
+          - USUBJID
+          order_by:
+          - variable: PARCAT1
+            direction: asc
+          - variable: PARAMCD
+            direction: asc
+          - variable: PARAM
+            direction: asc
+          - variable: ATPTREF
+            direction: asc
+          - variable: ATPTN
+            direction: asc
+          - variable: ADT
+            direction: asc
+          - variable: _ORI_ADTM
+            direction: asc
+          - variable: _SRCSEQ
+            direction: asc
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    display_format: '3.'
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AVAL
+  type: float
+  label: Analysis Value
+  derivation:
+    value:
+      case:
+      - when: _ORRES_U IN ('N', 'NO') AND _TEST = 'Occurrence Indicator' AND PARAMCD IN ('ERYTHDIA', 'SWELLDIA')
+        then: 0.0
+      - otherwise: _AVALN
+  submission:
+    core: Perm
+    mandatory: false
+    length: 20
+    significant_digits: 15
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: _FAHREN
+  type: float
+  derivation:
+    value:
+      case:
+      - when: PARAMCD = 'FEVER' AND AVAL IS NOT NULL
+        then: '9 * AVAL / 5 + 32'
+- name: AVALC
+  type: str
+  label: Analysis Value (C)
+  derivation:
+    value: _STRESC
+  submission:
+    core: Perm
+    mandatory: false
+    length: 100
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ATOXGRN
+  type: int
+  label: Analysis Toxicity Grade (N)
+  derivation:
+    value:
+      case:
+      - when: PARAMCD IN ('ERYTHDIA', 'SWELLDIA') AND ((AVAL IS NOT NULL AND AVAL < 25) OR (_STRESC IS
+          NOT NULL AND str_contains(_STRESC, 'GRADE 0')))
+        then: 0
+      - when: PARAMCD IN ('ERYTHDIA', 'SWELLDIA') AND ((AVAL >= 25 AND AVAL <= 50) OR (_STRESC IS NOT
+          NULL AND str_contains(_STRESC, 'GRADE 1')))
+        then: 1
+      - when: PARAMCD IN ('ERYTHDIA', 'SWELLDIA') AND ((AVAL > 50 AND AVAL <= 100) OR (_STRESC IS NOT
+          NULL AND str_contains(_STRESC, 'GRADE 2')))
+        then: 2
+      - when: PARAMCD IN ('ERYTHDIA', 'SWELLDIA') AND ((AVAL > 100) OR (_STRESC IS NOT NULL AND str_contains(_STRESC,
+          'GRADE 3')))
+        then: 3
+      - when: PARAMCD IN ('ERYTHDIA', 'SWELLDIA') AND (_STRESC IS NOT NULL AND str_contains(_STRESC, 'GRADE
+          4'))
+        then: 4
+      - when: PARAMCD IN ('FEVER') AND ((AVAL IS NOT NULL AND AVAL < 38) OR (_STRESC IS NOT NULL AND str_contains(_STRESC,
+          'GRADE 0')))
+        then: 0
+      - when: PARAMCD IN ('FEVER') AND ((AVAL >= 38 AND AVAL <= 38.4) OR (_STRESC IS NOT NULL AND str_contains(_STRESC,
+          'GRADE 1')))
+        then: 1
+      - when: PARAMCD IN ('FEVER') AND ((AVAL > 38.4 AND AVAL <= 38.9) OR (_STRESC IS NOT NULL AND str_contains(_STRESC,
+          'GRADE 2')))
+        then: 2
+      - when: PARAMCD IN ('FEVER') AND ((AVAL > 38.9 AND AVAL <= 40) OR (_STRESC IS NOT NULL AND str_contains(_STRESC,
+          'GRADE 3')))
+        then: 3
+      - when: PARAMCD IN ('FEVER') AND ((AVAL > 40) OR (_STRESC IS NOT NULL AND str_contains(_STRESC,
+          'GRADE 4')))
+        then: 4
+      - when: PARAMCD IN ('PAIN', 'LYMPH', 'HEADACHE') AND (_STRESC_U = 'NONE' OR (_STRESC IS NOT NULL
+          AND str_contains(_STRESC, 'GRADE 0')))
+        then: 0
+      - when: PARAMCD IN ('PAIN', 'LYMPH', 'HEADACHE') AND (_STRESC_U IN ('DOES NOT INTERFERE WITH ACTIVITY',
+          'NO INTERFERENCE WITH ACTIVITY') OR (_STRESC IS NOT NULL AND str_contains(_STRESC, 'GRADE 1')))
+        then: 1
+      - when: PARAMCD IN ('PAIN', 'LYMPH', 'HEADACHE') AND ((_STRESC_U IS NOT NULL AND str_contains(_STRESC_U,
+          'REPEATED')) OR (_STRESC IS NOT NULL AND str_contains(_STRESC, 'GRADE 2')))
+        then: 2
+      - when: PARAMCD IN ('PAIN', 'LYMPH', 'HEADACHE') AND (_STRESC_U IN ('ANY USE OF PRESCRIPTION RELIEVER
+          OR PREVENTS DAILY ACTIVITY', 'ANY USE OF PRESCRIPTION PAIN RELIEVER OR PREVENTS DAILY ACTIVITY')
+          OR (_STRESC IS NOT NULL AND str_contains(_STRESC, 'GRADE 3')))
+        then: 3
+      - when: PARAMCD IN ('PAIN', 'LYMPH', 'HEADACHE') AND (_STRESC IS NOT NULL AND str_contains(_STRESC,
+          'GRADE 4'))
+        then: 4
+      - when: PARAMCD IN ('FATIGUE', 'MYALGIA', 'ARTHRALG') AND (_STRESC_U = 'NONE' OR (_STRESC IS NOT
+          NULL AND str_contains(_STRESC, 'GRADE 0')))
+        then: 0
+      - when: PARAMCD IN ('FATIGUE', 'MYALGIA', 'ARTHRALG') AND (_STRESC_U = 'NO INTERFERENCE WITH ACTIVITY'
+          OR (_STRESC IS NOT NULL AND str_contains(_STRESC, 'GRADE 1')))
+        then: 1
+      - when: PARAMCD IN ('FATIGUE', 'MYALGIA', 'ARTHRALG') AND (_STRESC_U = 'SOME INTERFERENCE WITH ACTIVITY'
+          OR (_STRESC IS NOT NULL AND str_contains(_STRESC, 'GRADE 2')))
+        then: 2
+      - when: PARAMCD IN ('FATIGUE', 'MYALGIA', 'ARTHRALG') AND (_STRESC_U = 'SIGNIFICANT; PREVENTS DAILY
+          ACTIVITY' OR (_STRESC IS NOT NULL AND str_contains(_STRESC, 'GRADE 3')))
+        then: 3
+      - when: PARAMCD IN ('FATIGUE', 'MYALGIA', 'ARTHRALG') AND (_STRESC IS NOT NULL AND str_contains(_STRESC,
+          'GRADE 4'))
+        then: 4
+      - when: PARAMCD IN ('NAUSEA') AND (_STRESC_U = 'NONE' OR (_STRESC IS NOT NULL AND str_contains(_STRESC,
+          'GRADE 0')))
+        then: 0
+      - when: PARAMCD IN ('NAUSEA') AND (_STRESC_U = 'NO INTERFERENCE WITH ACTIVITY OR 1-2 EPISODES/24
+          HOURS' OR (_STRESC IS NOT NULL AND str_contains(_STRESC, 'GRADE 1')))
+        then: 1
+      - when: PARAMCD IN ('NAUSEA') AND (_STRESC_U = 'SOME INTERFERENCE WITH ACTIVITY OR >2 EPISODES/24
+          HOURS' OR (_STRESC IS NOT NULL AND str_contains(_STRESC, 'GRADE 2')))
+        then: 2
+      - when: PARAMCD IN ('NAUSEA') AND (_STRESC_U = 'PREVENTS DAILY ACTIVITY, REQUIRES OUTPATIENT IV
+          HYDRATION' OR (_STRESC IS NOT NULL AND str_contains(_STRESC, 'GRADE 3')))
+        then: 3
+      - when: PARAMCD IN ('NAUSEA') AND (_STRESC IS NOT NULL AND str_contains(_STRESC, 'GRADE 4'))
+        then: 4
+      - when: PARAMCD IN ('CHILLS') AND (_STRESC_U = 'NONE' OR (_STRESC IS NOT NULL AND str_contains(_STRESC,
+          'GRADE 0')))
+        then: 0
+      - when: PARAMCD IN ('CHILLS') AND (_STRESC_U = 'NO INTERFERENCE WITH ACTIVITY' OR (_STRESC IS NOT
+          NULL AND str_contains(_STRESC, 'GRADE 1')))
+        then: 1
+      - when: PARAMCD IN ('CHILLS') AND (_STRESC_U = 'SOME INTERFERENCE WITH ACTIVITY NOT REQUIRING MEDICAL
+          ATTENTION' OR (_STRESC IS NOT NULL AND str_contains(_STRESC, 'GRADE 2')))
+        then: 2
+      - when: PARAMCD IN ('CHILLS') AND (_STRESC_U = 'PREVENTS DAILY ACTIVITY AND REQUIRES MEDICAL ATTENTION'
+          OR (_STRESC IS NOT NULL AND str_contains(_STRESC, 'GRADE 3')))
+        then: 3
+      - when: PARAMCD IN ('CHILLS') AND (_STRESC IS NOT NULL AND str_contains(_STRESC, 'GRADE 4'))
+        then: 4
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    display_format: '3.'
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: _AGFL
+  type: int
+  derivation:
+    value:
+      case:
+      - when: ATOXGRN IS NOT NULL
+        then: 1
+      - otherwise: 0
+- name: _ANL01_RN
+  type: int
+  derivation:
+    value:
+      row_number:
+        window:
+          group_by:
+          - STUDYID
+          - USUBJID
+          - PARAMCD
+          - ATPTREF
+          - ATPTGR1N
+          order_by:
+          - variable: _POSTFL
+            direction: desc
+          - variable: ATOXGRN
+            direction: desc
+          - variable: ADT
+            direction: asc
+          - variable: _FAEVAL
+            direction: asc
+          - variable: _ORI_ADTM
+            direction: asc
+          - variable: ATPTN
+            direction: asc
+          - variable: _VSSEQ
+            direction: asc
+          - variable: _SRCSEQ
+            direction: asc
+- name: _ANL03_RN
+  type: int
+  derivation:
+    value:
+      row_number:
+        window:
+          group_by:
+          - STUDYID
+          - USUBJID
+          - PARAM
+          - ATPTREF
+          - ATPT
+          order_by:
+          - variable: _AGFL
+            direction: desc
+          - variable: ATOXGRN
+            direction: desc
+          - variable: ADT
+            direction: asc
+          - variable: _FAEVAL
+            direction: asc
+          - variable: _SRCSEQ
+            direction: asc
+- name: ATOXGR
+  type: str
+  label: Analysis Toxicity Grade
+  derivation:
+    value:
+      case:
+      - when: ATOXGRN = 0
+        then: '''Grade 0'''
+      - when: ATOXGRN = 1
+        then: '''Grade 1'''
+      - when: ATOXGRN = 2
+        then: '''Grade 2'''
+      - when: ATOXGRN = 3
+        then: '''Grade 3'''
+      - when: ATOXGRN = 4
+        then: '''Grade 4'''
+      - otherwise: ''''''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 20
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ANL01FL
+  type: str
+  label: Analysis Flag 01
+  derivation:
+    value:
+      case:
+      - when: _ANL01_RN = 1 AND _POSTFL = 'Y' AND ATOXGRN IS NOT NULL AND ATPTREF IS NOT NULL AND ATPTREF
+          NOT IN ('')
+        then: '''Y'''
+      - otherwise: ''''''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ANL02FL
+  type: str
+  label: Analysis Flag 02
+  derivation:
+    value:
+      case:
+      - when: PARAMCD IN ('PAIN', 'ERYTHDIA', 'SWELLDIA') AND ATOXGRN IS NOT NULL AND ATOXGRN > 0.0001
+        then: '''Y'''
+      - otherwise: ''''''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ANL03FL
+  type: str
+  label: Analysis Flag 03
+  derivation:
+    value:
+      case:
+      - when: _ANL03_RN = 1 AND _AGFL = 1
+        then: '''Y'''
+      - otherwise: ''''''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: CRIT1FL
+  type: str
+  label: Criterion 1 Evaluation Result Flag
+  derivation:
+    value:
+      case:
+      - when: _FAHREN > 102.6
+        then: '''Y'''
+      - otherwise: ''''''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: CRIT1
+  type: str
+  label: Analysis Criterion 1
+  derivation:
+    value:
+      case:
+      - when: CRIT1FL = 'Y'
+        then: '''> 102.6 degrees F'''
+      - otherwise: ''''''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 20
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: CRIT2FL
+  type: str
+  label: Criterion 2 Evaluation Result Flag
+  derivation:
+    value:
+      case:
+      - when: _FAHREN > 103.1
+        then: '''Y'''
+      - otherwise: ''''''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: CRIT2
+  type: str
+  label: Analysis Criterion 2
+  derivation:
+    value:
+      case:
+      - when: CRIT2FL = 'Y'
+        then: '''> 103.1 degrees F'''
+      - otherwise: ''''''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 20
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: CRIT3FL
+  type: str
+  label: Criterion 3 Evaluation Result Flag
+  derivation:
+    value:
+      case:
+      - when: _FAHREN > 103.6
+        then: '''Y'''
+      - otherwise: ''''''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: CRIT3
+  type: str
+  label: Analysis Criterion 3
+  derivation:
+    value:
+      case:
+      - when: CRIT3FL = 'Y'
+        then: '''> 103.6 degrees F'''
+      - otherwise: ''''''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 20
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: CRIT4FL
+  type: str
+  label: Criterion 4 Evaluation Result Flag
+  derivation:
+    value:
+      case:
+      - when: _FAHREN > 104.1
+        then: '''Y'''
+      - otherwise: ''''''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: CRIT4
+  type: str
+  label: Analysis Criterion 4
+  derivation:
+    value:
+      case:
+      - when: CRIT4FL = 'Y'
+        then: '''> 104.1 degrees F'''
+      - otherwise: ''''''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 20
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: SRCDOM
+  type: str
+  label: Source Data
+  derivation:
+    value: _DOMAIN
+  submission:
+    core: Perm
+    mandatory: false
+    length: 20
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: SRCSEQ
+  type: int
+  label: Source Sequence Number
+  derivation:
+    value: _SRCSEQ
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: SRCVAR
+  type: str
+  label: Source Variable
+  derivation:
+    value:
+      case:
+      - when: _DOMAIN = 'VS' AND PARAMCD = 'MEDTAKP'
+        then: '''SUPPVS.QVAL where QNAM=''''MEDTAKP'''''''
+      - when: _DOMAIN = 'VS' AND PARAMCD = 'MEDTAKT'
+        then: '''SUPPVS.QVAL where QNAM=''''MEDTAKT'''''''
+      - when: _DOMAIN = 'VS' AND PARAMCD = 'MEDTAK'
+        then: '''SUPPVS.QVAL where QNAM=''''MEDTAK'''''''
+      - when: _DOMAIN = 'VS'
+        then: '''VSSTRESN'''
+      - otherwise: '''FASTRESC'''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 50
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: FAEVAL
+  type: str
+  label: Evaluator
+  derivation:
+    value: _EVAL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 40
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: MAAEFL
+  type: str
+  label: Medically-attended AE Flag
+  derivation:
+    value: _MAAEFL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ATM
+  type: time
+  label: Analysis Time
+  derivation:
+    value:
+      to_time:
+        source: _ORI_ADTM
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: MEDTAKP
+  type: str
+  label: Prevent pain or fever
+  derivation:
+    value: SUPP_P_VS.MEDTAKP
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: MEDTAKT
+  type: str
+  label: Treat Pain or Fever
+  derivation:
+    value: SUPP_P_VS.MEDTAKT
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: MEDTAK
+  type: str
+  label: Medication taken today for pain or fever
+  derivation:
+    value: SUPP_P_VS.MEDTAK
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+rows:
+- id: face_rows
+  dataset: FACE
+  filter: (FACE.FACAT IS NULL OR FACE.FACAT NOT IN ('EFFICACY')) AND NOT (FACE.FATESTCD = 'OCCUR' AND
+    FACE.FAOBJ IN ('Erythema', 'Swelling') AND FACE.FAORRES IN ('Y', 'YES')) AND (FACE.FASTAT IS NULL
+    OR FACE.FASTAT IN ('')) AND (FACE.FATPTREF IS NOT NULL AND FACE.FATPTREF NOT IN ('')) AND _ADSL IS
+    NOT NULL AND NOT ((ADSL.DOSE2FL IS NOT NULL AND ADSL.DOSE2FL = 'N') AND (_TPTREF IS NOT NULL AND str_contains(_TPTREF,
+    '2')) AND NOT (_TPTREF IS NOT NULL AND str_contains(_TPTREF, '1')))
+  derivations:
+    STUDYID:
+      value: FACE.STUDYID
+    USUBJID:
+      value: FACE.USUBJID
+    _DOMAIN:
+      value: '''FA'''
+    _SRCSEQ:
+      value: FACE.FASEQ
+    _VSSEQ:
+      value: null
+    _FASEQ:
+      value: FACE.FASEQ
+    _DTC:
+      value: FACE.FADTC
+    _DY:
+      value: FACE.FADY
+    _TPT:
+      value: FACE.FATPT
+    _TPTREF:
+      value: FACE.FATPTREF
+    _EVAL:
+      value: FACE.FAEVAL
+    _SCAT:
+      value: FACE.FASCAT
+    _OBJ:
+      value: FACE.FAOBJ
+    _TESTCD:
+      value: FACE.FATESTCD
+    _TEST:
+      value: FACE.FATEST
+    _ORRES:
+      value: FACE.FAORRES
+    _STRESC:
+      value: FACE.FASTRESC
+    _AVALN:
+      value: FACE.FASTRESN
+    _MAAEFL:
+      value: SUPP_P_FACE.MAAEFL
+- id: vs_rows
+  dataset: VS
+  filter: VS.VSCAT = 'REACTOGENICITY' AND VS.VSTPTNUM <= 7 AND (VS.VSSTAT IS NULL OR VS.VSSTAT IN (''))
+    AND (VS.VSTPTREF IS NOT NULL AND VS.VSTPTREF NOT IN ('')) AND _ADSL IS NOT NULL AND NOT ((ADSL.DOSE2FL
+    IS NOT NULL AND ADSL.DOSE2FL = 'N') AND (_TPTREF IS NOT NULL AND str_contains(_TPTREF, '2')) AND NOT
+    (_TPTREF IS NOT NULL AND str_contains(_TPTREF, '1')))
+  derivations:
+    STUDYID:
+      value: VS.STUDYID
+    USUBJID:
+      value: VS.USUBJID
+    _DOMAIN:
+      value: '''VS'''
+    _SRCSEQ:
+      value: VS.VSSEQ
+    _VSSEQ:
+      value: VS.VSSEQ
+    _FASEQ:
+      value: null
+    _DTC:
+      value: VS.VSDTC
+    _DY:
+      value: VS.VSDY
+    _TPT:
+      value: VS.VSTPT
+    _TPTREF:
+      value: VS.VSTPTREF
+    _EVAL:
+      value: ''''''
+    _SCAT:
+      value: VS.VSSCAT
+    _OBJ:
+      value: ''''''
+    _TESTCD:
+      value: VS.VSTESTCD
+    _TEST:
+      value: ''''''
+    _ORRES:
+      value: ''''''
+    _STRESC:
+      value: VS.VSSTRESC
+    _AVALN:
+      value:
+        mapping:
+          source:
+            variable: VS.VSORRES
+          dict:
+            '9.7': -12.38888888888889
+            '9.8': -12.333333333333334
+            '93.0': 33.888888888888886
+            '93.1': 33.94444444444444
+            '93.2': 34.0
+            '93.3': 34.05555555555556
+            '93.4': 34.111111111111114
+            '93.5': 34.166666666666664
+            '93.6': 34.22222222222222
+            '93.7': 34.27777777777778
+            '93.8': 34.333333333333336
+            '93.9': 34.388888888888886
+            '94.0': 34.44444444444444
+            '94.1': 34.5
+            '94.2': 34.55555555555556
+            '94.3': 34.611111111111114
+            '94.4': 34.666666666666664
+            '94.5': 34.72222222222222
+            '94.6': 34.77777777777778
+            '94.7': 34.833333333333336
+            '94.8': 34.888888888888886
+            '94.9': 34.94444444444444
+            '95.0': 35.0
+            '95.1': 35.05555555555556
+            '95.2': 35.111111111111114
+            '95.3': 35.166666666666664
+            '95.4': 35.22222222222222
+            '95.5': 35.27777777777778
+            '95.6': 35.333333333333336
+            '95.7': 35.388888888888886
+            '95.8': 35.44444444444444
+            '95.9': 35.5
+            '96.0': 35.55555555555556
+            '96.1': 35.611111111111114
+            '96.2': 35.666666666666664
+            '96.3': 35.72222222222222
+            '96.4': 35.77777777777778
+            '96.5': 35.833333333333336
+            '96.6': 35.888888888888886
+            '96.7': 35.94444444444444
+            '96.8': 36.0
+            '96.9': 36.05555555555556
+            '97.0': 36.111111111111114
+            '97.1': 36.166666666666664
+            '97.2': 36.22222222222222
+            '97.3': 36.27777777777778
+            '97.4': 36.333333333333336
+            '97.5': 36.388888888888886
+            '97.6': 36.44444444444444
+            '97.7': 36.5
+            '97.8': 36.55555555555556
+            '97.9': 36.611111111111114
+            '98.0': 36.666666666666664
+            '98.1': 36.72222222222222
+            '98.2': 36.77777777777778
+            '98.3': 36.833333333333336
+            '98.4': 36.888888888888886
+            '98.5': 36.94444444444444
+            '98.6': 37.0
+            '98.7': 37.05555555555556
+            '98.8': 37.111111111111114
+            '98.9': 37.166666666666664
+            '99.0': 37.22222222222222
+            '99.1': 37.27777777777778
+            '99.2': 37.333333333333336
+            '99.3': 37.388888888888886
+            '99.4': 37.44444444444444
+            '99.5': 37.5
+            '99.6': 37.55555555555556
+            '99.7': 37.611111111111114
+            '99.8': 37.666666666666664
+            '99.9': 37.72222222222222
+            '100.0': 37.77777777777778
+            '100.1': 37.833333333333336
+            '100.2': 37.888888888888886
+            '100.3': 37.94444444444444
+            '100.4': 38.0
+            '100.5': 38.05555555555556
+            '100.6': 38.111111111111114
+            '100.7': 38.166666666666664
+            '100.8': 38.22222222222222
+            '100.9': 38.27777777777778
+            '101.0': 38.333333333333336
+            '101.1': 38.388888888888886
+            '101.2': 38.44444444444444
+            '101.3': 38.5
+            '101.4': 38.55555555555556
+            '101.5': 38.611111111111114
+            '101.6': 38.666666666666664
+            '101.7': 38.72222222222222
+            '101.8': 38.77777777777778
+            '101.9': 38.833333333333336
+            '102.0': 38.888888888888886
+            '102.1': 38.94444444444444
+            '102.2': 39.0
+            '102.3': 39.05555555555556
+            '102.4': 39.111111111111114
+            '102.5': 39.166666666666664
+            '102.6': 39.22222222222222
+            '102.7': 39.27777777777778
+            '102.8': 39.333333333333336
+            '102.9': 39.388888888888886
+            '103.0': 39.44444444444444
+            '103.1': 39.5
+            '103.2': 39.55555555555556
+            '103.3': 39.611111111111114
+            '103.4': 39.666666666666664
+            '103.5': 39.72222222222222
+            '103.6': 39.77777777777778
+            '103.8': 39.888888888888886
+            '103.9': 39.94444444444444
+            '104.0': 40.0
+            '104.1': 40.05555555555556
+            '104.2': 40.111111111111114
+            '104.3': 40.166666666666664
+            '104.4': 40.22222222222222
+            '104.5': 40.27777777777778
+            '104.7': 40.388888888888886
+            '104.9': 40.5
+            '105.7': 40.94444444444444
+            '106.0': 41.111111111111114
+            '106.3': 41.27777777777778
+            '107.0': 41.666666666666664
+            '107.2': 41.77777777777778
+            '107.3': 41.833333333333336
+            '107.4': 41.888888888888886
+            '107.7': 42.05555555555556
+            '107.8': 42.111111111111114
+            '107.9': 42.166666666666664
+            '108.9': 42.72222222222222
+            '109.0': 42.77777777777778
+          case_sensitive: true
+          unmapped: null
+    _MAAEFL:
+      value: null
+- id: medtak_rows
+  dataset: VS
+  filter: '1 = 0'
+  derivations:
+    STUDYID:
+      value: VS.STUDYID
+    USUBJID:
+      value: VS.USUBJID
+    _DOMAIN:
+      value: '''VS'''
+    _SRCSEQ:
+      value: VS.VSSEQ
+    _VSSEQ:
+      value: VS.VSSEQ
+    _FASEQ:
+      value: null
+    _DTC:
+      value: VS.VSDTC
+    _DY:
+      value: VS.VSDY
+    _TPT:
+      value: VS.VSTPT
+    _TPTREF:
+      value: VS.VSTPTREF
+    _EVAL:
+      value: ''''''
+    _SCAT:
+      value: VS.VSSCAT
+    _OBJ:
+      value: ''''''
+    _TESTCD:
+      value: '''MEDTAK'''
+    _TEST:
+      value: ''''''
+    _ORRES:
+      value: ''''''
+    _STRESC:
+      value: '''Y'''
+    _AVALN:
+      value: null
+    _MAAEFL:
+      value: null
+- id: medtakp_rows
+  dataset: VS
+  filter: '1 = 0'
+  derivations:
+    STUDYID:
+      value: VS.STUDYID
+    USUBJID:
+      value: VS.USUBJID
+    _DOMAIN:
+      value: '''VS'''
+    _SRCSEQ:
+      value: VS.VSSEQ
+    _VSSEQ:
+      value: VS.VSSEQ
+    _FASEQ:
+      value: null
+    _DTC:
+      value: VS.VSDTC
+    _DY:
+      value: VS.VSDY
+    _TPT:
+      value: VS.VSTPT
+    _TPTREF:
+      value: VS.VSTPTREF
+    _EVAL:
+      value: ''''''
+    _SCAT:
+      value: VS.VSSCAT
+    _OBJ:
+      value: ''''''
+    _TESTCD:
+      value: '''MEDTAKP'''
+    _TEST:
+      value: ''''''
+    _ORRES:
+      value: ''''''
+    _STRESC:
+      value: '''Y'''
+    _AVALN:
+      value: null
+    _MAAEFL:
+      value: null
+- id: medtakt_rows
+  dataset: VS
+  filter: '1 = 0'
+  derivations:
+    STUDYID:
+      value: VS.STUDYID
+    USUBJID:
+      value: VS.USUBJID
+    _DOMAIN:
+      value: '''VS'''
+    _SRCSEQ:
+      value: VS.VSSEQ
+    _VSSEQ:
+      value: VS.VSSEQ
+    _FASEQ:
+      value: null
+    _DTC:
+      value: VS.VSDTC
+    _DY:
+      value: VS.VSDY
+    _TPT:
+      value: VS.VSTPT
+    _TPTREF:
+      value: VS.VSTPTREF
+    _EVAL:
+      value: ''''''
+    _SCAT:
+      value: VS.VSSCAT
+    _OBJ:
+      value: ''''''
+    _TESTCD:
+      value: '''MEDTAKT'''
+    _TEST:
+      value: ''''''
+    _ORRES:
+      value: ''''''
+    _STRESC:
+      value: '''Y'''
+    _AVALN:
+      value: null
+    _MAAEFL:
+      value: null
+submission:
+  has_no_data: false
+  label: Solicited AR Analysis Dataset
+  class: BASIC DATA STRUCTURE
+  structure: One record per subject, per parameter, per analysis timepoint
+  repeating: true
+  reference_data: false
+  non_standard: false

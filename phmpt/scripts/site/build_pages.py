@@ -23,9 +23,11 @@ inputs fix the analysis set (input_scope). The pages are ASCII (Pilot 7's
 rule) and name no PHMPT file content. How to rerun a study from PHMPT is
 phmpt/reproduce.sh, which the pages link to.
 
-The pages read the specs' `parent:` and `input:` blocks directly (not through
-yamaa) to name the files each dataset reads: what to fetch for a cut, and
-which results depend on a file PHMPT released only as a JMP table.
+The pages read each spec's saved resolved spec (<cut>/spec/yamaa/resolved/,
+scripts/specs/resolve_specs.py), never the layers: its inputs name the files
+a dataset reads (what to fetch for a cut, and which results depend on a file
+PHMPT released only as a JMP table), and its inspection record gives the
+layer and line that derive each column. A stale resolved spec stops the build.
 """
 from __future__ import annotations
 
@@ -35,11 +37,14 @@ import functools
 import html
 import json
 import re
+import sys
 from pathlib import Path
 
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts/specs"))
+from resolve_specs import authored_path, load_resolved, resolved_path  # noqa: E402
 SITE_DIR = ROOT.parent / "docs/phmpt"
 YAMAA = "https://github.com/elong0527/yamaa"
 PILOT7 = "https://github.com/RConsortium/submissions-pilot7-synthetic-data"
@@ -156,42 +161,15 @@ def sources() -> tuple:
         return tuple(csv.DictReader(f))
 
 
-@functools.lru_cache(maxsize=None)
-def _top(path: Path, key: str):
-    """One top-level key of a spec file, parsed on its own (the specs are large)."""
-    lines = path.read_text().splitlines()
-    for i, line in enumerate(lines):
-        if line.startswith(f"{key}:"):
-            j = i + 1
-            while j < len(lines) and (not lines[j] or lines[j][0] in " #-"):
-                j += 1
-            return (yaml.safe_load("\n".join(lines[i:j])) or {}).get(key)
-    return None
-
-
-def spec_chain(spec: Path) -> list[Path]:
-    """A spec and the layers it builds on (`parent:`, one path or a list), parents first."""
-    par = _top(spec, "parent") or []
-    out: list[Path] = []
-    for p in [par] if isinstance(par, str) else par:
-        for f in spec_chain((spec.parent / p).resolve()):
-            if f not in out:
-                out.append(f)
-    return out + [spec]
-
-
 def declared_inputs(spec: Path) -> list[str]:
-    """The input paths a spec reads, as written, and those of the helper specs it reads through a
-    `schema:` link. A layer's input replaces its parent's input of the same name."""
-    merged: dict = {}
-    for f in spec_chain(spec):
-        for name, v in (_top(f, "input") or {}).items():
-            merged[name] = (v, f)
+    """The input paths a spec reads, as its resolved spec writes them, and those of the helper specs
+    it reads through a `schema:` link (which names the helper's resolved spec)."""
+    s, _ = load_resolved(spec)
     out: list[str] = []
-    for v, f in merged.values():
+    for v in (s.get("input") or {}).values():
         out.append(v["path"] if isinstance(v, dict) else v)
         if isinstance(v, dict) and v.get("schema"):
-            out += declared_inputs((f.parent / v["schema"]).resolve())
+            out += declared_inputs(authored_path(resolved_path(spec).parent / v["schema"]))
     return out
 
 
@@ -331,13 +309,15 @@ def metrics_table(adam: dict, define: dict, link_prefix: str) -> list[str]:
 
 
 def spec_cell(r: dict) -> str:
+    """The authored layer (its lines, and the earlier cut it builds on) and the resolved spec."""
     own = f"[{r['spec_lines']:,} lines]({BLOB}/{r['spec']})"
+    resolved = f"[resolved]({BLOB}/{resolved_path(ROOT / r['spec']).relative_to(ROOT).as_posix()})"
     cut = Path(r["spec"]).parts[1]
     others = [l for l in r.get("layers", [])[:-1] if "/spec/yamaa/" in l and "/base/" not in l and f"/{cut}/" not in l]
     if others:
         parent = Path(others[-1])
-        return f"{own}, layer over `{parent.parts[1]}/{parent.name}`"
-    return own
+        return f"{own}, layer over `{parent.parts[1]}/{parent.name}`; {resolved}"
+    return f"{own}; {resolved}"
 
 
 def cells_list(cells: dict) -> str:
@@ -574,24 +554,6 @@ def submitted_columns() -> dict:
     return json.loads(p.read_text())["studies"] if p.exists() else {}
 
 
-@functools.lru_cache(maxsize=None)
-def defined_columns(spec: Path) -> dict[str, int]:
-    """{column: line} of the top-level `columns:` list of one spec file, read as text for the line numbers."""
-    out: dict[str, int] = {}
-    inside, indent = False, None
-    for i, line in enumerate(spec.read_text().splitlines(), 1):
-        if line.startswith("columns:"):
-            inside = True
-            continue
-        if inside and line and line[0] not in " #-":
-            break
-        m = re.match(r"^( *)- name: *['\"]?([^'\"\s#]+)", line) if inside else None
-        if m and (indent is None or len(m.group(1)) == indent):
-            indent = len(m.group(1))
-            out[m.group(2)] = i
-    return out
-
-
 def column_rows(key: str, cut: str, r: dict) -> tuple[list[dict], list[str]]:
     """Every submitted column of one dataset, in the file's order, with its status (COLUMN_STATUS), the cells
     that differ, the submitted cells FDA redacted, where the spec derives it (an index into `layers` and a
@@ -601,10 +563,11 @@ def column_rows(key: str, cut: str, r: dict) -> tuple[list[dict], list[str]]:
     if names is None:
         return [], []
     s = input_scope(key, cut, r)
-    where: dict[str, tuple[int, int]] = {}
-    for i, layer in enumerate(r.get("layers") or []):
-        for c, line in defined_columns(ROOT / layer).items():
-            where[c] = (i, line)
+    # Where each column is derived: the layer and line yamaa recorded when it resolved the spec.
+    layers = r.get("layers") or []
+    _, record = load_resolved(ROOT / r["spec"])
+    where = {c: (layers.index(record["layers"][i]), line) for c, (i, line) in record["columns"].items()
+             if record["layers"][i] in layers}
     notes: list[str] = []
 
     def note(text: str | None) -> int | None:
@@ -890,7 +853,10 @@ def findings_index(adam: dict, define: dict) -> str:
           "Each cut's spec is the executable reproduction. A later cut of a study is a **layer** over the "
           "earlier cut's spec (`parent:`) holding only what that cut changes; "
           "`scripts/specs/inherit_cut.py` writes a layer only when yamaa resolves it to the same "
-          "specification as the standalone file it replaces.", "",
+          "specification as the standalone file it replaces. Beside the layers, `spec/yamaa/resolved/` holds "
+          "each spec as yamaa composes it from its layers, one file per dataset or helper "
+          "(`scripts/specs/resolve_specs.py`); read that file to review a dataset's whole spec, and "
+          "the layers to see where each statement is written. These pages read the resolved specs.", "",
           "| Cut | Specs | Layers over another cut | Spec lines |", "| --- | ---: | ---: | ---: |"]
     for key, st, cut, rows in cut_rows(adam):
         n_layer = sum(1 for r in rows if any("/spec/yamaa/" in l and "/base/" not in l and f"/{cut}/" not in l
@@ -1952,6 +1918,12 @@ def glossary_terms() -> list:
             ("spec", "Spec",
              "The yamaa specification of one ADaM dataset (`<cut>/spec/yamaa/<dataset>.yaml`): its inputs, "
              "intermediate tables, keys and the derivation of every column. It is the executable reproduction."),
+            ("resolved-spec", "Resolved spec",
+             "A spec as yamaa composes it from its layers (`yamaa resolve`), saved beside them in "
+             "`<cut>/spec/yamaa/resolved/<dataset>.yaml` with the defaults yamaa fills in written out. Its "
+             "`.inspection.json` names the yamaa release, the layers with a digest of each, and the layer and "
+             "line that derive each column. It is one file to review per dataset, and the source these pages "
+             "read; CI checks that yamaa still resolves the layers to it."),
             ("layer", "Layer (parent)",
              "A spec can name another spec as its `parent:` and state only what differs. Every spec builds on the "
              "study's base layer (`spec/yamaa/base/`), and a later cut's spec is usually a layer over the earlier "

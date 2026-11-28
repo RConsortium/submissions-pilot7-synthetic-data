@@ -171,6 +171,20 @@ and the pages name the version and the commit with the results. *Files:*
 `yamaa.lock`, `reproduce.sh`, `.github/workflows/phmpt-check.yml`,
 `scripts/site/collect_results.py`.
 
+**Resolved specs are committed** (2026-11-28). *Scope:* every dataset and
+helper spec. Beside its layers, each spec is saved as yamaa composes it
+(`<cut>/spec/yamaa/resolved/<dataset>.yaml`, from `yamaa resolve`), with a
+record of the yamaa release, the layers and their digests, and the layer and
+line that derive each column (`.inspection.json`). Reviewers read one file per
+dataset, and the site's analysis and reporting read these files instead of the
+layers; they refuse a copy whose layers or release changed. CI checks that
+yamaa still resolves the layers to them. The files hold what the specs hold
+(placeholders for define text included), so the publication gate checks them
+as specs; they take about 14 MB, and the gate's size cap was raised from 20 MB
+to 40 MB for them. *Files:* `scripts/specs/resolve_specs.py`,
+`scripts/site/collect_results.py`, `scripts/site/build_pages.py`,
+`.github/scripts/check_phmpt_bundle.py`.
+
 **Status is generated, not hand-kept.** *Scope:* every result. Since
 2026-11-24, `data/reproduction/*.json` is generated from the run reports by
 `scripts/reproduce.py site`, and the engine is pinned in `yamaa.lock`.

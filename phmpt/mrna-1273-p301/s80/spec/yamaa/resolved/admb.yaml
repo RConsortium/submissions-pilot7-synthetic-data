@@ -1,0 +1,2237 @@
+# Resolved by yamaa 0.9.0 from the layers its .inspection.json lists, by
+# scripts/specs/resolve_specs.py. Edit the layers, not this file, then rerun it.
+yamaa: '1.0'
+type: spec
+model: ADaM
+domain: ADMB
+keys:
+- STUDYID
+- USUBJID
+- MBSEQ
+input:
+  MB:
+    path: <sdtm-dir>/mb.parquet
+    relative_to: declaring
+    empty_string: missing
+  SUPPMB:
+    path: <sdtm-dir>/suppmb.parquet
+    relative_to: declaring
+    empty_string: missing
+  ADSL:
+    path: <adam-dir>/adsl.parquet
+    relative_to: declaring
+    empty_string: missing
+    key:
+    - STUDYID
+    - USUBJID
+output:
+  path: <adam-dir>/admb-yamaa-s80.parquet
+  relative_to: declaring
+  columns:
+  - STUDYID
+  - USUBJID
+  - SUBJID
+  - SITEID
+  - COUNTRY
+  - AGE
+  - AGEU
+  - STRATAR
+  - STRATARN
+  - AGEGR1
+  - AGEGR1N
+  - AGEGR2
+  - AGEGR2N
+  - SEX
+  - RACE
+  - RACESPY
+  - ETHNIC
+  - RANDFL
+  - FASFL
+  - SAFFL
+  - SAR1FL
+  - SAR2FL
+  - SARAFL
+  - MITTFL
+  - PPROTFL
+  - COMPLFL
+  - DOSE1FL
+  - DOSE2FL
+  - ELECSBL
+  - SCOV2BL
+  - TRT01P
+  - TRT01PN
+  - TRT01A
+  - TRT01AN
+  - TR01SDT
+  - TR01SDTM
+  - TR01EDT
+  - TR01EDTM
+  - DOSE2DT
+  - DOS2DTM
+  - RSKF1
+  - RSKF2
+  - RSKF3
+  - RSKF4
+  - RSKF5
+  - RSKF6
+  - STRATAV
+  - STRATAVN
+  - MINORITY
+  - RACEGR1
+  - RACEGR1N
+  - RISKGR1
+  - RISKGR1N
+  - RETHGR1
+  - RETHGR1N
+  - MBSEQ
+  - MBDTC
+  - MBMETHOD
+  - ADT
+  - ATM
+  - ADTM
+  - ADY
+  - VISIT
+  - VISITNUM
+  - MBTPT
+  - AVISIT
+  - AVISITN
+  - ATPT
+  - ATPTN
+  - PARCAT1
+  - PARAMCD
+  - PARAM
+  - AVALC
+  - BASEC
+  - AWRANGE
+  - AWTARGET
+  - AWTDIFF
+  - ABLFL
+  - ANL01FL
+  - MBSCAT
+  - MBNAM
+  - MBSPEC
+  - LDTTESTO
+  - LDTCLIA
+  - LOCALFL
+  order_by:
+  - variable: USUBJID
+    direction: asc
+  - variable: MBSEQ
+    direction: asc
+intermediates:
+- id: SUPP_P
+  dataset: SUPPMB
+  key:
+    STUDYID: STUDYID
+    USUBJID: USUBJID
+    IDVARVAL:
+      str_decimal:
+        source: _MBSEQ
+        decimals: 0
+  filter: SUPPMB.QNAM IN ('LOCALFL', 'LDTCLIA', 'LDTTESTO') AND SUPPMB.IDVAR = 'MBSEQ'
+  pivot:
+    name: QNAM
+    value: QVAL
+    fields:
+    - LOCALFL
+    - LDTCLIA
+    - LDTTESTO
+columns:
+- name: STUDYID
+  type: str
+  label: Study Identifier
+  submission:
+    core: Req
+    mandatory: true
+    length: 20
+    origins:
+    - type: Predecessor
+      description: MB.STUDYID
+- name: USUBJID
+  type: str
+  label: Unique Subject Identifier
+  submission:
+    core: Req
+    mandatory: true
+    length: 50
+    origins:
+    - type: Predecessor
+      description: MB.USUBJID
+- name: SUBJID
+  type: str
+  label: Subject Identifier for the Study
+  derivation:
+    value: ADSL.SUBJID
+  submission:
+    core: Req
+    mandatory: true
+    length: 20
+    origins:
+    - type: Predecessor
+      description: ADSL.SUBJID
+- name: SITEID
+  type: str
+  label: Study Site Identifier
+  derivation:
+    value: ADSL.SITEID
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.SITEID
+- name: COUNTRY
+  type: str
+  label: Country
+  derivation:
+    value: ADSL.COUNTRY
+  submission:
+    core: Req
+    mandatory: true
+    length: 10
+    origins:
+    - type: Predecessor
+      description: ADSL.COUNTRY
+- name: AGE
+  type: int
+  label: Age
+  derivation:
+    value: ADSL.AGE
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.AGE
+- name: AGEU
+  type: str
+  label: Age Units
+  derivation:
+    value: ADSL.AGEU
+  submission:
+    core: Req
+    mandatory: true
+    length: 15
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEU
+- name: STRATAR
+  type: str
+  label: Strata Used for Randomization
+  derivation:
+    value: ADSL.STRATAR
+  submission:
+    core: Req
+    mandatory: false
+    length: 40
+    origins:
+    - type: Predecessor
+      description: ADSL.STRATAR
+- name: STRATARN
+  type: int
+  label: Strata Used for Randomization (N)
+  derivation:
+    value: ADSL.STRATARN
+  submission:
+    core: Req
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.STRATARN
+- name: AGEGR1
+  type: str
+  label: Pooled Age Group 1
+  derivation:
+    value: ADSL.AGEGR1
+  submission:
+    core: Req
+    mandatory: true
+    length: 40
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR1
+- name: AGEGR1N
+  type: int
+  label: Pooled Age Group 1 (N)
+  derivation:
+    value: ADSL.AGEGR1N
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR1N
+- name: AGEGR2
+  type: str
+  label: Pooled Age Group 2
+  derivation:
+    value: ADSL.AGEGR2
+  submission:
+    core: Req
+    mandatory: true
+    length: 40
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR2
+- name: AGEGR2N
+  type: int
+  label: Pooled Age Group 2 (N)
+  derivation:
+    value: ADSL.AGEGR2N
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR2N
+- name: SEX
+  type: str
+  label: Sex
+  derivation:
+    value: ADSL.SEX
+  submission:
+    core: Req
+    mandatory: true
+    length: 18
+    origins:
+    - type: Predecessor
+      description: ADSL.SEX
+- name: RACE
+  type: str
+  label: Race
+  derivation:
+    value: ADSL.RACE
+  submission:
+    core: Req
+    mandatory: true
+    length: 50
+    origins:
+    - type: Predecessor
+      description: ADSL.RACE
+- name: RACESPY
+  type: str
+  label: Race Specify
+  derivation:
+    value: ADSL.RACESPY
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Predecessor
+      description: ADSL.RACESPY
+- name: ETHNIC
+  type: str
+  label: Ethnicity
+  derivation:
+    value: ADSL.ETHNIC
+  submission:
+    core: Req
+    mandatory: true
+    length: 75
+    origins:
+    - type: Predecessor
+      description: ADSL.ETHNIC
+- name: RANDFL
+  type: str
+  label: Randomized Population Flag
+  derivation:
+    value: ADSL.RANDFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.RANDFL
+- name: FASFL
+  type: str
+  label: Full Analysis Set Population Flag
+  derivation:
+    value: ADSL.FASFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.FASFL
+- name: SAFFL
+  type: str
+  label: Safety Population Flag
+  derivation:
+    value: ADSL.SAFFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.SAFFL
+- name: SAR1FL
+  type: str
+  label: First Solicited Safety Population Flag
+  derivation:
+    value: ADSL.SAR1FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.SAR1FL
+- name: SAR2FL
+  type: str
+  label: Second Solicited Safety Population Flag
+  derivation:
+    value: ADSL.SAR2FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.SAR2FL
+- name: SARAFL
+  type: str
+  label: Solicited Safety Population Flag
+  derivation:
+    value: ADSL.SARAFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.SARAFL
+- name: MITTFL
+  type: str
+  label: Modified Intent to Treat Population Flag
+  derivation:
+    value: ADSL.MITTFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.MITTFL
+- name: PPROTFL
+  type: str
+  label: Per-Protocol Population Flag
+  derivation:
+    value: ADSL.PPROTFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.PPROTFL
+- name: COMPLFL
+  type: str
+  label: Completers Population Flag
+  derivation:
+    value: ADSL.COMPLFL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.COMPLFL
+- name: DOSE1FL
+  type: str
+  label: Vaccination 1 Flag
+  derivation:
+    value: ADSL.DOSE1FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.DOSE1FL
+- name: DOSE2FL
+  type: str
+  label: Vaccination 2 Flag
+  derivation:
+    value: ADSL.DOSE2FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.DOSE2FL
+- name: ELECSBL
+  type: str
+  label: Baseline Elecsys Sars Cov-2 Assay
+  derivation:
+    value: ADSL.ELECSBL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 20
+    origins:
+    - type: Predecessor
+      description: ADSL.ELECSBL
+- name: SCOV2BL
+  type: str
+  label: Baseline SARS-CoV-2 Status
+  derivation:
+    value: ADSL.SCOV2BL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 20
+    origins:
+    - type: Predecessor
+      description: ADSL.SCOV2BL
+- name: TRT01P
+  type: str
+  label: Planned Treatment for Period 01
+  derivation:
+    value: ADSL.TRT01P
+  submission:
+    core: Req
+    mandatory: false
+    length: 25
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01P
+- name: TRT01PN
+  type: int
+  label: Planned Treatment for Period 01 (N)
+  derivation:
+    value: ADSL.TRT01PN
+  submission:
+    core: Req
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01PN
+- name: TRT01A
+  type: str
+  label: Actual Treatment for Period 01
+  derivation:
+    value: ADSL.TRT01A
+  submission:
+    core: Perm
+    mandatory: false
+    length: 25
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01A
+- name: TRT01AN
+  type: int
+  label: Actual Treatment for Period 01 (N)
+  derivation:
+    value: ADSL.TRT01AN
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01AN
+- name: TR01SDT
+  type: date
+  label: Date of First Exposure in Period 01
+  derivation:
+    value: ADSL.TR01SDT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.TR01SDT
+- name: TR01SDTM
+  type: datetime
+  label: Datetime of First Exposure in Period 01
+  derivation:
+    value: ADSL.TR01SDTM
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.TR01SDTM
+- name: TR01EDT
+  type: date
+  label: Date of Last Exposure in Period 01
+  derivation:
+    value: ADSL.TR01EDT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.TR01EDT
+- name: TR01EDTM
+  type: datetime
+  label: Datetime of Last Exposure in Period 01
+  derivation:
+    value: ADSL.TR01EDTM
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.TR01EDTM
+- name: DOSE2DT
+  type: date
+  label: Date of Dose 2 in Blinded Phase
+  derivation:
+    value: ADSL.DOSE2DT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.DOSE2DT
+- name: DOS2DTM
+  type: datetime
+  label: Datetime of Dose 2 in Blinded Phase
+  derivation:
+    value: ADSL.DOS2DTM
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.DOS2DTM
+- name: RSKF1
+  type: str
+  label: Risk Factor 1
+  derivation:
+    value: ADSL.RSKF1
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Predecessor
+      description: ADSL.RSKF1
+- name: RSKF2
+  type: str
+  label: Risk Factor 2
+  derivation:
+    value: ADSL.RSKF2
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Predecessor
+      description: ADSL.RSKF2
+- name: RSKF3
+  type: str
+  label: Risk Factor 3
+  derivation:
+    value: ADSL.RSKF3
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Predecessor
+      description: ADSL.RSKF3
+- name: RSKF4
+  type: str
+  label: Risk Factor 4
+  derivation:
+    value: ADSL.RSKF4
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Predecessor
+      description: ADSL.RSKF4
+- name: RSKF5
+  type: str
+  label: Risk Factor 5
+  derivation:
+    value: ADSL.RSKF5
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Predecessor
+      description: ADSL.RSKF5
+- name: RSKF6
+  type: str
+  label: Risk Factor 6
+  derivation:
+    value: ADSL.RSKF6
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Predecessor
+      description: ADSL.RSKF6
+- name: STRATAV
+  type: str
+  label: Strata from Verification Source
+  derivation:
+    value: ADSL.STRATAV
+  submission:
+    core: Perm
+    mandatory: false
+    length: 40
+    origins:
+    - type: Predecessor
+      description: ADSL.STRATAV
+- name: STRATAVN
+  type: int
+  label: Strata from Verification Source (N)
+  derivation:
+    value: ADSL.STRATAVN
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.STRATAVN
+- name: MINORITY
+  type: str
+  label: Minority
+  derivation:
+    value: ADSL.MINORITY
+  submission:
+    core: Perm
+    mandatory: false
+    length: 20
+    origins:
+    - type: Predecessor
+      description: ADSL.MINORITY
+- name: RACEGR1
+  type: str
+  label: Pooled Race Group 1
+  derivation:
+    value: ADSL.RACEGR1
+  submission:
+    core: Req
+    mandatory: false
+    length: 40
+    origins:
+    - type: Predecessor
+      description: ADSL.RACEGR1
+- name: RACEGR1N
+  type: int
+  label: Pooled Race Group 1 (N)
+  derivation:
+    value: ADSL.RACEGR1N
+  submission:
+    core: Req
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.RACEGR1N
+- name: RISKGR1
+  type: str
+  label: Pooled Risk Group 1
+  derivation:
+    value: ADSL.RISKGR1
+  submission:
+    core: Perm
+    mandatory: false
+    length: 40
+    origins:
+    - type: Predecessor
+      description: ADSL.RISKGR1
+- name: RISKGR1N
+  type: int
+  label: Pooled Risk Group 1 (N)
+  derivation:
+    value: ADSL.RISKGR1N
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.RISKGR1N
+- name: RETHGR1
+  type: str
+  label: Pooled Race and Ethnicity Group 1
+  derivation:
+    value: ADSL.RETHGR1
+  submission:
+    core: Perm
+    mandatory: false
+    length: 40
+    origins:
+    - type: Predecessor
+      description: ADSL.RETHGR1
+- name: RETHGR1N
+  type: int
+  label: Pooled Race and Ethnicity Group 1 (N)
+  derivation:
+    value: ADSL.RETHGR1N
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Predecessor
+      description: ADSL.RETHGR1N
+- name: _ADSL
+  type: str
+  derivation:
+    value: ADSL.USUBJID
+- name: _MBSEQ
+  type: int
+- name: _MBSTAT
+  type: str
+- name: _MBTESTCD
+  type: str
+- name: _MBTEST
+  type: str
+- name: _MBCAT
+  type: str
+- name: _MBSTRESC
+  type: str
+- name: _MBDTC
+  type: str
+- name: _VISIT
+  type: str
+- name: _VISITNUM
+  type: float
+- name: _MBTPTNUM
+  type: float
+- name: _LOCALFL
+  type: str
+- name: _LDTCLIA
+  type: str
+- name: _LDTTESTO
+  type: str
+- name: MBSEQ
+  type: int
+  label: Sequence Number
+  derivation:
+    value: MB.MBSEQ
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    display_format: '3.'
+    origins:
+    - type: Predecessor
+      description: MB.MBSEQ
+- name: MBDTC
+  type: str
+  label: Date/Time of Specimen Collection
+  derivation:
+    value: MB.MBDTC
+  submission:
+    core: Req
+    mandatory: false
+    length: 20
+    origins:
+    - type: Predecessor
+      description: MB.MBDTC
+- name: MBMETHOD
+  type: str
+  label: Method of Test or Examination
+  derivation:
+    value: MB.MBMETHOD
+  submission:
+    core: Req
+    mandatory: true
+    length: 40
+    origins:
+    - type: Predecessor
+      description: MB.MBMETHOD
+- name: MBSCAT
+  type: str
+  label: Subcategory for Microbiology Finding
+  derivation:
+    value: MB.MBSCAT
+  submission:
+    core: Perm
+    mandatory: false
+    length: 40
+    origins:
+    - type: Predecessor
+      description: MB.MBSCAT
+- name: MBSPEC
+  type: str
+  label: Specimen Type
+  derivation:
+    value: MB.MBSPEC
+  submission:
+    core: Perm
+    mandatory: false
+    length: 40
+    origins:
+    - type: Predecessor
+      description: MB.MBSPEC
+- name: MBNAM
+  type: str
+  label: Vendor Name
+  derivation:
+    value: MB.MBNAM
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Predecessor
+      description: MB.MBNAM
+- name: MBTPT
+  type: str
+  label: Planned Time Point Name
+  derivation:
+    value: MB.MBTPT
+  submission:
+    core: Req
+    mandatory: false
+    length: 40
+    origins:
+    - type: Predecessor
+      description: MB.MBTPT
+- name: VISIT
+  type: str
+  label: Visit Name
+  derivation:
+    value: MB.VISIT
+  submission:
+    core: Req
+    mandatory: false
+    length: 100
+    origins:
+    - type: Predecessor
+      description: MB.VISIT
+- name: VISITNUM
+  type: float
+  label: Visit Number
+  derivation:
+    value: MB.VISITNUM
+  submission:
+    core: Req
+    mandatory: false
+    length: 17
+    significant_digits: 15
+    origins:
+    - type: Predecessor
+      description: MB.VISITNUM
+- name: PARAMCD
+  type: str
+  label: Parameter Code
+  derivation:
+    value: _MBTESTCD
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: PARAM
+  type: str
+  label: Parameter
+  derivation:
+    value: _MBTEST
+  submission:
+    core: Perm
+    mandatory: false
+    length: 50
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: PARCAT1
+  type: str
+  label: Parameter Category 1
+  derivation:
+    value: _MBCAT
+  submission:
+    core: Perm
+    mandatory: false
+    length: 50
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: LOCALFL
+  type: str
+  label: From Covid Diag Test
+  derivation:
+    value: _LOCALFL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: LDTCLIA
+  type: str
+  label: CLIA Certified
+  derivation:
+    value: _LDTCLIA
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: LDTTESTO
+  type: str
+  label: Diagnostic Test Other, Specify
+  derivation:
+    value: _LDTTESTO
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: _VISIT_T
+  type: str
+  derivation:
+    value:
+      case:
+      - when: _VISIT = 'Illness Visit Day 3 - Day 21'
+        then: ''''''
+      - when: str_contains(_VISIT, 'Uns')
+        then: ''''''
+      - otherwise: _VISIT
+- name: _VISIT_T2
+  type: str
+  derivation:
+    value:
+      str_replace:
+        source: _VISIT_T
+        pattern: Convalescence
+        replacement: Illness
+- name: _VISIT_W
+  type: str
+  derivation:
+    value:
+      case:
+      - when: (_VISIT_T2 IS NULL OR _VISIT_T2 IN ('') OR str_contains(_VISIT_T2, 'Saf'))
+        then: '''Unsched'''
+      - otherwise: _VISIT_T2
+- name: _VISIT_WU
+  type: str
+  derivation:
+    value:
+      str_case:
+        source: _VISIT_W
+        to: upper
+- name: _DAY_TXT
+  type: str
+  derivation:
+    value:
+      str_extract:
+        source: _VISIT_W
+        pattern: Day ([0-9]+)
+        group: 1
+        no_match: ''
+- name: _DATE_TXT
+  type: str
+  derivation:
+    value:
+      case:
+      - when: _MBDTC IS NULL OR _MBDTC IN ('')
+        then: ''''''
+      - otherwise:
+          str_substr:
+            source: _MBDTC
+            start: 1
+            length: 10
+- name: _MBTPTNUM_TXT
+  type: str
+  derivation:
+    value:
+      str_decimal:
+        source: _MBTPTNUM
+        decimals: 0
+        width: 3
+- name: _MBSTRESC2
+  type: str
+  derivation:
+    value:
+      case:
+      - when: str_contains(_MBSTRESC, '^See')
+        then: ''''''
+      - otherwise: _MBSTRESC
+- name: AVALC
+  type: str
+  label: Analysis Value (C)
+  derivation:
+    value:
+      case:
+      - when: str_contains(_MBSTRESC, '^N')
+        then: '''Negative'''
+      - when: str_contains(_MBSTRESC, '^[DPY]')
+        then: '''Positive'''
+      - otherwise: _MBSTRESC
+  submission:
+    core: Perm
+    mandatory: false
+    length: 50
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: _SORT_AVALC
+  type: int
+  derivation:
+    value:
+      case:
+      - when: AVALC = 'Positive'
+        then: 3
+      - when: AVALC = 'Negative'
+        then: 2
+      - otherwise: 1
+- name: ADT
+  type: date
+  label: Analysis Date
+  derivation:
+    value:
+      to_date:
+        source: _MBDTC
+  submission:
+    core: Req
+    mandatory: false
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: _ADDSORTN
+  type: str
+  derivation:
+    value:
+      case:
+      - when: str_contains(_VISIT_T, '^Visit')
+        then: ''''''
+      - when: (_VISIT_T IS NULL OR _VISIT_T IN ('')) AND ADT IS NOT NULL
+        then:
+          str_template:
+            template: '{_DATE_TXT} - 999'
+      - when: (str_contains(_VISIT_T, '^Ill') OR str_contains(_VISIT_T, '^Conva')) AND ADT IS NOT NULL
+          AND TR01SDT IS NOT NULL AND ADT > TR01SDT AND _MBTPTNUM IS NOT NULL
+        then:
+          str_template:
+            template: '{_DATE_TXT} - {_MBTPTNUM_TXT}'
+      - when: (str_contains(_VISIT_T, '^Ill') OR str_contains(_VISIT_T, '^Conva')) AND ADT IS NOT NULL
+          AND TR01SDT IS NOT NULL AND ADT > TR01SDT AND _MBTPTNUM IS NULL
+        then: _DATE_TXT
+      - when: (str_contains(_VISIT_T, '^Ill') OR str_contains(_VISIT_T, '^Conva')) AND (_MBDTC IS NULL
+          OR _MBDTC IN (''))
+        then: '''0000'''
+      - otherwise: ''''''
+- name: ADTM
+  type: datetime
+  label: Analysis Datetime
+  derivation:
+    value:
+      case:
+      - when: str_contains(_MBDTC, 'T')
+        then:
+          impute:
+            type: datetime
+            source: _MBDTC
+            time: first
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ATM
+  type: time
+  label: Analysis Time
+  derivation:
+    value:
+      to_time:
+        source: ADTM
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ADY
+  type: int
+  label: Analysis Relative Day
+  derivation:
+    value:
+      study_day:
+        source: ADT
+        reference: TR01SDT
+  submission:
+    core: Req
+    mandatory: false
+    length: 8
+    display_format: '3.'
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: _DAYDIFF
+  type: int
+  derivation:
+    value:
+      diff:
+        type: date
+        start: TR01SDT
+        end: ADT
+        unit: day
+        closed: right
+- name: _ADTMY_S
+  type: int
+  derivation:
+    value:
+      case:
+      - when: ADT IS NOT NULL AND TR01SDT IS NOT NULL
+        then: _DAYDIFF * 86400 - 86340
+      - when: NOT str_contains(_VISIT_WU, 'ILLNESS')
+        then: 99999999
+- name: _ADTMY
+  type: float
+  derivation:
+    value: ABS(_ADTMY_S)
+- name: _ADTMY_NUM
+  type: float
+  derivation:
+    value:
+      case:
+      - when: _VISITNUM IS NOT NULL
+        then: ABS(_ADTMY_S) + _VISITNUM
+      - otherwise: ABS(_ADTMY_S)
+- name: _PREFL
+  type: str
+  derivation:
+    value:
+      case:
+      - when: NOT str_contains(_VISIT_WU, 'ILLNESS') AND _ADTMY_S <= 0 AND TR01SDT IS NOT NULL
+        then: '''Y'''
+- name: _POSTFL
+  type: str
+  derivation:
+    value:
+      case:
+      - when: str_contains(_VISIT_WU, 'ILLNESS')
+        then: '''Y'''
+      - when: _ADTMY_S > 0 AND TR01SDT IS NOT NULL AND ADT IS NOT NULL
+        then: '''Y'''
+- name: _PREFL_ADT
+  type: date
+  derivation:
+    value:
+      case:
+      - when: _PREFL = 'Y'
+        then: ADT
+- name: _AVALN
+  type: int
+  derivation:
+    value:
+      case:
+      - when: _MBSTRESC2 IS NOT NULL AND _MBSTRESC2 NOT IN ('')
+        then: 1
+      - when: (str_contains(_VISIT_WU, 'ILLNESS') OR str_contains(_VISIT_W, 'Uns')) AND (ADT IS NULL OR
+          (TR01SDT IS NOT NULL AND ADT > TR01SDT))
+        then: 1
+      - otherwise: 0
+- name: _AVALN2
+  type: int
+  derivation:
+    value:
+      case:
+      - when: _MBSTRESC2 IS NOT NULL AND _MBSTRESC2 NOT IN ('')
+        then: 1
+      - otherwise: 0
+- name: _ILLUNS
+  type: int
+  derivation:
+    value:
+      case:
+      - when: str_contains(_VISIT_WU, 'ILLNESS') AND str_contains(_VISIT_W, 'Uns')
+        then: 1
+      - otherwise: 0
+- name: _ISSTRESN
+  type: int
+  derivation:
+    value:
+      case:
+      - when: _PREFL = 'Y' AND NOT str_contains(_VISIT_WU, 'ILLNESS') AND AVALC = 'Positive'
+        then: 1
+      - when: _PREFL = 'Y' AND NOT str_contains(_VISIT_WU, 'ILLNESS') AND AVALC = 'Negative'
+        then: 2
+      - otherwise: 9
+- name: _UNS
+  type: int
+  derivation:
+    value:
+      case:
+      - when: _POSTFL = 'Y' AND (str_contains(_VISIT_W, 'Uns') OR _VISIT_W IS NULL OR _VISIT_W IN ('')
+          OR str_contains(_VISIT_W, 'Safe'))
+        then: 1
+      - when: _POSTFL = 'Y'
+        then: 0
+- name: _BASE_RN
+  type: int
+  derivation:
+    value:
+      row_number:
+        window:
+          group_by:
+          - STUDYID
+          - USUBJID
+          - PARAMCD
+          order_by:
+          - variable: _AVALN
+            direction: desc
+          - variable: _POSTFL
+            direction: asc
+          - variable: _PREFL_ADT
+            direction: desc
+          - variable: ADT
+            direction: asc
+          - variable: _ADDSORTN
+            direction: asc
+          - variable: _ILLUNS
+            direction: asc
+          - variable: _ADTMY
+            direction: asc
+          - variable: _ISSTRESN
+            direction: asc
+          - variable: _ADTMY_NUM
+            direction: desc
+          - variable: MBSEQ
+            direction: desc
+- name: ABLFL
+  type: str
+  label: Baseline Record Flag
+  derivation:
+    value:
+      case:
+      - when: _BASE_RN = 1 AND _AVALN = 1 AND _PREFL = 'Y' AND TR01SDT IS NOT NULL
+        then: '''Y'''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: BASEC
+  type: str
+  label: Baseline Value (C)
+  derivation:
+    value:
+      aggregate:
+        filter: ABLFL = 'Y'
+        group_by:
+        - STUDYID
+        - USUBJID
+        - PARAMCD
+        expr: ONLY(AVALC)
+  submission:
+    core: Perm
+    mandatory: false
+    length: 50
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: _SORT2_RN
+  type: int
+  derivation:
+    value:
+      row_number:
+        window:
+          group_by:
+          - STUDYID
+          - USUBJID
+          - PARAMCD
+          order_by:
+          - variable: _AVALN
+            direction: desc
+          - variable: _POSTFL
+            direction: asc
+          - variable: _PREFL_ADT
+            direction: desc
+          - variable: ADT
+            direction: asc
+          - variable: _ADDSORTN
+            direction: asc
+          - variable: _ILLUNS
+            direction: asc
+          - variable: _ADTMY
+            direction: asc
+          - variable: _ISSTRESN
+            direction: asc
+          - variable: _ADTMY_NUM
+            direction: desc
+          - variable: MBSEQ
+            direction: desc
+- name: _FIRST_ADT
+  type: int
+  derivation:
+    value:
+      row_number:
+        window:
+          group_by:
+          - STUDYID
+          - USUBJID
+          - PARAMCD
+          - _AVALN
+          - _POSTFL
+          - _PREFL_ADT
+          - ADT
+          order_by:
+          - variable: _ADDSORTN
+            direction: asc
+          - variable: _ILLUNS
+            direction: asc
+          - variable: _ADTMY
+            direction: asc
+          - variable: _ISSTRESN
+            direction: asc
+          - variable: _ADTMY_NUM
+            direction: desc
+          - variable: MBSEQ
+            direction: desc
+- name: _VISIT_PREV
+  type: str
+  derivation:
+    value:
+      row_value:
+        source: _VISIT_W
+        offset: -1
+        window:
+          group_by:
+          - STUDYID
+          - USUBJID
+          - PARAMCD
+          order_by:
+          - variable: _AVALN
+            direction: desc
+          - variable: _POSTFL
+            direction: asc
+          - variable: _PREFL_ADT
+            direction: desc
+          - variable: ADT
+            direction: asc
+          - variable: _ADDSORTN
+            direction: asc
+          - variable: _ILLUNS
+            direction: asc
+          - variable: _ADTMY
+            direction: asc
+          - variable: _ISSTRESN
+            direction: asc
+          - variable: _ADTMY_NUM
+            direction: desc
+          - variable: MBSEQ
+            direction: desc
+- name: _SCHEILL_DAY1_SRC
+  type: str
+  derivation:
+    value:
+      case:
+      - when: _VISIT_W = 'Illness Visit Day 1'
+        then: '''Illness Visit Day 1'''
+- name: _SCHEILL_DAY1
+  type: str
+  derivation:
+    value:
+      locf:
+        source: _SCHEILL_DAY1_SRC
+        include_current: true
+        window:
+          group_by:
+          - STUDYID
+          - USUBJID
+          - PARAMCD
+          order_by:
+          - variable: _AVALN
+            direction: desc
+          - variable: _POSTFL
+            direction: asc
+          - variable: _PREFL_ADT
+            direction: desc
+          - variable: ADT
+            direction: asc
+          - variable: _ADDSORTN
+            direction: asc
+          - variable: _ILLUNS
+            direction: asc
+          - variable: _ADTMY
+            direction: asc
+          - variable: _ISSTRESN
+            direction: asc
+          - variable: _ADTMY_NUM
+            direction: desc
+          - variable: MBSEQ
+            direction: desc
+- name: _SCHEILL_UPDATE
+  type: str
+  derivation:
+    value:
+      case:
+      - when: NOT str_contains(_VISIT_W, 'Uns') AND NOT str_contains(_VISIT_W, 'Ill')
+        then: ''''''
+      - otherwise: _SCHEILL_DAY1
+- name: _ILL_SET_PREV
+  type: int
+  derivation:
+    value:
+      row_value:
+        source: _ILL_SET
+        offset: -1
+        window:
+          group_by:
+          - STUDYID
+          - USUBJID
+          - PARAMCD
+          order_by:
+          - variable: _AVALN
+            direction: desc
+          - variable: _POSTFL
+            direction: asc
+          - variable: _PREFL_ADT
+            direction: desc
+          - variable: ADT
+            direction: asc
+          - variable: _ADDSORTN
+            direction: asc
+          - variable: _ILLUNS
+            direction: asc
+          - variable: _ADTMY
+            direction: asc
+          - variable: _ISSTRESN
+            direction: asc
+          - variable: _ADTMY_NUM
+            direction: desc
+          - variable: MBSEQ
+            direction: desc
+- name: _ILL_DAT_PREV
+  type: date
+  derivation:
+    value:
+      row_value:
+        source: _ILL_DAT
+        offset: -1
+        window:
+          group_by:
+          - STUDYID
+          - USUBJID
+          - PARAMCD
+          order_by:
+          - variable: _AVALN
+            direction: desc
+          - variable: _POSTFL
+            direction: asc
+          - variable: _PREFL_ADT
+            direction: desc
+          - variable: ADT
+            direction: asc
+          - variable: _ADDSORTN
+            direction: asc
+          - variable: _ILLUNS
+            direction: asc
+          - variable: _ADTMY
+            direction: asc
+          - variable: _ISSTRESN
+            direction: asc
+          - variable: _ADTMY_NUM
+            direction: desc
+          - variable: MBSEQ
+            direction: desc
+- name: _ILL_ADY_PREV
+  type: int
+  derivation:
+    value:
+      row_value:
+        source: _ILL_ADY
+        offset: -1
+        window:
+          group_by:
+          - STUDYID
+          - USUBJID
+          - PARAMCD
+          order_by:
+          - variable: _AVALN
+            direction: desc
+          - variable: _POSTFL
+            direction: asc
+          - variable: _PREFL_ADT
+            direction: desc
+          - variable: ADT
+            direction: asc
+          - variable: _ADDSORTN
+            direction: asc
+          - variable: _ILLUNS
+            direction: asc
+          - variable: _ADTMY
+            direction: asc
+          - variable: _ISSTRESN
+            direction: asc
+          - variable: _ADTMY_NUM
+            direction: desc
+          - variable: MBSEQ
+            direction: desc
+- name: _ILL_SET
+  type: int
+  derivation:
+    value:
+      case:
+      - when: (_FIRST_ADT = 1 AND str_contains(_VISIT_WU, 'ILLNESS') AND str_contains(_VISIT_WU, 'DAY
+          1( |$)')) OR (_FIRST_ADT <> 1 AND _VISIT_W = 'Illness Visit Day 1' AND _VISIT_W <> _VISIT_PREV)
+        then:
+          case:
+          - when: (_SCHEILL_DAY1 IS NULL) AND str_contains(_VISIT_WU, 'ILLNESS') AND _SORT2_RN = 1
+            then: 0
+          - when: (_SCHEILL_DAY1 IS NULL) AND str_contains(_VISIT_WU, 'ILLNESS')
+            then: _ILL_SET_PREV
+          - when: _SORT2_RN = 1
+            then: 1
+          - otherwise: _ILL_SET_PREV + 1
+      - when: _SORT2_RN = 1
+        then: 0
+      - otherwise: _ILL_SET_PREV
+- name: _ILL_DAT
+  type: date
+  derivation:
+    value:
+      case:
+      - when: ((_FIRST_ADT = 1 AND str_contains(_VISIT_WU, 'ILLNESS') AND str_contains(_VISIT_WU, 'DAY
+          1( |$)')) OR (_FIRST_ADT <> 1 AND _VISIT_W = 'Illness Visit Day 1' AND _VISIT_W <> _VISIT_PREV))
+          AND ((_SCHEILL_DAY1 IS NULL) AND str_contains(_VISIT_WU, 'ILLNESS'))
+        then: null
+      - when: (_FIRST_ADT = 1 AND str_contains(_VISIT_WU, 'ILLNESS') AND str_contains(_VISIT_WU, 'DAY
+          1( |$)')) OR (_FIRST_ADT <> 1 AND _VISIT_W = 'Illness Visit Day 1' AND _VISIT_W <> _VISIT_PREV)
+        then: ADT
+      - otherwise: _ILL_DAT_PREV
+- name: _ILL_ADY
+  type: int
+  derivation:
+    value:
+      case:
+      - when: ((_FIRST_ADT = 1 AND str_contains(_VISIT_WU, 'ILLNESS') AND str_contains(_VISIT_WU, 'DAY
+          1( |$)')) OR (_FIRST_ADT <> 1 AND _VISIT_W = 'Illness Visit Day 1' AND _VISIT_W <> _VISIT_PREV))
+          AND ((_SCHEILL_DAY1 IS NULL) AND str_contains(_VISIT_WU, 'ILLNESS'))
+        then: null
+      - when: (_FIRST_ADT = 1 AND str_contains(_VISIT_WU, 'ILLNESS') AND str_contains(_VISIT_WU, 'DAY
+          1( |$)')) OR (_FIRST_ADT <> 1 AND _VISIT_W = 'Illness Visit Day 1' AND _VISIT_W <> _VISIT_PREV)
+        then: ADY
+      - otherwise: _ILL_ADY_PREV
+- name: _ILL_DIFF
+  type: int
+  derivation:
+    value:
+      diff:
+        type: date
+        start: _ILL_DAT
+        end: ADT
+        unit: day
+        closed: right
+- name: _RETAIN_ILL_ADY
+  type: int
+  derivation:
+    value:
+      locf:
+        source: _ILL_ADY
+        include_current: true
+        window:
+          group_by:
+          - STUDYID
+          - USUBJID
+          - PARAMCD
+          order_by:
+          - variable: _AVALN
+            direction: desc
+          - variable: _POSTFL
+            direction: asc
+          - variable: ADT
+            direction: asc
+          - variable: _ADDSORTN
+            direction: asc
+          - variable: _ADTMY
+            direction: asc
+          - variable: _ADTMY_NUM
+            direction: desc
+          - variable: _ISSTRESN
+            direction: asc
+          - variable: MBSEQ
+            direction: desc
+- name: _AVISIT_C
+  type: str
+  derivation:
+    value:
+      case:
+      - when: ABLFL = 'Y'
+        then: '''Baseline'''
+      - when: _VISIT_WU = 'VISIT 1 DAY 1'
+        then: '''Day 1'''
+      - when: _VISIT_W = 'Illness Visit Day 1'
+        then: '''Illness Visit Day 1'''
+      - when: str_contains(_VISIT_WU, 'ILLNESS') AND NOT str_contains(_VISIT_W, 'Uns')
+        then:
+          str_template:
+            template: Illness Visit Day {_DAY_TXT}
+      - when: ADT IS NOT NULL AND (str_contains(_VISIT_WU, 'ILLNESS') OR str_contains(_VISIT_W, 'Uns'))
+          AND _ILL_DIFF IS NOT NULL AND _ILL_DIFF >= 1 AND _ILL_DIFF <= 2
+        then: '''Illness Visit Day 3'''
+      - when: ADT IS NOT NULL AND (str_contains(_VISIT_WU, 'ILLNESS') OR str_contains(_VISIT_W, 'Uns'))
+          AND _ILL_DIFF IS NOT NULL AND _ILL_DIFF >= 3 AND _ILL_DIFF <= 4
+        then: '''Illness Visit Day 5'''
+      - when: ADT IS NOT NULL AND (str_contains(_VISIT_WU, 'ILLNESS') OR str_contains(_VISIT_W, 'Uns'))
+          AND _ILL_DIFF IS NOT NULL AND _ILL_DIFF >= 5 AND _ILL_DIFF <= 6
+        then: '''Illness Visit Day 7'''
+      - when: ADT IS NOT NULL AND (str_contains(_VISIT_WU, 'ILLNESS') OR str_contains(_VISIT_W, 'Uns'))
+          AND _ILL_DIFF IS NOT NULL AND _ILL_DIFF >= 7 AND _ILL_DIFF <= 10
+        then: '''Illness Visit Day 9'''
+      - when: ADT IS NOT NULL AND (str_contains(_VISIT_WU, 'ILLNESS') OR str_contains(_VISIT_W, 'Uns'))
+          AND _ILL_DIFF IS NOT NULL AND _ILL_DIFF >= 11 AND _ILL_DIFF <= 16
+        then: '''Illness Visit Day 14'''
+      - when: ADT IS NOT NULL AND (str_contains(_VISIT_WU, 'ILLNESS') OR str_contains(_VISIT_W, 'Uns'))
+          AND _ILL_DIFF IS NOT NULL AND _ILL_DIFF >= 17 AND _ILL_DIFF <= 23
+        then: '''Illness Visit Day 21'''
+      - when: ADT IS NOT NULL AND (str_contains(_VISIT_WU, 'ILLNESS') OR str_contains(_VISIT_W, 'Uns'))
+          AND _ILL_DIFF IS NOT NULL AND _ILL_DIFF >= 24 AND _ILL_DIFF <= 34
+        then: '''Illness Visit Day 28'''
+      - when: ADT IS NOT NULL AND _ILL_DAT IS NOT NULL AND ADT = _ILL_DAT AND str_contains(_VISIT, 'Illness')
+        then:
+          str_template:
+            template: Illness Visit Day {_DAY_TXT}
+      - when: ADT IS NOT NULL AND _POSTFL = 'Y' AND (str_contains(_VISIT_W, 'Uns') OR str_contains(_VISIT_W,
+          'Safe') OR str_contains(_VISIT_WU, 'ILLNESS'))
+        then:
+          case:
+          - when: ADY IS NOT NULL AND ADY >= 2 AND ADY <= 36
+            then: '''Day 29'''
+          - otherwise: ''''''
+      - when: ADT IS NOT NULL AND ADY IS NOT NULL AND ADY > 1 AND _POSTFL = 'Y' AND str_contains(_VISIT_WU,
+          'DAY')
+        then:
+          str_template:
+            template: Day {_DAY_TXT}
+- name: _AVISIT_C2
+  type: str
+  derivation:
+    value:
+      case:
+      - when: ADT IS NOT NULL AND _ILL_DAT IS NOT NULL AND ADT = _ILL_DAT AND _SCHEILL_UPDATE IS NOT NULL
+          AND _SCHEILL_UPDATE NOT IN ('')
+        then: '''Illness Visit Day 1'''
+      - otherwise: _AVISIT_C
+- name: _AVISIT_D
+  type: str
+  derivation:
+    value:
+      case:
+      - when: (_AVISIT_C2 IS NULL OR _AVISIT_C2 IN ('')) AND _POSTFL = 'Y' AND (str_contains(_VISIT_W,
+          'Uns') OR _VISIT_W IS NULL OR _VISIT_W IN ('') OR str_contains(_VISIT_W, 'Safe')) AND ADY IS
+          NOT NULL AND ADY > 2 AND ADY <= 36
+        then: '''Day 29'''
+      - otherwise: _AVISIT_C2
+- name: _AVISITN_D
+  type: int
+  derivation:
+    value:
+      case:
+      - when: _AVISIT_D = 'Illness Visit Day 1'
+        then: 101
+      - when: _AVISIT_D = 'Illness Visit Day 3'
+        then: 103
+      - when: _AVISIT_D = 'Illness Visit Day 5'
+        then: 105
+      - when: _AVISIT_D = 'Illness Visit Day 7'
+        then: 107
+      - when: _AVISIT_D = 'Illness Visit Day 9'
+        then: 109
+      - when: _AVISIT_D = 'Illness Visit Day 14'
+        then: 114
+      - when: _AVISIT_D = 'Illness Visit Day 21'
+        then: 121
+      - when: _AVISIT_D = 'Illness Visit Day 28'
+        then: 128
+      - when: str_contains(_AVISIT_D, 'Illness')
+        then: '100 * _ILL_SET + 1'
+      - when: _AVISIT_D = 'Baseline'
+        then: 1
+      - when: _AVISIT_D = 'Day 1'
+        then: 2
+      - when: _AVISIT_D = 'Day 29'
+        then: 3
+      - when: _AVISIT_D = 'Day 57'
+        then: 4
+      - when: _AVISIT_D = 'Day 119'
+        then: 5
+      - when: _AVISIT_D = 'Day 209'
+        then: 6
+      - when: _AVISIT_D = 'Day 394'
+        then: 7
+      - when: _AVISIT_D = 'Day 759'
+        then: 8
+- name: _AVISIT_D2
+  type: str
+  derivation:
+    value:
+      case:
+      - when: _AVISITN_D IS NOT NULL AND _AVISITN_D NOT IN (1, 3) AND _AVISITN_D < 100
+        then: null
+      - otherwise: _AVISIT_D
+- name: _AVISITN_D2
+  type: int
+  derivation:
+    value:
+      case:
+      - when: _AVISITN_D IS NOT NULL AND _AVISITN_D NOT IN (1, 3) AND _AVISITN_D < 100
+        then: null
+      - otherwise: _AVISITN_D
+- name: _ILL_SET_TXT
+  type: str
+  derivation:
+    value:
+      str_decimal:
+        source: _ILL_SET
+        decimals: 0
+- name: _DAY_NUM_E
+  type: str
+  derivation:
+    value:
+      str_extract:
+        source: _AVISIT_D2
+        pattern: Day ([0-9]+)
+        group: 1
+        no_match: ''
+- name: _SCAN3_E
+  type: str
+  derivation:
+    value:
+      str_extract:
+        source: _AVISIT_D2
+        pattern: ^(?:\S+\s+){2}(\S+)
+        group: 1
+        no_match: ''
+- name: _AVISIT_E
+  type: str
+  derivation:
+    value:
+      case:
+      - when: _ILL_SET > 1 AND str_contains(_AVISIT_D2, 'Illness') AND _SCAN3_E = 'Day' AND _SCHEILL_DAY1
+          IS NOT NULL
+        then:
+          str_template:
+            template: Illness Visit {_ILL_SET_TXT} Day {_DAY_NUM_E}
+      - otherwise: _AVISIT_D2
+- name: _AVISITN_E
+  type: int
+  derivation:
+    value:
+      case:
+      - when: _ILL_SET > 1 AND str_contains(_AVISIT_D2, 'Illness') AND _SCAN3_E = 'Day' AND _SCHEILL_DAY1
+          IS NOT NULL
+        then: '100 * (_ILL_SET - 1) + _AVISITN_D2'
+      - otherwise: _AVISITN_D2
+- name: _PREFIX
+  type: str
+  derivation:
+    value:
+      str_extract:
+        source: _AVISIT_E
+        pattern: ^(.*).{2}$
+        group: 1
+        no_match: ''
+- name: _AVISIT_E_SP
+  type: str
+  derivation:
+    value:
+      str_template:
+        template: '{_AVISIT_E} '
+        missing: ' '
+- name: _AWRANGE_E
+  type: str
+  derivation:
+    value:
+      case:
+      - when: str_contains(_AVISIT_E, 'Illness') AND str_contains(_AVISIT_E_SP, 'Day 1 ')
+        then: _AVISIT_E
+      - when: str_contains(_AVISIT_E, 'Illness') AND str_contains(_AVISIT_E_SP, 'Day 3 ')
+        then:
+          str_template:
+            template: '{_PREFIX} 2 - {_PREFIX} 3'
+      - when: str_contains(_AVISIT_E, 'Illness') AND str_contains(_AVISIT_E_SP, 'Day 5 ')
+        then:
+          str_template:
+            template: '{_PREFIX} 4 - {_PREFIX} 5'
+      - when: str_contains(_AVISIT_E, 'Illness') AND str_contains(_AVISIT_E_SP, 'Day 7 ')
+        then:
+          str_template:
+            template: '{_PREFIX} 6 - {_PREFIX} 7'
+      - when: str_contains(_AVISIT_E, 'Illness') AND str_contains(_AVISIT_E_SP, 'Day 9 ')
+        then:
+          str_template:
+            template: '{_PREFIX} 8 - {_PREFIX}11'
+      - when: str_contains(_AVISIT_E, 'Illness') AND str_contains(_AVISIT_E_SP, 'Day 14 ')
+        then:
+          str_template:
+            template: '{_PREFIX}12 - {_PREFIX}17'
+      - when: str_contains(_AVISIT_E, 'Illness') AND str_contains(_AVISIT_E_SP, 'Day 21 ')
+        then:
+          str_template:
+            template: '{_PREFIX}18 - {_PREFIX}24'
+      - when: str_contains(_AVISIT_E, 'Illness') AND str_contains(_AVISIT_E_SP, 'Day 28 ')
+        then:
+          str_template:
+            template: '{_PREFIX}25 - {_PREFIX}35'
+      - when: _AVISIT_E = 'Baseline'
+        then: '''<=1 Pre-dose'''
+      - when: _AVISIT_E = 'Day 29'
+        then: '''Day 2 - Day 36'''
+- name: _AWRANGE_T1
+  type: str
+  derivation:
+    value:
+      str_replace:
+        source: _AWRANGE_E
+        pattern: Day1
+        replacement: Day 1
+- name: _AWRANGE_T2
+  type: str
+  derivation:
+    value:
+      str_replace:
+        source: _AWRANGE_T1
+        pattern: Day2
+        replacement: Day 2
+- name: _AWRANGE_T3
+  type: str
+  derivation:
+    value:
+      str_replace:
+        source: _AWRANGE_T2
+        pattern: Day3
+        replacement: Day 3
+- name: _AWTARGET_E
+  type: int
+  derivation:
+    value:
+      case:
+      - when: _AVISITN_E = 101 AND _ILL_ADY IS NOT NULL
+        then: _ILL_ADY
+      - when: str_contains(_AWRANGE_E, 'Illness') AND str_contains(_AVISIT_E_SP, 'Day 1 ') AND _ILL_ADY
+          IS NOT NULL
+        then: _ILL_ADY
+      - when: str_contains(_AWRANGE_E, 'Illness') AND str_contains(_AVISIT_E_SP, 'Day 3 ') AND _RETAIN_ILL_ADY
+          IS NOT NULL
+        then: _RETAIN_ILL_ADY + 2
+      - when: str_contains(_AWRANGE_E, 'Illness') AND str_contains(_AVISIT_E_SP, 'Day 5 ') AND _RETAIN_ILL_ADY
+          IS NOT NULL
+        then: _RETAIN_ILL_ADY + 4
+      - when: str_contains(_AWRANGE_E, 'Illness') AND str_contains(_AVISIT_E_SP, 'Day 7 ') AND _RETAIN_ILL_ADY
+          IS NOT NULL
+        then: _RETAIN_ILL_ADY + 6
+      - when: str_contains(_AWRANGE_E, 'Illness') AND str_contains(_AVISIT_E_SP, 'Day 9 ') AND _RETAIN_ILL_ADY
+          IS NOT NULL
+        then: _RETAIN_ILL_ADY + 8
+      - when: str_contains(_AWRANGE_E, 'Illness') AND str_contains(_AVISIT_E_SP, 'Day 14 ') AND _RETAIN_ILL_ADY
+          IS NOT NULL
+        then: _RETAIN_ILL_ADY + 13
+      - when: str_contains(_AWRANGE_E, 'Illness') AND str_contains(_AVISIT_E_SP, 'Day 21 ') AND _RETAIN_ILL_ADY
+          IS NOT NULL
+        then: _RETAIN_ILL_ADY + 20
+      - when: str_contains(_AWRANGE_E, 'Illness') AND str_contains(_AVISIT_E_SP, 'Day 28 ') AND _RETAIN_ILL_ADY
+          IS NOT NULL
+        then: _RETAIN_ILL_ADY + 27
+      - when: _AVISIT_E = 'Baseline'
+        then: 1
+      - when: _AVISIT_E = 'Day 1'
+        then: 1
+      - when: _AVISIT_E = 'Day 29'
+        then: 29
+      - when: _AVISIT_E = 'Day 57'
+        then: 57
+      - when: _AVISIT_E = 'Day 119'
+        then: 119
+      - when: _AVISIT_E = 'Day 209'
+        then: 209
+      - when: _AVISIT_E = 'Day 394'
+        then: 394
+      - when: _AVISIT_E = 'Day 759'
+        then: 759
+- name: _AWTDIFF_E
+  type: int
+  derivation:
+    value:
+      case:
+      - when: _AWTARGET_E IS NOT NULL AND ADY IS NOT NULL
+        then: ABS(ADY - _AWTARGET_E)
+- name: _AVISIT_F
+  type: str
+  derivation:
+    value:
+      case:
+      - when: str_contains(_AVISIT_E, 'Illness') AND _AVISITN_E IS NOT NULL AND _AVISITN_E >= 100 AND
+          _AVISITN_E < 200
+        then: '''Illness Visit'''
+      - when: str_contains(_AVISIT_E, 'Illness') AND _AVISITN_E IS NOT NULL AND _AVISITN_E > 200
+        then:
+          str_template:
+            template: Illness Visit {_ILL_SET_TXT}
+      - otherwise: _AVISIT_E
+- name: _AVISITN_F
+  type: int
+  derivation:
+    value:
+      case:
+      - when: str_contains(_AVISIT_E, 'Illness') AND _AVISITN_E IS NOT NULL AND _AVISITN_E >= 100 AND
+          _AVISITN_E < 200
+        then: 100
+      - when: str_contains(_AVISIT_E, 'Illness') AND _AVISITN_E IS NOT NULL AND _AVISITN_E > 200
+        then: '100 * _ILL_SET'
+      - otherwise: _AVISITN_E
+- name: _DAY_NUM_H
+  type: str
+  derivation:
+    value:
+      str_extract:
+        source: _AVISIT_E
+        pattern: Day ([0-9]+)
+        group: 1
+        no_match: ''
+- name: _ATPT_RAW
+  type: str
+  derivation:
+    value:
+      case:
+      - when: str_contains(_AVISIT_F, 'Ill')
+        then:
+          str_template:
+            template: Day {_DAY_NUM_H}
+      - otherwise: ''''''
+- name: ATPT
+  type: str
+  label: Analysis Timepoint
+  derivation:
+    value: _ATPT_RAW
+  submission:
+    core: Perm
+    mandatory: false
+    length: 20
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AVISIT
+  type: str
+  label: Analysis Visit
+  derivation:
+    value: _AVISIT_F
+  submission:
+    core: Perm
+    mandatory: false
+    length: 50
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AVISITN
+  type: int
+  label: Analysis Visit (N)
+  derivation:
+    value: _AVISITN_F
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    display_format: '3.'
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AWRANGE
+  type: str
+  label: Analysis Window Valid Relative Range
+  derivation:
+    value: _AWRANGE_T3
+  submission:
+    core: Perm
+    mandatory: false
+    length: 50
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AWTARGET
+  type: int
+  label: Analysis Window Target
+  derivation:
+    value: _AWTARGET_E
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    display_format: '3.'
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AWTDIFF
+  type: int
+  label: Analysis Window Diff from Target
+  derivation:
+    value: _AWTDIFF_E
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    display_format: '3.'
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ATPTN
+  type: int
+  label: Analysis Timepoint (N)
+  derivation:
+    value:
+      str_extract:
+        source: ATPT
+        pattern: Day ([0-9]+)
+        group: 1
+        no_match: null
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    display_format: '3.'
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: _ANL01_RN
+  type: int
+  derivation:
+    value:
+      row_number:
+        window:
+          group_by:
+          - STUDYID
+          - USUBJID
+          - PARAMCD
+          - AVISITN
+          order_by:
+          - variable: _POSTFL
+            direction: desc
+          - variable: _AVALN2
+            direction: desc
+          - variable: _UNS
+            direction: asc
+          - variable: _SORT_AVALC
+            direction: desc
+          - variable: ADT
+            direction: asc
+          - variable: _MBTPTNUM
+            direction: asc
+          - variable: MBSEQ
+            direction: asc
+- name: ANL01FL
+  type: str
+  label: Analysis Flag 01
+  derivation:
+    value:
+      case:
+      - when: (_ANL01_RN = 1 AND _AVALN2 = 1 AND AVISITN IS NOT NULL AND _POSTFL = 'Y') OR ABLFL = 'Y'
+        then: '''Y'''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+rows:
+- id: mb_rows
+  dataset: MB
+  filter: (_MBSTAT IS NULL OR _MBSTAT IN ('')) AND _MBTESTCD IS NOT NULL AND _MBTESTCD NOT IN ('') AND
+    _ADSL IS NOT NULL
+  derivations:
+    STUDYID:
+      value: MB.STUDYID
+    USUBJID:
+      value: MB.USUBJID
+    _MBSEQ:
+      value: MB.MBSEQ
+    _MBSTAT:
+      value: MB.MBSTAT
+    _MBTESTCD:
+      value: MB.MBTESTCD
+    _MBTEST:
+      value: MB.MBTEST
+    _MBCAT:
+      value: MB.MBCAT
+    _MBSTRESC:
+      value: MB.MBSTRESC
+    _MBDTC:
+      value: MB.MBDTC
+    _VISIT:
+      value: MB.VISIT
+    _VISITNUM:
+      value: MB.VISITNUM
+    _MBTPTNUM:
+      value: MB.MBTPTNUM
+    _LOCALFL:
+      value: SUPP_P.LOCALFL
+    _LDTCLIA:
+      value: SUPP_P.LDTCLIA
+    _LDTTESTO:
+      value: SUPP_P.LDTTESTO
+submission:
+  has_no_data: false
+  label: Microbiology Analysis Dataset
+  class: BASIC DATA STRUCTURE
+  structure: One or more records per subject per analysis parameter per analysis timepoint
+  repeating: true
+  reference_data: false
+  non_standard: false

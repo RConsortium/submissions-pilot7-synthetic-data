@@ -1,0 +1,3409 @@
+# Resolved by yamaa 0.9.0 from the layers its .inspection.json lists, by
+# scripts/specs/resolve_specs.py. Edit the layers, not this file, then rerun it.
+yamaa: '1.0'
+type: spec
+model: ADaM
+domain: ADMH
+keys:
+- STUDYID
+- USUBJID
+- MHSEQ
+input:
+  MH:
+    path: <work-dir>/mh.parquet
+    relative_to: declaring
+    schema: helper/sdtm_mh.yaml
+    empty_string: missing
+  SUPPMH:
+    path: ../../../s1/spec/yamaa/<sdtm-dir>/suppmh.parquet
+    relative_to: declaring
+    empty_string: missing
+  ADSL:
+    path: ../../../s1/spec/yamaa/<adam-dir>/adsl.parquet
+    relative_to: declaring
+    empty_string: missing
+    key:
+    - STUDYID
+    - USUBJID
+  CCI_REPORTS:
+    path: ../../../s1/spec/yamaa/<list-dir>/CCI_REPORTS.parquet
+    relative_to: declaring
+    empty_string: missing
+  MHRAW:
+    path: <sdtm-dir>/mh.parquet
+    relative_to: declaring
+    empty_string: missing
+    key:
+    - USUBJID
+    - MHSEQ
+output:
+  path: ../../../s1/spec/yamaa/<adam-dir>/admh-yamaa.parquet
+  relative_to: declaring
+  columns:
+  - STUDYID
+  - USUBJID
+  - SUBJID
+  - SITEID
+  - MHSEQ
+  - MHTERM
+  - MHDECOD
+  - MHPTCD
+  - MHBODSYS
+  - MHBDSYCD
+  - MHLLT
+  - MHLLTCD
+  - MHHLT
+  - MHHLTCD
+  - MHHLGT
+  - MHHLGTCD
+  - MHSOC
+  - MHSOCCD
+  - MHCAT
+  - MHSTDTC
+  - MHENDTC
+  - MHENRTPT
+  - MHENTPT
+  - DICTVER
+  - MHSPID
+  - ASTDT
+  - ASTDTF
+  - ASTDY
+  - AENDT
+  - AENDTF
+  - AENDY
+  - COMORBFL
+  - CAT1
+  - CAT2
+  - ADT
+  - ADURN
+  - ADURU
+  - AGE
+  - AGEU
+  - AGEGR1
+  - AGEGR1N
+  - SEX
+  - SEXN
+  - RACE
+  - RACEN
+  - ARACE
+  - ARACEN
+  - RANDFL
+  - SAFFL
+  - ARM
+  - ARMCD
+  - ACTARM
+  - ACTARMCD
+  - TRTSDT
+  - TRTSTM
+  - TRTSDTM
+  - TRTEDT
+  - TRTETM
+  - TRTEDTM
+  - TRT01A
+  - TRT01AN
+  - TRT02A
+  - TRT02AN
+  - TRT01P
+  - TRT01PN
+  - TRT02P
+  - TRT02PN
+  - TR01SDT
+  - TR01STM
+  - TR01SDTM
+  - TR01EDT
+  - TR01ETM
+  - TR01EDTM
+  - TR02SDT
+  - TR02STM
+  - TR02SDTM
+  - TR02EDT
+  - TR02ETM
+  - TR02EDTM
+  - VAX101
+  - VAX102
+  - VAX10U
+  - VAX201
+  - VAX202
+  - VAX101DT
+  - VAX102DT
+  - VAX10UDT
+  - VAX201DT
+  - VAX202DT
+  - VAX20UDT
+  - UNBLNDDT
+  - RANDDT
+  - COHORT
+  - COHORTN
+  - DOSALVL
+  - DOSALVLN
+  - DOSPLVL
+  - DOSPLVLN
+  - DS30KFL
+  - PHASE
+  - PHASEN
+  - AGEGR4
+  - AGEGR4N
+  - HIVFL
+  - PEDIMMFL
+  - MULENRFL
+  - PEDREAFL
+  - DS3KFL
+  - AGETR01
+  - AGETRU01
+  - RAND1FL
+  - SAF1FL
+  - SAF2FL
+  order_by:
+  - variable: MHCAT
+    direction: asc
+  - variable: USUBJID
+    direction: asc
+  - variable: MHSPID
+    direction: asc
+  - variable: MHTERM
+    direction: asc
+intermediates:
+- id: SUPPMH_P
+  dataset: SUPPMH
+  key:
+  - STUDYID
+  - USUBJID
+  - MHSEQ
+  filter: SUPPMH.QNAM = 'DICTVER' AND SUPPMH.IDVAR = 'MHSEQ'
+  pivot:
+    name: QNAM
+    value: QVAL
+    fields:
+    - DICTVER
+  derivations:
+    MHSEQ:
+      type: int
+      derivation: SUPPMH.IDVARVAL
+- id: ADSL_R
+  dataset: ADSL
+  key:
+  - STUDYID
+  - USUBJID
+  derivations:
+    _TRTSDT:
+      type: date
+      derivation: ADSL.TRTSDT
+- id: CCI_I
+  dataset: CCI_REPORTS
+  key:
+  - CODE
+  order_by:
+  - variable: CCI_REPORTS._STACK
+    direction: asc
+  keep: first
+  derivations:
+    _STACK:
+      type: int
+      derivation:
+        mapping:
+          source:
+            variable: CCI_REPORTS.FILE
+          dict:
+            report-cci-aids-hiv.xlsx: 1
+            report-cci-any-malignancy.xlsx: 2
+            report-cci-cerebrovascular.xlsx: 3
+            report-cci-chf.xlsx: 4
+            report-cci-dementia.xlsx: 5
+            report-cci-diabetes-with-comp.xlsx: 6
+            report-cci-diabetes-without-comp.xlsx: 7
+            report-cci-hemiplegia.xlsx: 8
+            report-cci-leukemia.xlsx: 9
+            report-cci-lymphoma.xlsx: 10
+            report-cci-metastatic-tumour.xlsx: 11
+            report-cci-mi.xlsx: 12
+            report-cci-mild-liver.xlsx: 13
+            report-cci-mod-sev-liver.xlsx: 14
+            report-cci-peptic-ulcer.xlsx: 15
+            report-cci-periph-vasc.xlsx: 16
+            report-cci-pulmonary.xlsx: 17
+            report-cci-renal.xlsx: 18
+            report-cci-rheumatic.xlsx: 19
+          case_sensitive: true
+          unmapped: null
+    _CAT:
+      type: str
+      derivation:
+        mapping:
+          source:
+            variable: CCI_REPORTS.FILE
+          dict:
+            report-cci-aids-hiv.xlsx: AIDS/HIV
+            report-cci-any-malignancy.xlsx: Any Malignancy
+            report-cci-cerebrovascular.xlsx: Cerebrovascular Disease
+            report-cci-chf.xlsx: Congestive Heart Failure
+            report-cci-dementia.xlsx: Dementia
+            report-cci-diabetes-with-comp.xlsx: Diabetes With Chronic Complication
+            report-cci-diabetes-without-comp.xlsx: Diabetes Without Chronic Complication
+            report-cci-hemiplegia.xlsx: Hemiplegia or Paraplegia
+            report-cci-leukemia.xlsx: Leukemia
+            report-cci-lymphoma.xlsx: Lymphoma
+            report-cci-metastatic-tumour.xlsx: Metastatic Solid Tumor
+            report-cci-mi.xlsx: Myocardial Infarction
+            report-cci-mild-liver.xlsx: Mild Liver Disease
+            report-cci-mod-sev-liver.xlsx: Moderate or Severe Liver Disease
+            report-cci-peptic-ulcer.xlsx: Peptic Ulcer Disease
+            report-cci-periph-vasc.xlsx: Peripheral Vascular Disease
+            report-cci-pulmonary.xlsx: Chronic Pulmonary Disease
+            report-cci-renal.xlsx: Renal Disease
+            report-cci-rheumatic.xlsx: Rheumatic Disease
+          case_sensitive: true
+          unmapped: null
+    _NEXT_CAT:
+      type: str
+      derivation:
+        row_value:
+          source: _CAT
+          offset: 1
+          window:
+            group_by:
+            - CCI_REPORTS.CODE
+            order_by:
+            - variable: _STACK
+              direction: asc
+    _CAT_SC:
+      type: str
+      derivation:
+        str_case:
+          source: _CAT
+          to: sentence
+    _NEXT_SC:
+      type: str
+      derivation:
+        str_case:
+          source: _NEXT_CAT
+          to: sentence
+    _CAT1:
+      type: str
+      derivation:
+        case:
+        - when: _CAT = 'AIDS/HIV'
+          then: _CAT
+        - otherwise: _CAT_SC
+    _CAT2:
+      type: str
+      derivation:
+        case:
+        - when: _NEXT_CAT IS NULL
+          then: ''''''
+        - when: _NEXT_CAT = 'AIDS/HIV'
+          then: _NEXT_CAT
+        - otherwise: _NEXT_SC
+    _COMORBFL:
+      type: str
+      derivation: '''Y'''
+- id: _MH_D1
+  dataset: MH
+  key:
+  - STUDYID
+  - USUBJID
+  - MHSEQ
+  derivations:
+    _ASTDT:
+      type: date
+      derivation:
+        impute:
+          type: date
+          source: MH.MHSTDTC
+          month: 1
+          day: first
+          invalid: null
+    _AENDT:
+      type: date
+      derivation:
+        impute:
+          type: date
+          source: MH.MHENDTC
+          month: 12
+          day: last
+          invalid: null
+    _ADT:
+      type: date
+      derivation:
+        impute:
+          type: date
+          source: MH.MHDTC
+          month: 1
+          day: first
+          invalid: null
+    _LEN_S:
+      type: int
+      derivation:
+        str_length:
+          source: MH.MHSTDTC
+    _LEN_S_STR:
+      type: str
+      derivation: _LEN_S
+    _ASTDTF:
+      type: str
+      derivation:
+        mapping:
+          source:
+            variable: _LEN_S_STR
+          dict:
+            '10': ''
+            '7': D
+            '4': M
+          case_sensitive: true
+          missing: ''
+          unmapped: ''
+    _LEN_E:
+      type: int
+      derivation:
+        str_length:
+          source: MH.MHENDTC
+    _LEN_E_STR:
+      type: str
+      derivation: _LEN_E
+    _AENDTF:
+      type: str
+      derivation:
+        mapping:
+          source:
+            variable: _LEN_E_STR
+          dict:
+            '10': ''
+            '7': D
+            '4': M
+          case_sensitive: true
+          missing: ''
+          unmapped: ''
+    _PT:
+      type: int
+      derivation: MH.MHPTCD
+    CODE:
+      type: str
+      derivation:
+        str_decimal:
+          source: _PT
+          decimals: 0
+    _CCI_FL:
+      type: str
+      derivation: CCI_I._COMORBFL
+    _COMORBFL:
+      type: str
+      derivation:
+        case:
+        - when: _CCI_FL IS NULL
+          then: '''N'''
+        - otherwise: _CCI_FL
+    _CAT1:
+      type: str
+      derivation: CCI_I._CAT1
+    _CAT2:
+      type: str
+      derivation: CCI_I._CAT2
+- id: _MH_D2
+  dataset: MH
+  key:
+  - STUDYID
+  - USUBJID
+  - MHSEQ
+  derivations:
+    _ASTDT_L:
+      type: date
+      derivation: _MH_D1._ASTDT
+    _AENDT_L:
+      type: date
+      derivation: _MH_D1._AENDT
+    _ADT_L:
+      type: date
+      derivation: _MH_D1._ADT
+    _ASTDT_ISO:
+      type: str
+      derivation: _ASTDT_L
+    _AENDT_ISO:
+      type: str
+      derivation: _AENDT_L
+    _ASTDT_M2:
+      type: str
+      derivation:
+        str_substr:
+          source: _ASTDT_ISO
+          start: 6
+          length: 2
+    _ASTDT_D2:
+      type: str
+      derivation:
+        str_substr:
+          source: _ASTDT_ISO
+          start: 9
+          length: 2
+    _ASTDT_YR:
+      type: str
+      derivation:
+        str_substr:
+          source: _ASTDT_ISO
+          start: 1
+          length: 4
+    _ASTDT_MON:
+      type: str
+      derivation:
+        mapping:
+          source:
+            variable: _ASTDT_M2
+          dict:
+            '01': Jan
+            '02': Feb
+            '03': Mar
+            '04': Apr
+            '05': May
+            '06': Jun
+            '07': Jul
+            '08': Aug
+            '09': Sep
+            '10': Oct
+            '11': Nov
+            '12': Dec
+          case_sensitive: true
+          unmapped: null
+    _ASTDT_DAY:
+      type: str
+      derivation: _ASTDT_D2
+    _ASTDT_D9:
+      type: str
+      derivation:
+        str_template:
+          template: '{_ASTDT_DAY}{_ASTDT_MON}{_ASTDT_YR}'
+          missing: null
+    _AENDT_M2:
+      type: str
+      derivation:
+        str_substr:
+          source: _AENDT_ISO
+          start: 6
+          length: 2
+    _AENDT_D2:
+      type: str
+      derivation:
+        str_substr:
+          source: _AENDT_ISO
+          start: 9
+          length: 2
+    _AENDT_YR:
+      type: str
+      derivation:
+        str_substr:
+          source: _AENDT_ISO
+          start: 1
+          length: 4
+    _AENDT_MON:
+      type: str
+      derivation:
+        mapping:
+          source:
+            variable: _AENDT_M2
+          dict:
+            '01': Jan
+            '02': Feb
+            '03': Mar
+            '04': Apr
+            '05': May
+            '06': Jun
+            '07': Jul
+            '08': Aug
+            '09': Sep
+            '10': Oct
+            '11': Nov
+            '12': Dec
+          case_sensitive: true
+          unmapped: null
+    _AENDT_DAY:
+      type: str
+      derivation: _AENDT_D2
+    _AENDT_D9:
+      type: str
+      derivation:
+        str_template:
+          template: '{_AENDT_DAY}{_AENDT_MON}{_AENDT_YR}'
+          missing: null
+    _ASTDT_EPOCH:
+      type: int
+      derivation:
+        to_epoch_day:
+          source: _ASTDT_L
+    _ADT_EPOCH:
+      type: int
+      derivation:
+        to_epoch_day:
+          source: _ADT_L
+    _ASTDY_INT:
+      type: int
+      derivation:
+        study_day:
+          source: _ASTDT_L
+          reference: ADSL_R._TRTSDT
+    _AENDY_INT:
+      type: int
+      derivation:
+        study_day:
+          source: _AENDT_L
+          reference: ADSL_R._TRTSDT
+    _ASTDY_STR:
+      type: str
+      derivation: _ASTDY_INT
+    _AENDY_STR:
+      type: str
+      derivation: _AENDY_INT
+    _ADURN_DAYS:
+      type: int
+      derivation: _ADT_EPOCH - _ASTDT_EPOCH + 1
+    _ADURN_RAW:
+      type: float
+      derivation: _ADURN_DAYS / 365.25
+    _ADURN_F:
+      type: float
+      derivation:
+        round_half_away_from_zero:
+          source: _ADURN_RAW
+          digits: 2
+    _ADURN_STR:
+      type: str
+      derivation: _ADURN_F
+    _ADT_F:
+      type: float
+      derivation: _ADT_EPOCH * 86400 + 2082844800
+    _ASTDT_STR:
+      type: str
+      derivation:
+        case:
+        - when: MH.MHSTDTC = '(b)(6)'
+          then: '''(b)(6)'''
+        - otherwise: _ASTDT_D9
+    _AENDT_STR:
+      type: str
+      derivation:
+        case:
+        - when: MH.MHENDTC = '(b)(6)'
+          then: '''(b)(6)'''
+        - otherwise: _AENDT_D9
+    _ASTDY_STR2:
+      type: str
+      derivation:
+        case:
+        - when: MH.MHSTDTC = '(b)(6)'
+          then: '''(b)(6)'''
+        - otherwise: _ASTDY_STR
+    _AENDY_STR2:
+      type: str
+      derivation:
+        case:
+        - when: MH.MHENDTC = '(b)(6)'
+          then: '''(b)(6)'''
+        - otherwise: _AENDY_STR
+    _ADURN_STR2:
+      type: str
+      derivation:
+        case:
+        - when: MH.MHSTDTC = '(b)(6)' OR MH.MHENDTC = '(b)(6)'
+          then: '''(b)(6)'''
+        - when: MH.MHSTDTC IS NULL OR MH.MHSTDTC = ''
+          then: ''''''
+        - when: _ADURN_F IS NULL
+          then: '''0'''
+        - otherwise: _ADURN_STR
+    _ADURU:
+      type: str
+      derivation:
+        case:
+        - when: MH.MHSTDTC IS NULL
+          then: ''''''
+        - otherwise: '''YEARS'''
+columns:
+- name: STUDYID
+  type: str
+  label: Study Identifier
+  derivation:
+    value: MH.STUDYID
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Predecessor
+      description: MH.STUDYID
+- name: USUBJID
+  type: str
+  label: Unique Subject Identifier
+  derivation:
+    value: MH.USUBJID
+  submission:
+    core: Req
+    mandatory: true
+    length: 22
+    origins:
+    - type: Predecessor
+      description: MH.USUBJID
+- name: SUBJID
+  type: float
+  label: Subject Identifier for the Study
+  derivation:
+    value: ADSL.SUBJID
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    significant_digits: 0
+    origins:
+    - type: Predecessor
+      description: ADSL.SUBJID
+- name: SITEID
+  type: float
+  label: Study Site Identifier
+  derivation:
+    value: ADSL.SITEID
+  submission:
+    core: Req
+    mandatory: true
+    length: 4
+    significant_digits: 0
+    origins:
+    - type: Predecessor
+      description: ADSL.SITEID
+- name: AGE
+  type: float
+  label: Age
+  derivation:
+    value: ADSL.AGE
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    significant_digits: 0
+    origins:
+    - type: Predecessor
+      description: ADSL.AGE
+- name: AGEU
+  type: str
+  label: Age Units
+  derivation:
+    value: ADSL.AGEU
+  submission:
+    core: Req
+    mandatory: true
+    length: 5
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEU
+- name: SEX
+  type: str
+  label: Sex
+  derivation:
+    value: ADSL.SEX
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.SEX
+- name: RACE
+  type: str
+  label: Race
+  derivation:
+    value: ADSL.RACE
+  submission:
+    core: Req
+    mandatory: true
+    length: 41
+    origins:
+    - type: Predecessor
+      description: ADSL.RACE
+- name: ARM
+  type: str
+  label: Description of Planned Arm
+  derivation:
+    value: ADSL.ARM
+  submission:
+    core: Req
+    mandatory: true
+    length: 29
+    origins:
+    - type: Predecessor
+      description: ADSL.ARM
+- name: ARMCD
+  type: str
+  label: Planned Arm Code
+  derivation:
+    value: ADSL.ARMCD
+  submission:
+    core: Req
+    mandatory: true
+    length: 9
+    origins:
+    - type: Predecessor
+      description: ADSL.ARMCD
+- name: ACTARM
+  type: str
+  label: Description of Actual Arm
+  derivation:
+    value: ADSL.ACTARM
+  submission:
+    core: Req
+    mandatory: true
+    length: 29
+    origins:
+    - type: Predecessor
+      description: ADSL.ACTARM
+- name: ACTARMCD
+  type: str
+  label: Actual Arm Code
+  derivation:
+    value: ADSL.ACTARMCD
+  submission:
+    core: Req
+    mandatory: true
+    length: 9
+    origins:
+    - type: Predecessor
+      description: ADSL.ACTARMCD
+- name: TRT01P
+  type: str
+  label: Planned Treatment for Period 01
+  derivation:
+    value: ADSL.TRT01P
+  submission:
+    core: Perm
+    mandatory: false
+    length: 29
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01P
+- name: TRT01PN
+  type: float
+  label: Planned Treatment for Period 01 (N)
+  derivation:
+    value: ADSL.TRT01PN
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    significant_digits: 0
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01PN
+- name: TRT01A
+  type: str
+  label: Actual Treatment for Period 01
+  derivation:
+    value: ADSL.TRT01A
+  submission:
+    core: Perm
+    mandatory: false
+    length: 29
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01A
+- name: TRT01AN
+  type: float
+  label: Actual Treatment for Period 01 (N)
+  derivation:
+    value: ADSL.TRT01AN
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    significant_digits: 0
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01AN
+- name: TRT02P
+  type: str
+  label: Planned Treatment for Period 02
+  derivation:
+    value: ADSL.TRT02P
+  submission:
+    core: Perm
+    mandatory: false
+    length: 27
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT02P
+- name: TRT02PN
+  type: float
+  label: Planned Treatment for Period 02 (N)
+  derivation:
+    value: ADSL.TRT02PN
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    significant_digits: 0
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT02PN
+- name: TRT02A
+  type: str
+  label: Actual Treatment for Period 02
+  derivation:
+    value: ADSL.TRT02A
+  submission:
+    core: Perm
+    mandatory: false
+    length: 27
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT02A
+- name: TRT02AN
+  type: float
+  label: Actual Treatment for Period 02 (N)
+  derivation:
+    value: ADSL.TRT02AN
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    significant_digits: 0
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT02AN
+- name: RANDFL
+  type: str
+  label: Randomized Population Flag
+  derivation:
+    value: ADSL.RANDFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.RANDFL
+- name: SAFFL
+  type: str
+  label: Safety Population Flag
+  derivation:
+    value: ADSL.SAFFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.SAFFL
+- name: MHSEQ
+  type: float
+  label: Sequence Number
+  derivation:
+    value: MH.MHSEQ
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    significant_digits: 0
+    origins:
+    - type: Predecessor
+      description: MH.MHSEQ
+- name: MHTERM
+  type: str
+  label: Reported Term for the Medical History
+  derivation:
+    value: MH.MHTERM
+  submission:
+    core: Req
+    mandatory: true
+    length: 100
+    origins:
+    - type: Predecessor
+      description: MH.MHTERM
+- name: MHDECOD
+  type: str
+  label: Dictionary-Derived Term
+  derivation:
+    value: MH.MHDECOD
+  submission:
+    core: Req
+    mandatory: true
+    length: 88
+    origins:
+    - type: Predecessor
+      description: MH.MHDECOD
+- name: MHPTCD
+  type: float
+  label: Preferred Term Code
+  derivation:
+    value: MH.MHPTCD
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    significant_digits: 0
+    origins:
+    - type: Predecessor
+      description: MH.MHPTCD
+- name: MHBODSYS
+  type: str
+  label: Body System or Organ Class
+  derivation:
+    value: MH.MHBODSYS
+  submission:
+    core: Req
+    mandatory: true
+    length: 67
+    origins:
+    - type: Predecessor
+      description: MH.MHBODSYS
+- name: MHBDSYCD
+  type: float
+  label: Body System or Organ Class Code
+  derivation:
+    value: MH.MHBDSYCD
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    significant_digits: 0
+    origins:
+    - type: Predecessor
+      description: MH.MHBDSYCD
+- name: MHLLT
+  type: str
+  label: Lowest Level Term
+  derivation:
+    value: MH.MHLLT
+  submission:
+    core: Req
+    mandatory: true
+    length: 87
+    origins:
+    - type: Predecessor
+      description: MH.MHLLT
+- name: MHLLTCD
+  type: float
+  label: Lowest Level Term Code
+  derivation:
+    value: MH.MHLLTCD
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    significant_digits: 0
+    origins:
+    - type: Predecessor
+      description: MH.MHLLTCD
+- name: MHHLT
+  type: str
+  label: High Level Term
+  derivation:
+    value: MH.MHHLT
+  submission:
+    core: Req
+    mandatory: true
+    length: 82
+    origins:
+    - type: Predecessor
+      description: MH.MHHLT
+- name: MHHLTCD
+  type: float
+  label: High Level Term Code
+  derivation:
+    value: MH.MHHLTCD
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    significant_digits: 0
+    origins:
+    - type: Predecessor
+      description: MH.MHHLTCD
+- name: MHHLGT
+  type: str
+  label: High Level Group Term
+  derivation:
+    value: MH.MHHLGT
+  submission:
+    core: Req
+    mandatory: true
+    length: 86
+    origins:
+    - type: Predecessor
+      description: MH.MHHLGT
+- name: MHHLGTCD
+  type: float
+  label: High Level Group Term Code
+  derivation:
+    value: MH.MHHLGTCD
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    significant_digits: 0
+    origins:
+    - type: Predecessor
+      description: MH.MHHLGTCD
+- name: MHSOC
+  type: str
+  label: Primary System Organ Class
+  derivation:
+    value: MH.MHSOC
+  submission:
+    core: Req
+    mandatory: true
+    length: 67
+    origins:
+    - type: Predecessor
+      description: MH.MHSOC
+- name: MHSOCCD
+  type: float
+  label: Primary System Organ Class Code
+  derivation:
+    value: MH.MHSOCCD
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    significant_digits: 0
+    origins:
+    - type: Predecessor
+      description: MH.MHSOCCD
+- name: MHCAT
+  type: str
+  label: Category for Medical History
+  derivation:
+    value: MH.MHCAT
+  submission:
+    core: Req
+    mandatory: true
+    length: 23
+    origins:
+    - type: Predecessor
+      description: MH.MHCAT
+- name: MHSTDTC
+  type: str
+  label: Start Date/Time of Medical History Event
+  derivation:
+    value: MHRAW.MHSTDTC
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: MHRAW.MHSTDTC
+- name: MHENDTC
+  type: str
+  label: End Date/Time of Medical History Event
+  derivation:
+    value: MHRAW.MHENDTC
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: MHRAW.MHENDTC
+- name: MHENRTPT
+  type: str
+  label: End Relative to Reference Time Point
+  derivation:
+    value: MH.MHENRTPT
+  submission:
+    core: Perm
+    mandatory: false
+    length: 7
+    origins:
+    - type: Predecessor
+      description: MH.MHENRTPT
+- name: MHENTPT
+  type: str
+  label: End Reference Time Point
+  derivation:
+    value: MH.MHENTPT
+  submission:
+    core: Perm
+    mandatory: false
+    length: 22
+    origins:
+    - type: Predecessor
+      description: MH.MHENTPT
+- name: DICTVER
+  type: str
+  label: Dictionary Name and Version
+  derivation:
+    value: SUPPMH_P.DICTVER
+  submission:
+    core: Req
+    mandatory: true
+    length: 12
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: MHSPID
+  type: float
+  label: Sponsor-Defined Identifier
+  derivation:
+    value: MH.MHSPID
+  submission:
+    core: Req
+    mandatory: true
+    length: 2
+    significant_digits: 0
+    origins:
+    - type: Predecessor
+      description: MH.MHSPID
+- name: ASTDT
+  type: str
+  label: Analysis Start Date
+  derivation:
+    value: _MH_D2._ASTDT_STR
+  submission:
+    core: Perm
+    mandatory: false
+    length: 9
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ASTDTF
+  type: str
+  label: Analysis Start Date Imputation Flag
+  derivation:
+    value: _MH_D1._ASTDTF
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ASTDY
+  type: str
+  label: Analysis Start Relative Day
+  derivation:
+    value: _MH_D2._ASTDY_STR2
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AENDT
+  type: str
+  label: Analysis End Date
+  derivation:
+    value: _MH_D2._AENDT_STR
+  submission:
+    core: Perm
+    mandatory: false
+    length: 9
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AENDTF
+  type: str
+  label: Analysis End Date Imputation Flag
+  derivation:
+    value: _MH_D1._AENDTF
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AENDY
+  type: str
+  label: Analysis End Relative Day
+  derivation:
+    value: _MH_D2._AENDY_STR2
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: COMORBFL
+  type: str
+  label: Comorbidity Flag
+  derivation:
+    value: _MH_D1._COMORBFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: CAT1
+  type: str
+  label: Charlson Comorbidity Index Category 1
+  derivation:
+    value: _MH_D1._CAT1
+  submission:
+    core: Perm
+    mandatory: false
+    length: 37
+    origins:
+    - type: Assigned
+- name: CAT2
+  type: str
+  label: Charlson Comorbidity Index Category 2
+  derivation:
+    value: _MH_D1._CAT2
+  submission:
+    core: Perm
+    mandatory: false
+    length: 27
+    origins:
+    - type: Assigned
+- name: ADT
+  type: date
+  label: Analysis Date
+  derivation:
+    value: _MH_D1._ADT
+  submission:
+    core: Req
+    mandatory: true
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ADURN
+  type: str
+  label: Analysis Duration (N)
+  derivation:
+    value: _MH_D2._ADURN_STR2
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ADURU
+  type: str
+  label: Analysis Duration Units
+  derivation:
+    value: _MH_D2._ADURU
+  submission:
+    core: Perm
+    mandatory: false
+    length: 5
+    origins:
+    - type: Assigned
+- name: AGEGR1
+  type: str
+  label: Pooled Age Group 1
+  derivation:
+    value: ADSL.AGEGR1
+  submission:
+    core: Req
+    mandatory: true
+    length: 11
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR1
+- name: AGEGR1N
+  type: float
+  label: Pooled Age Group 1 (N)
+  derivation:
+    value: ADSL.AGEGR1N
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    significant_digits: 0
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR1N
+- name: SEXN
+  type: float
+  label: Sex (N)
+  derivation:
+    value: ADSL.SEXN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    significant_digits: 0
+    origins:
+    - type: Predecessor
+      description: ADSL.SEXN
+- name: RACEN
+  type: float
+  label: Race (N)
+  derivation:
+    value: ADSL.RACEN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    significant_digits: 0
+    origins:
+    - type: Predecessor
+      description: ADSL.RACEN
+- name: ARACE
+  type: str
+  label: Analysis Race
+  derivation:
+    value: ADSL.ARACE
+  submission:
+    core: Req
+    mandatory: true
+    length: 41
+    origins:
+    - type: Predecessor
+      description: ADSL.ARACE
+- name: ARACEN
+  type: float
+  label: Analysis Race (N)
+  derivation:
+    value: ADSL.ARACEN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    significant_digits: 0
+    origins:
+    - type: Predecessor
+      description: ADSL.ARACEN
+- name: VAX101
+  type: str
+  label: Vaccination 01
+  derivation:
+    value: ADSL.VAX101
+  submission:
+    core: Perm
+    mandatory: false
+    length: 37
+    origins:
+    - type: Predecessor
+      description: ADSL.VAX101
+- name: VAX102
+  type: str
+  label: Vaccination 02
+  derivation:
+    value: ADSL.VAX102
+  submission:
+    core: Perm
+    mandatory: false
+    length: 36
+    origins:
+    - type: Predecessor
+      description: ADSL.VAX102
+- name: VAX10U
+  type: str
+  label: Vaccination Unplanned
+  derivation:
+    value: ADSL.VAX10U
+  submission:
+    core: Perm
+    mandatory: false
+    length: 36
+    origins:
+    - type: Predecessor
+      description: ADSL.VAX10U
+- name: VAX201
+  type: str
+  label: Vaccination 03
+  derivation:
+    value: ADSL.VAX201
+  submission:
+    core: Perm
+    mandatory: false
+    length: 36
+    origins:
+    - type: Predecessor
+      description: ADSL.VAX201
+- name: VAX202
+  type: str
+  label: Vaccination 04
+  derivation:
+    value: ADSL.VAX202
+  submission:
+    core: Perm
+    mandatory: false
+    length: 36
+    origins:
+    - type: Predecessor
+      description: ADSL.VAX202
+- name: COHORT
+  type: str
+  label: Cohort Group
+  derivation:
+    value: ADSL.COHORT
+  submission:
+    core: Perm
+    mandatory: false
+    length: 75
+    origins:
+    - type: Predecessor
+      description: ADSL.COHORT
+- name: COHORTN
+  type: float
+  label: Cohort Group (N)
+  derivation:
+    value: ADSL.COHORTN
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    significant_digits: 3
+    origins:
+    - type: Predecessor
+      description: ADSL.COHORTN
+- name: DOSALVL
+  type: str
+  label: Actual Dosing Level
+  derivation:
+    value: ADSL.DOSALVL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 52
+    origins:
+    - type: Predecessor
+      description: ADSL.DOSALVL
+- name: DOSALVLN
+  type: float
+  label: Actual Dosing Level (N)
+  derivation:
+    value: ADSL.DOSALVLN
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    significant_digits: 0
+    origins:
+    - type: Predecessor
+      description: ADSL.DOSALVLN
+- name: DOSPLVL
+  type: str
+  label: Planned Dosing Level
+  derivation:
+    value: ADSL.DOSPLVL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 52
+    origins:
+    - type: Predecessor
+      description: ADSL.DOSPLVL
+- name: DOSPLVLN
+  type: float
+  label: Planned Dosing Level (N)
+  derivation:
+    value: ADSL.DOSPLVLN
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    significant_digits: 0
+    origins:
+    - type: Predecessor
+      description: ADSL.DOSPLVLN
+- name: DS30KFL
+  type: str
+  label: Phase 3 30k Subjects Flag
+  derivation:
+    value: ADSL.DS30KFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.DS30KFL
+- name: PHASE
+  type: str
+  label: Study Phase
+  derivation:
+    value: ADSL.PHASE
+  submission:
+    core: Req
+    mandatory: true
+    length: 20
+    origins:
+    - type: Predecessor
+      description: ADSL.PHASE
+- name: PHASEN
+  type: float
+  label: Study Phase (N)
+  derivation:
+    value: ADSL.PHASEN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    significant_digits: 0
+    origins:
+    - type: Predecessor
+      description: ADSL.PHASEN
+- name: AGEGR4
+  type: str
+  label: Pooled Age Group 4
+  derivation:
+    value: ADSL.AGEGR4
+  submission:
+    core: Perm
+    mandatory: false
+    length: 11
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR4
+- name: AGEGR4N
+  type: float
+  label: Pooled Age Group 4 (N)
+  derivation:
+    value: ADSL.AGEGR4N
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    significant_digits: 0
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR4N
+- name: HIVFL
+  type: str
+  label: HIV Positive Subjects Flag
+  derivation:
+    value: ADSL.HIVFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.HIVFL
+- name: PEDIMMFL
+  type: str
+  label: Pop for Non-inferiority Assessement
+  derivation:
+    value: ADSL.PEDIMMFL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.PEDIMMFL
+- name: MULENRFL
+  type: str
+  label: Multiply Enrolled Subjects
+  derivation:
+    value: ADSL.MULENRFL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.MULENRFL
+- name: PEDREAFL
+  type: str
+  label: Phase 2/3 Pop for 12-25 Reacto Subset
+  derivation:
+    value: ADSL.PEDREAFL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.PEDREAFL
+- name: DS3KFL
+  type: str
+  label: Phase 3 3000 Subjects Flag
+  derivation:
+    value: ADSL.DS3KFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.DS3KFL
+- name: AGETR01
+  type: float
+  label: Age at Vaccination 01
+  derivation:
+    value: ADSL.AGETR01
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    significant_digits: 0
+    origins:
+    - type: Predecessor
+      description: ADSL.AGETR01
+- name: AGETRU01
+  type: str
+  label: Age Units at Vaccination 01
+  derivation:
+    value: ADSL.AGETRU01
+  submission:
+    core: Req
+    mandatory: true
+    length: 5
+    origins:
+    - type: Predecessor
+      description: ADSL.AGETRU01
+- name: RAND1FL
+  type: str
+  label: Random - exclude Multi-Enrolloer
+  derivation:
+    value: ADSL.RAND1FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.RAND1FL
+- name: SAF1FL
+  type: str
+  label: Safety - excld Multi-Enrolloer&HIV&IND
+  derivation:
+    value: ADSL.SAF1FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.SAF1FL
+- name: SAF2FL
+  type: str
+  label: Safety - exclude Multi-Enrolloer&IND
+  derivation:
+    value: ADSL.SAF2FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.SAF2FL
+- name: _TRTSDT_ISO
+  type: str
+  derivation:
+    value: ADSL.TRTSDT
+- name: _TRTSDT_Y
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TRTSDT_ISO
+        start: 1
+        length: 4
+- name: _TRTSDT_M2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TRTSDT_ISO
+        start: 6
+        length: 2
+- name: _TRTSDT_D2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TRTSDT_ISO
+        start: 9
+        length: 2
+- name: _TRTSDT_MON
+  type: str
+  derivation:
+    value:
+      mapping:
+        source:
+          variable: _TRTSDT_M2
+        dict:
+          '01': Jan
+          '02': Feb
+          '03': Mar
+          '04': Apr
+          '05': May
+          '06': Jun
+          '07': Jul
+          '08': Aug
+          '09': Sep
+          '10': Oct
+          '11': Nov
+          '12': Dec
+        case_sensitive: true
+- name: TRTSDT
+  type: str
+  label: Date of First Exposure to Treatment
+  derivation:
+    value:
+      str_template:
+        template: '{_TRTSDT_D2}{_TRTSDT_MON}{_TRTSDT_Y}'
+        missing: null
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Other
+      description: 'Withheld from publication: the received define states this text.'
+- name: _TRTEDT_ISO
+  type: str
+  derivation:
+    value: ADSL.TRTEDT
+- name: _TRTEDT_Y
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TRTEDT_ISO
+        start: 1
+        length: 4
+- name: _TRTEDT_M2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TRTEDT_ISO
+        start: 6
+        length: 2
+- name: _TRTEDT_D2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TRTEDT_ISO
+        start: 9
+        length: 2
+- name: _TRTEDT_MON
+  type: str
+  derivation:
+    value:
+      mapping:
+        source:
+          variable: _TRTEDT_M2
+        dict:
+          '01': Jan
+          '02': Feb
+          '03': Mar
+          '04': Apr
+          '05': May
+          '06': Jun
+          '07': Jul
+          '08': Aug
+          '09': Sep
+          '10': Oct
+          '11': Nov
+          '12': Dec
+        case_sensitive: true
+- name: TRTEDT
+  type: str
+  label: Date of Last Exposure to Treatment
+  derivation:
+    value:
+      str_template:
+        template: '{_TRTEDT_D2}{_TRTEDT_MON}{_TRTEDT_Y}'
+        missing: null
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Other
+      description: 'Withheld from publication: the received define states this text.'
+- name: _TR01SDT_ISO
+  type: str
+  derivation:
+    value: ADSL.TR01SDT
+- name: _TR01SDT_Y
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TR01SDT_ISO
+        start: 1
+        length: 4
+- name: _TR01SDT_M2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TR01SDT_ISO
+        start: 6
+        length: 2
+- name: _TR01SDT_D2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TR01SDT_ISO
+        start: 9
+        length: 2
+- name: _TR01SDT_MON
+  type: str
+  derivation:
+    value:
+      mapping:
+        source:
+          variable: _TR01SDT_M2
+        dict:
+          '01': Jan
+          '02': Feb
+          '03': Mar
+          '04': Apr
+          '05': May
+          '06': Jun
+          '07': Jul
+          '08': Aug
+          '09': Sep
+          '10': Oct
+          '11': Nov
+          '12': Dec
+        case_sensitive: true
+- name: TR01SDT
+  type: str
+  label: Date of First Exposure in Period 01
+  derivation:
+    value:
+      str_template:
+        template: '{_TR01SDT_D2}{_TR01SDT_MON}{_TR01SDT_Y}'
+        missing: null
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Other
+      description: 'Withheld from publication: the received define states this text.'
+- name: _TR01EDT_ISO
+  type: str
+  derivation:
+    value: ADSL.TR01EDT
+- name: _TR01EDT_Y
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TR01EDT_ISO
+        start: 1
+        length: 4
+- name: _TR01EDT_M2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TR01EDT_ISO
+        start: 6
+        length: 2
+- name: _TR01EDT_D2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TR01EDT_ISO
+        start: 9
+        length: 2
+- name: _TR01EDT_MON
+  type: str
+  derivation:
+    value:
+      mapping:
+        source:
+          variable: _TR01EDT_M2
+        dict:
+          '01': Jan
+          '02': Feb
+          '03': Mar
+          '04': Apr
+          '05': May
+          '06': Jun
+          '07': Jul
+          '08': Aug
+          '09': Sep
+          '10': Oct
+          '11': Nov
+          '12': Dec
+        case_sensitive: true
+- name: TR01EDT
+  type: str
+  label: Date of Last Exposure in Period 01
+  derivation:
+    value:
+      str_template:
+        template: '{_TR01EDT_D2}{_TR01EDT_MON}{_TR01EDT_Y}'
+        missing: null
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Other
+      description: 'Withheld from publication: the received define states this text.'
+- name: _TR02SDT_ISO
+  type: str
+  derivation:
+    value: ADSL.TR02SDT
+- name: _TR02SDT_Y
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TR02SDT_ISO
+        start: 1
+        length: 4
+- name: _TR02SDT_M2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TR02SDT_ISO
+        start: 6
+        length: 2
+- name: _TR02SDT_D2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TR02SDT_ISO
+        start: 9
+        length: 2
+- name: _TR02SDT_MON
+  type: str
+  derivation:
+    value:
+      mapping:
+        source:
+          variable: _TR02SDT_M2
+        dict:
+          '01': Jan
+          '02': Feb
+          '03': Mar
+          '04': Apr
+          '05': May
+          '06': Jun
+          '07': Jul
+          '08': Aug
+          '09': Sep
+          '10': Oct
+          '11': Nov
+          '12': Dec
+        case_sensitive: true
+- name: TR02SDT
+  type: str
+  label: Date of First Exposure in Period 02
+  derivation:
+    value:
+      str_template:
+        template: '{_TR02SDT_D2}{_TR02SDT_MON}{_TR02SDT_Y}'
+        missing: null
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Other
+      description: 'Withheld from publication: the received define states this text.'
+- name: _TR02EDT_ISO
+  type: str
+  derivation:
+    value: ADSL.TR02EDT
+- name: _TR02EDT_Y
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TR02EDT_ISO
+        start: 1
+        length: 4
+- name: _TR02EDT_M2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TR02EDT_ISO
+        start: 6
+        length: 2
+- name: _TR02EDT_D2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TR02EDT_ISO
+        start: 9
+        length: 2
+- name: _TR02EDT_MON
+  type: str
+  derivation:
+    value:
+      mapping:
+        source:
+          variable: _TR02EDT_M2
+        dict:
+          '01': Jan
+          '02': Feb
+          '03': Mar
+          '04': Apr
+          '05': May
+          '06': Jun
+          '07': Jul
+          '08': Aug
+          '09': Sep
+          '10': Oct
+          '11': Nov
+          '12': Dec
+        case_sensitive: true
+- name: TR02EDT
+  type: str
+  label: Date of Last Exposure in Period 02
+  derivation:
+    value:
+      str_template:
+        template: '{_TR02EDT_D2}{_TR02EDT_MON}{_TR02EDT_Y}'
+        missing: null
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Other
+      description: 'Withheld from publication: the received define states this text.'
+- name: _VAX101DT_ISO
+  type: str
+  derivation:
+    value: ADSL.VAX101DT
+- name: _VAX101DT_Y
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _VAX101DT_ISO
+        start: 1
+        length: 4
+- name: _VAX101DT_M2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _VAX101DT_ISO
+        start: 6
+        length: 2
+- name: _VAX101DT_D2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _VAX101DT_ISO
+        start: 9
+        length: 2
+- name: _VAX101DT_MON
+  type: str
+  derivation:
+    value:
+      mapping:
+        source:
+          variable: _VAX101DT_M2
+        dict:
+          '01': Jan
+          '02': Feb
+          '03': Mar
+          '04': Apr
+          '05': May
+          '06': Jun
+          '07': Jul
+          '08': Aug
+          '09': Sep
+          '10': Oct
+          '11': Nov
+          '12': Dec
+        case_sensitive: true
+- name: VAX101DT
+  type: str
+  label: Vaccination Date 01
+  derivation:
+    value:
+      str_template:
+        template: '{_VAX101DT_D2}{_VAX101DT_MON}{_VAX101DT_Y}'
+        missing: null
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Other
+      description: 'Withheld from publication: the received define states this text.'
+- name: _VAX102DT_ISO
+  type: str
+  derivation:
+    value: ADSL.VAX102DT
+- name: _VAX102DT_Y
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _VAX102DT_ISO
+        start: 1
+        length: 4
+- name: _VAX102DT_M2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _VAX102DT_ISO
+        start: 6
+        length: 2
+- name: _VAX102DT_D2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _VAX102DT_ISO
+        start: 9
+        length: 2
+- name: _VAX102DT_MON
+  type: str
+  derivation:
+    value:
+      mapping:
+        source:
+          variable: _VAX102DT_M2
+        dict:
+          '01': Jan
+          '02': Feb
+          '03': Mar
+          '04': Apr
+          '05': May
+          '06': Jun
+          '07': Jul
+          '08': Aug
+          '09': Sep
+          '10': Oct
+          '11': Nov
+          '12': Dec
+        case_sensitive: true
+- name: VAX102DT
+  type: str
+  label: Vaccination Date 02
+  derivation:
+    value:
+      str_template:
+        template: '{_VAX102DT_D2}{_VAX102DT_MON}{_VAX102DT_Y}'
+        missing: null
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Other
+      description: 'Withheld from publication: the received define states this text.'
+- name: _VAX10UDT_ISO
+  type: str
+  derivation:
+    value: ADSL.VAX10UDT
+- name: _VAX10UDT_Y
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _VAX10UDT_ISO
+        start: 1
+        length: 4
+- name: _VAX10UDT_M2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _VAX10UDT_ISO
+        start: 6
+        length: 2
+- name: _VAX10UDT_D2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _VAX10UDT_ISO
+        start: 9
+        length: 2
+- name: _VAX10UDT_MON
+  type: str
+  derivation:
+    value:
+      mapping:
+        source:
+          variable: _VAX10UDT_M2
+        dict:
+          '01': Jan
+          '02': Feb
+          '03': Mar
+          '04': Apr
+          '05': May
+          '06': Jun
+          '07': Jul
+          '08': Aug
+          '09': Sep
+          '10': Oct
+          '11': Nov
+          '12': Dec
+        case_sensitive: true
+- name: VAX10UDT
+  type: str
+  label: Vaccination Date Unplanned
+  derivation:
+    value:
+      str_template:
+        template: '{_VAX10UDT_D2}{_VAX10UDT_MON}{_VAX10UDT_Y}'
+        missing: null
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Other
+      description: 'Withheld from publication: the received define states this text.'
+- name: _VAX201DT_ISO
+  type: str
+  derivation:
+    value: ADSL.VAX201DT
+- name: _VAX201DT_Y
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _VAX201DT_ISO
+        start: 1
+        length: 4
+- name: _VAX201DT_M2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _VAX201DT_ISO
+        start: 6
+        length: 2
+- name: _VAX201DT_D2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _VAX201DT_ISO
+        start: 9
+        length: 2
+- name: _VAX201DT_MON
+  type: str
+  derivation:
+    value:
+      mapping:
+        source:
+          variable: _VAX201DT_M2
+        dict:
+          '01': Jan
+          '02': Feb
+          '03': Mar
+          '04': Apr
+          '05': May
+          '06': Jun
+          '07': Jul
+          '08': Aug
+          '09': Sep
+          '10': Oct
+          '11': Nov
+          '12': Dec
+        case_sensitive: true
+- name: VAX201DT
+  type: str
+  label: Vaccination Date 03
+  derivation:
+    value:
+      str_template:
+        template: '{_VAX201DT_D2}{_VAX201DT_MON}{_VAX201DT_Y}'
+        missing: null
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Other
+      description: 'Withheld from publication: the received define states this text.'
+- name: _VAX202DT_ISO
+  type: str
+  derivation:
+    value: ADSL.VAX202DT
+- name: _VAX202DT_Y
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _VAX202DT_ISO
+        start: 1
+        length: 4
+- name: _VAX202DT_M2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _VAX202DT_ISO
+        start: 6
+        length: 2
+- name: _VAX202DT_D2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _VAX202DT_ISO
+        start: 9
+        length: 2
+- name: _VAX202DT_MON
+  type: str
+  derivation:
+    value:
+      mapping:
+        source:
+          variable: _VAX202DT_M2
+        dict:
+          '01': Jan
+          '02': Feb
+          '03': Mar
+          '04': Apr
+          '05': May
+          '06': Jun
+          '07': Jul
+          '08': Aug
+          '09': Sep
+          '10': Oct
+          '11': Nov
+          '12': Dec
+        case_sensitive: true
+- name: VAX202DT
+  type: str
+  label: Vaccination Date 04
+  derivation:
+    value:
+      str_template:
+        template: '{_VAX202DT_D2}{_VAX202DT_MON}{_VAX202DT_Y}'
+        missing: null
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Other
+      description: 'Withheld from publication: the received define states this text.'
+- name: _VAX20UDT_ISO
+  type: str
+  derivation:
+    value: ADSL.VAX20UDT
+- name: _VAX20UDT_Y
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _VAX20UDT_ISO
+        start: 1
+        length: 4
+- name: _VAX20UDT_M2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _VAX20UDT_ISO
+        start: 6
+        length: 2
+- name: _VAX20UDT_D2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _VAX20UDT_ISO
+        start: 9
+        length: 2
+- name: _VAX20UDT_MON
+  type: str
+  derivation:
+    value:
+      mapping:
+        source:
+          variable: _VAX20UDT_M2
+        dict:
+          '01': Jan
+          '02': Feb
+          '03': Mar
+          '04': Apr
+          '05': May
+          '06': Jun
+          '07': Jul
+          '08': Aug
+          '09': Sep
+          '10': Oct
+          '11': Nov
+          '12': Dec
+        case_sensitive: true
+- name: VAX20UDT
+  type: str
+  label: Vaccination Date Unplanned in Period 02
+  derivation:
+    value:
+      str_template:
+        template: '{_VAX20UDT_D2}{_VAX20UDT_MON}{_VAX20UDT_Y}'
+        missing: null
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Other
+      description: 'Withheld from publication: the received define states this text.'
+- name: _UNBLNDDT_ISO
+  type: str
+  derivation:
+    value: ADSL.UNBLNDDT
+- name: _UNBLNDDT_Y
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _UNBLNDDT_ISO
+        start: 1
+        length: 4
+- name: _UNBLNDDT_M2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _UNBLNDDT_ISO
+        start: 6
+        length: 2
+- name: _UNBLNDDT_D2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _UNBLNDDT_ISO
+        start: 9
+        length: 2
+- name: _UNBLNDDT_MON
+  type: str
+  derivation:
+    value:
+      mapping:
+        source:
+          variable: _UNBLNDDT_M2
+        dict:
+          '01': Jan
+          '02': Feb
+          '03': Mar
+          '04': Apr
+          '05': May
+          '06': Jun
+          '07': Jul
+          '08': Aug
+          '09': Sep
+          '10': Oct
+          '11': Nov
+          '12': Dec
+        case_sensitive: true
+- name: UNBLNDDT
+  type: str
+  label: Treatment Unblinded Date
+  derivation:
+    value:
+      str_template:
+        template: '{_UNBLNDDT_D2}{_UNBLNDDT_MON}{_UNBLNDDT_Y}'
+        missing: null
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Other
+      description: 'Withheld from publication: the received define states this text.'
+- name: _RANDDT_ISO
+  type: str
+  derivation:
+    value: ADSL.RANDDT
+- name: _RANDDT_Y
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _RANDDT_ISO
+        start: 1
+        length: 4
+- name: _RANDDT_M2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _RANDDT_ISO
+        start: 6
+        length: 2
+- name: _RANDDT_D2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _RANDDT_ISO
+        start: 9
+        length: 2
+- name: _RANDDT_MON
+  type: str
+  derivation:
+    value:
+      mapping:
+        source:
+          variable: _RANDDT_M2
+        dict:
+          '01': Jan
+          '02': Feb
+          '03': Mar
+          '04': Apr
+          '05': May
+          '06': Jun
+          '07': Jul
+          '08': Aug
+          '09': Sep
+          '10': Oct
+          '11': Nov
+          '12': Dec
+        case_sensitive: true
+- name: RANDDT
+  type: str
+  label: Date of Randomization
+  derivation:
+    value:
+      str_template:
+        template: '{_RANDDT_D2}{_RANDDT_MON}{_RANDDT_Y}'
+        missing: null
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Other
+      description: 'Withheld from publication: the received define states this text.'
+- name: _TRTSTM_ISO
+  type: str
+  derivation:
+    value: ADSL.TRTSTM
+- name: _TRTSTM_H
+  type: int
+  derivation:
+    value:
+      str_substr:
+        source: _TRTSTM_ISO
+        start: 1
+        length: 2
+- name: _TRTSTM_HT
+  type: str
+  derivation:
+    value: _TRTSTM_H
+- name: _TRTSTM_MS
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TRTSTM_ISO
+        start: 4
+        length: 5
+- name: TRTSTM
+  type: str
+  label: Time of First Exposure to Treatment
+  derivation:
+    value:
+      str_template:
+        template: '{_TRTSTM_HT}:{_TRTSTM_MS}'
+        missing: null
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Other
+      description: 'Withheld from publication: the received define states this text.'
+- name: _TRTETM_ISO
+  type: str
+  derivation:
+    value: ADSL.TRTETM
+- name: _TRTETM_H
+  type: int
+  derivation:
+    value:
+      str_substr:
+        source: _TRTETM_ISO
+        start: 1
+        length: 2
+- name: _TRTETM_HT
+  type: str
+  derivation:
+    value: _TRTETM_H
+- name: _TRTETM_MS
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TRTETM_ISO
+        start: 4
+        length: 5
+- name: TRTETM
+  type: str
+  label: Time of Last Exposure to Treatment
+  derivation:
+    value:
+      str_template:
+        template: '{_TRTETM_HT}:{_TRTETM_MS}'
+        missing: null
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Other
+      description: 'Withheld from publication: the received define states this text.'
+- name: _TR01STM_ISO
+  type: str
+  derivation:
+    value: ADSL.TR01STM
+- name: _TR01STM_H
+  type: int
+  derivation:
+    value:
+      str_substr:
+        source: _TR01STM_ISO
+        start: 1
+        length: 2
+- name: _TR01STM_HT
+  type: str
+  derivation:
+    value: _TR01STM_H
+- name: _TR01STM_MS
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TR01STM_ISO
+        start: 4
+        length: 5
+- name: TR01STM
+  type: str
+  label: Time of First Exposure in Period 01
+  derivation:
+    value:
+      str_template:
+        template: '{_TR01STM_HT}:{_TR01STM_MS}'
+        missing: null
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Other
+      description: 'Withheld from publication: the received define states this text.'
+- name: _TR01ETM_ISO
+  type: str
+  derivation:
+    value: ADSL.TR01ETM
+- name: _TR01ETM_H
+  type: int
+  derivation:
+    value:
+      str_substr:
+        source: _TR01ETM_ISO
+        start: 1
+        length: 2
+- name: _TR01ETM_HT
+  type: str
+  derivation:
+    value: _TR01ETM_H
+- name: _TR01ETM_MS
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TR01ETM_ISO
+        start: 4
+        length: 5
+- name: TR01ETM
+  type: str
+  label: Time of Last Exposure in Period 01
+  derivation:
+    value:
+      str_template:
+        template: '{_TR01ETM_HT}:{_TR01ETM_MS}'
+        missing: null
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Other
+      description: 'Withheld from publication: the received define states this text.'
+- name: _TR02STM_ISO
+  type: str
+  derivation:
+    value: ADSL.TR02STM
+- name: _TR02STM_H
+  type: int
+  derivation:
+    value:
+      str_substr:
+        source: _TR02STM_ISO
+        start: 1
+        length: 2
+- name: _TR02STM_HT
+  type: str
+  derivation:
+    value: _TR02STM_H
+- name: _TR02STM_MS
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TR02STM_ISO
+        start: 4
+        length: 5
+- name: TR02STM
+  type: str
+  label: Time of First Exposure in Period 02
+  derivation:
+    value:
+      str_template:
+        template: '{_TR02STM_HT}:{_TR02STM_MS}'
+        missing: null
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Other
+      description: 'Withheld from publication: the received define states this text.'
+- name: _TR02ETM_ISO
+  type: str
+  derivation:
+    value: ADSL.TR02ETM
+- name: _TR02ETM_H
+  type: int
+  derivation:
+    value:
+      str_substr:
+        source: _TR02ETM_ISO
+        start: 1
+        length: 2
+- name: _TR02ETM_HT
+  type: str
+  derivation:
+    value: _TR02ETM_H
+- name: _TR02ETM_MS
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TR02ETM_ISO
+        start: 4
+        length: 5
+- name: TR02ETM
+  type: str
+  label: Time of Last Exposure in Period 02
+  derivation:
+    value:
+      str_template:
+        template: '{_TR02ETM_HT}:{_TR02ETM_MS}'
+        missing: null
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Other
+      description: 'Withheld from publication: the received define states this text.'
+- name: _TRTSDTM_ISO
+  type: str
+  derivation:
+    value: ADSL.TRTSDTM
+- name: _TRTSDTM_Y
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TRTSDTM_ISO
+        start: 1
+        length: 4
+- name: _TRTSDTM_M2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TRTSDTM_ISO
+        start: 6
+        length: 2
+- name: _TRTSDTM_D2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TRTSDTM_ISO
+        start: 9
+        length: 2
+- name: _TRTSDTM_MON
+  type: str
+  derivation:
+    value:
+      mapping:
+        source:
+          variable: _TRTSDTM_M2
+        dict:
+          '01': Jan
+          '02': Feb
+          '03': Mar
+          '04': Apr
+          '05': May
+          '06': Jun
+          '07': Jul
+          '08': Aug
+          '09': Sep
+          '10': Oct
+          '11': Nov
+          '12': Dec
+        case_sensitive: true
+- name: _TRTSDTM_H
+  type: int
+  derivation:
+    value:
+      str_substr:
+        source: _TRTSDTM_ISO
+        start: 12
+        length: 2
+- name: _TRTSDTM_H12
+  type: str
+  derivation:
+    value:
+      case:
+      - when: _TRTSDTM_H = 0
+        then: 12
+      - when: _TRTSDTM_H > 12
+        then: _TRTSDTM_H - 12
+      - otherwise: _TRTSDTM_H
+- name: _TRTSDTM_AP
+  type: str
+  derivation:
+    value:
+      case:
+      - when: _TRTSDTM_H < 12
+        then: '''AM'''
+      - when: _TRTSDTM_H IS NOT NULL
+        then: '''PM'''
+- name: _TRTSDTM_MS
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TRTSDTM_ISO
+        start: 15
+        length: 5
+- name: TRTSDTM
+  type: str
+  label: Datetime of First Exposure to Treatment
+  derivation:
+    value:
+      str_template:
+        template: '{_TRTSDTM_D2}{_TRTSDTM_MON}{_TRTSDTM_Y} {_TRTSDTM_H12}:{_TRTSDTM_MS} {_TRTSDTM_AP}'
+        missing: null
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Other
+      description: 'Withheld from publication: the received define states this text.'
+- name: _TRTEDTM_ISO
+  type: str
+  derivation:
+    value: ADSL.TRTEDTM
+- name: _TRTEDTM_Y
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TRTEDTM_ISO
+        start: 1
+        length: 4
+- name: _TRTEDTM_M2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TRTEDTM_ISO
+        start: 6
+        length: 2
+- name: _TRTEDTM_D2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TRTEDTM_ISO
+        start: 9
+        length: 2
+- name: _TRTEDTM_MON
+  type: str
+  derivation:
+    value:
+      mapping:
+        source:
+          variable: _TRTEDTM_M2
+        dict:
+          '01': Jan
+          '02': Feb
+          '03': Mar
+          '04': Apr
+          '05': May
+          '06': Jun
+          '07': Jul
+          '08': Aug
+          '09': Sep
+          '10': Oct
+          '11': Nov
+          '12': Dec
+        case_sensitive: true
+- name: _TRTEDTM_H
+  type: int
+  derivation:
+    value:
+      str_substr:
+        source: _TRTEDTM_ISO
+        start: 12
+        length: 2
+- name: _TRTEDTM_H12
+  type: str
+  derivation:
+    value:
+      case:
+      - when: _TRTEDTM_H = 0
+        then: 12
+      - when: _TRTEDTM_H > 12
+        then: _TRTEDTM_H - 12
+      - otherwise: _TRTEDTM_H
+- name: _TRTEDTM_AP
+  type: str
+  derivation:
+    value:
+      case:
+      - when: _TRTEDTM_H < 12
+        then: '''AM'''
+      - when: _TRTEDTM_H IS NOT NULL
+        then: '''PM'''
+- name: _TRTEDTM_MS
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TRTEDTM_ISO
+        start: 15
+        length: 5
+- name: TRTEDTM
+  type: str
+  label: Datetime of Last Exposure to Treatment
+  derivation:
+    value:
+      str_template:
+        template: '{_TRTEDTM_D2}{_TRTEDTM_MON}{_TRTEDTM_Y} {_TRTEDTM_H12}:{_TRTEDTM_MS} {_TRTEDTM_AP}'
+        missing: null
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Other
+      description: 'Withheld from publication: the received define states this text.'
+- name: _TR01SDTM_ISO
+  type: str
+  derivation:
+    value: ADSL.TR01SDTM
+- name: _TR01SDTM_Y
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TR01SDTM_ISO
+        start: 1
+        length: 4
+- name: _TR01SDTM_M2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TR01SDTM_ISO
+        start: 6
+        length: 2
+- name: _TR01SDTM_D2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TR01SDTM_ISO
+        start: 9
+        length: 2
+- name: _TR01SDTM_MON
+  type: str
+  derivation:
+    value:
+      mapping:
+        source:
+          variable: _TR01SDTM_M2
+        dict:
+          '01': Jan
+          '02': Feb
+          '03': Mar
+          '04': Apr
+          '05': May
+          '06': Jun
+          '07': Jul
+          '08': Aug
+          '09': Sep
+          '10': Oct
+          '11': Nov
+          '12': Dec
+        case_sensitive: true
+- name: _TR01SDTM_H
+  type: int
+  derivation:
+    value:
+      str_substr:
+        source: _TR01SDTM_ISO
+        start: 12
+        length: 2
+- name: _TR01SDTM_H12
+  type: str
+  derivation:
+    value:
+      case:
+      - when: _TR01SDTM_H = 0
+        then: 12
+      - when: _TR01SDTM_H > 12
+        then: _TR01SDTM_H - 12
+      - otherwise: _TR01SDTM_H
+- name: _TR01SDTM_AP
+  type: str
+  derivation:
+    value:
+      case:
+      - when: _TR01SDTM_H < 12
+        then: '''AM'''
+      - when: _TR01SDTM_H IS NOT NULL
+        then: '''PM'''
+- name: _TR01SDTM_MS
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TR01SDTM_ISO
+        start: 15
+        length: 5
+- name: TR01SDTM
+  type: str
+  label: Datetime of First Exposure in Period 01
+  derivation:
+    value:
+      str_template:
+        template: '{_TR01SDTM_D2}{_TR01SDTM_MON}{_TR01SDTM_Y} {_TR01SDTM_H12}:{_TR01SDTM_MS} {_TR01SDTM_AP}'
+        missing: null
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Other
+      description: 'Withheld from publication: the received define states this text.'
+- name: _TR01EDTM_ISO
+  type: str
+  derivation:
+    value: ADSL.TR01EDTM
+- name: _TR01EDTM_Y
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TR01EDTM_ISO
+        start: 1
+        length: 4
+- name: _TR01EDTM_M2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TR01EDTM_ISO
+        start: 6
+        length: 2
+- name: _TR01EDTM_D2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TR01EDTM_ISO
+        start: 9
+        length: 2
+- name: _TR01EDTM_MON
+  type: str
+  derivation:
+    value:
+      mapping:
+        source:
+          variable: _TR01EDTM_M2
+        dict:
+          '01': Jan
+          '02': Feb
+          '03': Mar
+          '04': Apr
+          '05': May
+          '06': Jun
+          '07': Jul
+          '08': Aug
+          '09': Sep
+          '10': Oct
+          '11': Nov
+          '12': Dec
+        case_sensitive: true
+- name: _TR01EDTM_H
+  type: int
+  derivation:
+    value:
+      str_substr:
+        source: _TR01EDTM_ISO
+        start: 12
+        length: 2
+- name: _TR01EDTM_H12
+  type: str
+  derivation:
+    value:
+      case:
+      - when: _TR01EDTM_H = 0
+        then: 12
+      - when: _TR01EDTM_H > 12
+        then: _TR01EDTM_H - 12
+      - otherwise: _TR01EDTM_H
+- name: _TR01EDTM_AP
+  type: str
+  derivation:
+    value:
+      case:
+      - when: _TR01EDTM_H < 12
+        then: '''AM'''
+      - when: _TR01EDTM_H IS NOT NULL
+        then: '''PM'''
+- name: _TR01EDTM_MS
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TR01EDTM_ISO
+        start: 15
+        length: 5
+- name: TR01EDTM
+  type: str
+  label: Datetime of Last Exposure in Period 01
+  derivation:
+    value:
+      str_template:
+        template: '{_TR01EDTM_D2}{_TR01EDTM_MON}{_TR01EDTM_Y} {_TR01EDTM_H12}:{_TR01EDTM_MS} {_TR01EDTM_AP}'
+        missing: null
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Other
+      description: 'Withheld from publication: the received define states this text.'
+- name: _TR02SDTM_ISO
+  type: str
+  derivation:
+    value: ADSL.TR02SDTM
+- name: _TR02SDTM_Y
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TR02SDTM_ISO
+        start: 1
+        length: 4
+- name: _TR02SDTM_M2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TR02SDTM_ISO
+        start: 6
+        length: 2
+- name: _TR02SDTM_D2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TR02SDTM_ISO
+        start: 9
+        length: 2
+- name: _TR02SDTM_MON
+  type: str
+  derivation:
+    value:
+      mapping:
+        source:
+          variable: _TR02SDTM_M2
+        dict:
+          '01': Jan
+          '02': Feb
+          '03': Mar
+          '04': Apr
+          '05': May
+          '06': Jun
+          '07': Jul
+          '08': Aug
+          '09': Sep
+          '10': Oct
+          '11': Nov
+          '12': Dec
+        case_sensitive: true
+- name: _TR02SDTM_H
+  type: int
+  derivation:
+    value:
+      str_substr:
+        source: _TR02SDTM_ISO
+        start: 12
+        length: 2
+- name: _TR02SDTM_H12
+  type: str
+  derivation:
+    value:
+      case:
+      - when: _TR02SDTM_H = 0
+        then: 12
+      - when: _TR02SDTM_H > 12
+        then: _TR02SDTM_H - 12
+      - otherwise: _TR02SDTM_H
+- name: _TR02SDTM_AP
+  type: str
+  derivation:
+    value:
+      case:
+      - when: _TR02SDTM_H < 12
+        then: '''AM'''
+      - when: _TR02SDTM_H IS NOT NULL
+        then: '''PM'''
+- name: _TR02SDTM_MS
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TR02SDTM_ISO
+        start: 15
+        length: 5
+- name: TR02SDTM
+  type: str
+  label: Datetime of First Exposure in Period 02
+  derivation:
+    value:
+      str_template:
+        template: '{_TR02SDTM_D2}{_TR02SDTM_MON}{_TR02SDTM_Y} {_TR02SDTM_H12}:{_TR02SDTM_MS} {_TR02SDTM_AP}'
+        missing: null
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Other
+      description: 'Withheld from publication: the received define states this text.'
+- name: _TR02EDTM_ISO
+  type: str
+  derivation:
+    value: ADSL.TR02EDTM
+- name: _TR02EDTM_Y
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TR02EDTM_ISO
+        start: 1
+        length: 4
+- name: _TR02EDTM_M2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TR02EDTM_ISO
+        start: 6
+        length: 2
+- name: _TR02EDTM_D2
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TR02EDTM_ISO
+        start: 9
+        length: 2
+- name: _TR02EDTM_MON
+  type: str
+  derivation:
+    value:
+      mapping:
+        source:
+          variable: _TR02EDTM_M2
+        dict:
+          '01': Jan
+          '02': Feb
+          '03': Mar
+          '04': Apr
+          '05': May
+          '06': Jun
+          '07': Jul
+          '08': Aug
+          '09': Sep
+          '10': Oct
+          '11': Nov
+          '12': Dec
+        case_sensitive: true
+- name: _TR02EDTM_H
+  type: int
+  derivation:
+    value:
+      str_substr:
+        source: _TR02EDTM_ISO
+        start: 12
+        length: 2
+- name: _TR02EDTM_H12
+  type: str
+  derivation:
+    value:
+      case:
+      - when: _TR02EDTM_H = 0
+        then: 12
+      - when: _TR02EDTM_H > 12
+        then: _TR02EDTM_H - 12
+      - otherwise: _TR02EDTM_H
+- name: _TR02EDTM_AP
+  type: str
+  derivation:
+    value:
+      case:
+      - when: _TR02EDTM_H < 12
+        then: '''AM'''
+      - when: _TR02EDTM_H IS NOT NULL
+        then: '''PM'''
+- name: _TR02EDTM_MS
+  type: str
+  derivation:
+    value:
+      str_substr:
+        source: _TR02EDTM_ISO
+        start: 15
+        length: 5
+- name: TR02EDTM
+  type: str
+  label: Datetime of Last Exposure in Period 02
+  derivation:
+    value:
+      str_template:
+        template: '{_TR02EDTM_D2}{_TR02EDTM_MON}{_TR02EDTM_Y} {_TR02EDTM_H12}:{_TR02EDTM_MS} {_TR02EDTM_AP}'
+        missing: null
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Other
+      description: 'Withheld from publication: the received define states this text.'
+rows:
+- id: main
+  dataset: MH
+  filter: MH.MHCAT IS NOT NULL AND MH.MHTERM IS NOT NULL
+submission:
+  has_no_data: false
+  label: Medical History Analysis Dataset
+  class: OCCURRENCE DATA STRUCTURE
+  structure: One record per medical history event
+  repeating: true
+  reference_data: false
+  non_standard: false

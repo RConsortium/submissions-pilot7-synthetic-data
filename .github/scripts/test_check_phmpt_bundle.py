@@ -23,6 +23,7 @@ COLUMNS = {"schema_version": 1, "fields": gate.COLUMN_FIELDS, "statuses": {"repr
            "datasets": {"phmpt/bnt162-01/27034/ADXX": {"layers": ["bnt162-01/27034/spec/yamaa/adxx.yaml"], "notes": [],
                                                        "columns": [["AVAL", "reproduced", 0, 0, 0, 3, None]]}}}
 SPEC = "phmpt/bnt162-01/27034/spec/yamaa/adxx.yaml"
+RESOLVED = "phmpt/bnt162-01/27034/spec/yamaa/resolved/adxx.yaml"
 PROGRAM = "phmpt/bnt162-01/spec/source/program/adam/invented_A_P_adxx.txt"
 WITHHELD = f'"{gate.PLACEHOLDER}"'
 REPO = HERE.parents[1]
@@ -75,6 +76,14 @@ class GateRules(unittest.TestCase):
             ("a define description in a spec", {SPEC: column("Assigned", "description", "Invented define text")},
              [f"{SPEC}:8: 1 submission method or description text(s) where the placeholder belongs"]),
             ("a Predecessor's source column", {SPEC: column("Predecessor", "description", "RAW.X")}, []),
+            ("a resolved spec and its record", {RESOLVED: column("Derived", "method", WITHHELD),
+                                                RESOLVED.replace(".yaml", ".inspection.json"): "{}\n",
+                                                RESOLVED.replace("resolved/", "resolved/helper/"): "domain: ADXX\n"},
+             []),
+            ("a define method in a resolved spec", {RESOLVED: column("Derived", "method", "Invented define text")},
+             [f"{RESOLVED}:8: 1 submission method or description text(s) where the placeholder belongs"]),
+            ("an inspection record outside resolved/", {SPEC.replace(".yaml", ".inspection.json"): "{}\n"},
+             [f"{SPEC.replace('.yaml', '.inspection.json')}: not in the publication allowlist"]),
             ("a retired page", {"docs/phmpt/reproduce.md": "# Page\n"},
              ["docs/phmpt/reproduce.md: not in the publication allowlist"]),
             ("a site page outside the allowlist", {"docs/phmpt/notes.md": "x\n"},

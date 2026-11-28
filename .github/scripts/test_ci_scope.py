@@ -89,6 +89,8 @@ class ScopeTests(unittest.TestCase):
 
     def test_phmpt_check_reruns_for_every_file_it_reads(self):
         for path in ('phmpt/scripts/site/httpzip.py', 'phmpt/scripts/site/check_verdicts.py',
+                     'phmpt/scripts/specs/resolve_specs.py',
+                     'phmpt/mrna-1273-p201/s3-d57/spec/yamaa/resolved/adsl.yaml',
                      'phmpt/data/sources.csv', 'phmpt/requirements.txt',
                      'phmpt/scripts/fetch_phmpt.py', 'phmpt/scripts/define/compare_define.py',
                      'phmpt/scripts/convert_xpt.py'):

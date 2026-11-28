@@ -1,0 +1,2549 @@
+# Resolved by yamaa 0.9.0 from the layers its .inspection.json lists, by
+# scripts/specs/resolve_specs.py. Edit the layers, not this file, then rerun it.
+yamaa: '1.0'
+type: spec
+model: ADaM
+domain: ADARP7D
+keys:
+- STUDYID
+- USUBJID
+- ASEQ
+input:
+  FAAE:
+    path: <sdtm-dir>/faae.parquet
+    relative_to: declaring
+    empty_string: missing
+  VS:
+    path: <sdtm-dir>/vs.parquet
+    relative_to: declaring
+    empty_string: missing
+  SUPPFAAE:
+    path: <sdtm-dir>/suppfaae.parquet
+    relative_to: declaring
+    empty_string: missing
+  EX:
+    path: <sdtm-dir>/ex.parquet
+    relative_to: declaring
+    empty_string: missing
+  ADSL:
+    path: <adam-dir>/adsl.parquet
+    relative_to: declaring
+    empty_string: missing
+    key:
+    - STUDYID
+    - USUBJID
+output:
+  path: <adam-dir>/adarp7d-yamaa.parquet
+  relative_to: declaring
+  columns:
+  - STUDYID
+  - USUBJID
+  - SUBJID
+  - SITEID
+  - COUNTRY
+  - AGE
+  - AGEU
+  - AGEGR1
+  - AGEGR1N
+  - AGEGR2
+  - AGEGR2N
+  - SEX
+  - RACE
+  - RACESPY
+  - ETHNIC
+  - RANDFL
+  - SAFFL
+  - FASBABFL
+  - FASNABFL
+  - PPBABFL
+  - PPNABFL
+  - PPBD29FL
+  - PPBD57FL
+  - PPND29FL
+  - PPND57FL
+  - SAR1FL
+  - SAR2FL
+  - SARAFL
+  - FASNA2FL
+  - PPNAB2FL
+  - PN2D29FL
+  - PN2D57FL
+  - COMPLFL
+  - DVBABFL
+  - DVNABFL
+  - DOSE1FL
+  - DOSE2FL
+  - DOSEROFL
+  - COV19BL
+  - COV19FL
+  - SENTLFL
+  - D29W7DFL
+  - TRT01P
+  - TRT01PN
+  - TRT01A
+  - TRT01AN
+  - TR01SDT
+  - TR01SDTM
+  - TR01EDT
+  - TR01EDTM
+  - TRTSDTM
+  - TRTEDTM
+  - DOSE2DT
+  - DOS2DTM
+  - TRTA
+  - TRTAN
+  - ASEQ
+  - ASTDT
+  - ASTTM
+  - ASTDTM
+  - ASTDY
+  - AENDT
+  - AENTM
+  - AENDTM
+  - AENDY
+  - ATPTREF
+  - ARRDSTPT
+  - ARRDENPT
+  - PARCAT1
+  - PARCAT1N
+  - PARAMCD
+  - PARAM
+  - AVAL
+  - AVALC
+  - ATOXGR
+  - ATOXGRN
+  - ANL01FL
+  - ADURN
+  - FAEVAL
+  - MAAEFL
+  order_by:
+  - variable: USUBJID
+    direction: asc
+  - variable: ASEQ
+    direction: asc
+intermediates:
+- id: SUPPFAAE_P
+  dataset: SUPPFAAE
+  key:
+    STUDYID: STUDYID
+    USUBJID: USUBJID
+    IDVARVAL:
+      str_decimal:
+        source: _FASEQ
+        decimals: 0
+  filter: SUPPFAAE.QNAM = 'MAAEFL' AND SUPPFAAE.IDVAR = 'FASEQ'
+  pivot:
+    name: QNAM
+    value: QVAL
+    fields:
+    - MAAEFL
+- id: EX_DOSE1
+  dataset: EX
+  key:
+  - STUDYID
+  - USUBJID
+  filter: EX.EXSTDTC IS NOT NULL AND EX.VISITDY = 1
+  order_by:
+  - variable: EX.EXSTDTC
+    direction: asc
+  keep: first
+- id: EX_DOSE2
+  dataset: EX
+  key:
+  - STUDYID
+  - USUBJID
+  filter: EX.EXSTDTC IS NOT NULL AND EX.VISITDY = 29
+  order_by:
+  - variable: EX.EXSTDTC
+    direction: asc
+  keep: first
+- id: FA3
+  dataset: FAAE
+  filter: (FAAE.FASTAT IS NULL OR FAAE.FASTAT <> 'NOT DONE') AND ((FAAE.FAOBJ <> 'Erythema' AND FAAE.FAOBJ
+    <> 'Swelling') OR FAAE.FATESTCD <> 'OCCUR' OR FAAE.FAORRES IS NULL OR FAAE.FAORRES <> 'Y') AND FAAE.FACAT
+    = 'REACTOGENICITY' AND FAAE.PARAMCD IS NOT NULL
+  derivations:
+    _FASEQ:
+      type: float
+      derivation: FAAE.FASEQ
+    _MAAEFL:
+      type: str
+      derivation: SUPPFAAE_P.MAAEFL
+    _OBJ:
+      type: str
+      derivation: FAAE.FAOBJ
+    _TESTCD:
+      type: str
+      derivation: FAAE.FATESTCD
+    _TEST:
+      type: str
+      derivation: FAAE.FATEST
+    _ORRES:
+      type: str
+      derivation: FAAE.FAORRES
+    _ORRESU:
+      type: str
+      derivation: FAAE.FAORRESU
+    _STRESC:
+      type: str
+      derivation: FAAE.FASTRESC
+    _STRESN:
+      type: float
+      derivation: FAAE.FASTRESN
+    _STRESU:
+      type: str
+      derivation: FAAE.FASTRESU
+    _STAT:
+      type: str
+      derivation: FAAE.FASTAT
+    _CAT:
+      type: str
+      derivation: FAAE.FACAT
+    _SCAT:
+      type: str
+      derivation: FAAE.FASCAT
+    _EVAL:
+      type: str
+      derivation: FAAE.FAEVAL
+    _TPT:
+      type: str
+      derivation: FAAE.FATPT
+    _TPTREF:
+      type: str
+      derivation: FAAE.FATPTREF
+    _DTC:
+      type: str
+      derivation: FAAE.FADTC
+    _TEST_P:
+      type: str
+      derivation:
+        str_case:
+          source: _TEST
+          to: proper
+    PARAM:
+      type: str
+      derivation:
+        case:
+        - when: _OBJ = 'Rash' AND _TESTCD <> 'SEV'
+          then: '''Rash Occurrence'''
+        - when: _OBJ = 'Underarm Gland Swelling or Tenderness' AND _TESTCD = 'SEV'
+          then: '''Lymphadenopathy'''
+        - when: _OBJ = 'Nausea/Vomiting' AND _TESTCD = 'SEV'
+          then: '''Nausea/Vomiting'''
+        - when: _OBJ IN ('Erythema', 'Swelling') AND _TESTCD = 'OCCUR'
+          then:
+            str_template:
+              template: '{_OBJ} Longest Diameter (mm)'
+        - when: _OBJ IN ('Erythema', 'Swelling') AND _TESTCD = 'SEV'
+          then:
+            str_template:
+              template: '{_OBJ} Longest Diameter (mm)'
+        - when: _OBJ IN ('Erythema', 'Swelling') AND _TESTCD = 'LDIAM'
+          then:
+            str_template:
+              template: '{_OBJ} {_TEST_P} ({_ORRESU})'
+        - when: _OBJ = 'Fever'
+          then: '''Fever (C)'''
+        - otherwise: _OBJ
+    PARAMCD:
+      type: str
+      derivation:
+        mapping:
+          source:
+            variable: PARAM
+          dict:
+            Rash Occurrence: RASHOCC
+            Lymphadenopathy: LYMPH
+            Pain: PAIN
+            Erythema Longest Diameter (mm): ERYTHDIA
+            Swelling Longest Diameter (mm): SWELLDIA
+            Headache: HEADACHE
+            Fatigue: FATIGUE
+            Myalgia: MYALGIA
+            Arthralgia: ARTHRALG
+            Nausea/Vomiting: NAUSEA
+            Chills: CHILLS
+            Fever (C): FEVER
+          case_sensitive: true
+          unmapped: null
+    PARCAT1:
+      type: str
+      derivation:
+        case:
+        - when: _SCAT = 'ADMINISTRATION SITE'
+          then: '''LOCAL'''
+        - otherwise: _SCAT
+    _ATOXGR_BLK:
+      type: int
+      derivation:
+        case:
+        - when: PARAMCD IN ('ERYTHDIA', 'SWELLDIA', 'FEVER', 'PAIN', 'LYMPH', 'HEADACHE', 'FATIGUE', 'MYALGIA',
+            'ARTHRALG', 'NAUSEA', 'CHILLS', 'RASH')
+          then: 1
+        - otherwise: 0
+    ATOXGR:
+      type: str
+      derivation:
+        case:
+        - when: _ATOXGR_BLK = 1 AND str_contains(_STRESC, 'GRADE 4')
+          then: '''Grade 4'''
+        - when: _ATOXGR_BLK = 1 AND str_contains(_STRESC, 'GRADE 3')
+          then: '''Grade 3'''
+        - when: _ATOXGR_BLK = 1 AND str_contains(_STRESC, 'GRADE 2')
+          then: '''Grade 2'''
+        - when: _ATOXGR_BLK = 1 AND str_contains(_STRESC, 'GRADE 1')
+          then: '''Grade 1'''
+        - when: _ATOXGR_BLK = 1 AND str_contains(_STRESC, 'GRADE 0')
+          then: '''Grade 0'''
+        - when: PARAMCD IN ('ERYTHDIA', 'SWELLDIA') AND _STRESN < 25
+          then: '''Grade 0'''
+        - when: PARAMCD IN ('ERYTHDIA', 'SWELLDIA') AND _STRESN >= 25 AND _STRESN <= 50
+          then: '''Grade 1'''
+        - when: PARAMCD IN ('ERYTHDIA', 'SWELLDIA') AND _STRESN >= 51 AND _STRESN <= 100
+          then: '''Grade 2'''
+        - when: PARAMCD IN ('ERYTHDIA', 'SWELLDIA') AND _STRESN > 100
+          then: '''Grade 3'''
+        - when: PARAMCD = 'FEVER' AND _STRESN < 38.0
+          then: '''Grade 0'''
+        - when: PARAMCD = 'FEVER' AND _STRESN >= 38.0 AND _STRESN < 38.4
+          then: '''Grade 1'''
+        - when: PARAMCD = 'FEVER' AND _STRESN >= 38.4 AND _STRESN <= 38.9
+          then: '''Grade 2'''
+        - when: PARAMCD = 'FEVER' AND _STRESN > 38.9 AND _STRESN <= 40.0
+          then: '''Grade 3'''
+        - when: PARAMCD = 'FEVER' AND _STRESN > 40
+          then: '''Grade 4'''
+        - when: PARAMCD = 'PAIN' AND _STRESC = 'NONE'
+          then: '''Grade 0'''
+        - when: PARAMCD = 'PAIN' AND _STRESC = 'DOES NOT INTERFERE WITH ACTIVITY'
+          then: '''Grade 1'''
+        - when: PARAMCD = 'PAIN' AND _STRESC = 'REPEATED USE OF OVER-THE-COUNTER PAIN RELIEVER > 24 HOURS
+            OR INTERFERES WITH ACTIVITY'
+          then: '''Grade 2'''
+        - when: PARAMCD = 'PAIN' AND _STRESC = 'ANY USE OF PRESCRIPTION PAIN RELIEVER OR PREVENTS DAILY
+            ACTIVITY'
+          then: '''Grade 3'''
+        - when: PARAMCD = 'LYMPH' AND _STRESC = 'NONE'
+          then: '''Grade 0'''
+        - when: PARAMCD = 'LYMPH' AND _STRESC = 'DOES NOT INTERFERE WITH ACTIVITY'
+          then: '''Grade 1'''
+        - when: PARAMCD = 'LYMPH' AND str_contains(_STRESC, 'REPEATED USE OF OVER-THE-COUNTER PAIN RELIEVER
+            > 24 HOURS OR INTERFER')
+          then: '''Grade 2'''
+        - when: PARAMCD = 'LYMPH' AND _STRESC = 'ANY USE OF PRESCRIPTION PAIN RELIEVER OR PREVENTS DAILY
+            ACTIVITY'
+          then: '''Grade 3'''
+        - when: PARAMCD = 'HEADACHE' AND _STRESC = 'NONE'
+          then: '''Grade 0'''
+        - when: PARAMCD = 'HEADACHE' AND _STRESC = 'NO INTERFERENCE WITH ACTIVITY'
+          then: '''Grade 1'''
+        - when: PARAMCD = 'HEADACHE' AND str_contains(_STRESC, 'REPEATED USE OF OVER-THE-COUNTER PAIN
+            RELIEVER > 24 HOURS OR SOME INTERFER')
+          then: '''Grade 2'''
+        - when: PARAMCD = 'HEADACHE' AND _STRESC = 'ANY USE OF PRESCRIPTION PAIN RELIEVER OR PREVENTS
+            DAILY ACTIVITY'
+          then: '''Grade 3'''
+        - when: PARAMCD IN ('FATIGUE', 'MYALGIA', 'ARTHRALG') AND _STRESC = 'NONE'
+          then: '''Grade 0'''
+        - when: PARAMCD IN ('FATIGUE', 'MYALGIA', 'ARTHRALG') AND _STRESC = 'NO INTERFERENCE WITH ACTIVITY'
+          then: '''Grade 1'''
+        - when: PARAMCD IN ('FATIGUE', 'MYALGIA', 'ARTHRALG') AND _STRESC = 'SOME INTERFERENCE WITH ACTIVITY'
+          then: '''Grade 2'''
+        - when: PARAMCD IN ('FATIGUE', 'MYALGIA', 'ARTHRALG') AND _STRESC = 'SIGNIFICANT; PREVENTS DAILY
+            ACTIVITY'
+          then: '''Grade 3'''
+        - when: PARAMCD = 'NAUSEA' AND _STRESC = 'NONE'
+          then: '''Grade 0'''
+        - when: PARAMCD = 'NAUSEA' AND _STRESC = 'NO INTERFERENCE WITH ACTIVITY OR 1-2 EPISODES/24 HOURS'
+          then: '''Grade 1'''
+        - when: PARAMCD = 'NAUSEA' AND _STRESC = 'SOME INTERFERENCE WITH ACTIVITY OR >2 EPISODES/24 HOURS'
+          then: '''Grade 2'''
+        - when: PARAMCD = 'NAUSEA' AND _STRESC = 'PREVENTS DAILY ACTIVITY, REQUIRES OUTPATIENT IV HYDRATION'
+          then: '''Grade 3'''
+        - when: PARAMCD = 'CHILLS' AND _STRESC = 'NONE'
+          then: '''Grade 0'''
+        - when: PARAMCD = 'CHILLS' AND _STRESC = 'NO INTERFERENCE WITH ACTIVITY'
+          then: '''Grade 1'''
+        - when: PARAMCD = 'CHILLS' AND _STRESC = 'SOME INTERFERENCE WITH ACTIVITY NOT REQUIRING MEDICAL
+            ATTENTION'
+          then: '''Grade 2'''
+        - when: PARAMCD = 'CHILLS' AND _STRESC = 'PREVENTS DAILY ACTIVITY AND REQUIRES MEDICAL ATTENTION'
+          then: '''Grade 3'''
+    ATOXGRN:
+      type: int
+      derivation:
+        mapping:
+          source:
+            variable: ATOXGR
+          dict:
+            Grade 0: 0
+            Grade 1: 1
+            Grade 2: 2
+            Grade 3: 3
+            Grade 4: 4
+          case_sensitive: true
+          unmapped: null
+    _SCORE:
+      type: int
+      derivation:
+        case:
+        - when: PARAMCD IN ('ERYTHDIA', 'SWELLDIA', 'FEVER') AND ATOXGR IS NOT NULL
+          then: ATOXGRN
+        - when: PARAMCD = 'PAIN' AND (_STRESC = 'DOES NOT INTERFERE WITH ACTIVITY' OR ATOXGR = 'Grade
+            1')
+          then: 1
+        - when: PARAMCD = 'PAIN' AND (_STRESC = 'REPEATED USE OF OVER-THE-COUNTER PAIN RELIEVER > 24 HOURS
+            OR INTERFERES WITH ACTIVITY' OR ATOXGR = 'Grade 2')
+          then: 2
+        - when: PARAMCD = 'PAIN' AND (_STRESC = 'ANY USE OF PRESCRIPTION PAIN RELIEVER OR PREVENTS DAILY
+            ACTIVITY' OR ATOXGR = 'Grade 3')
+          then: 3
+        - when: PARAMCD = 'LYMPH' AND (_STRESC = 'DOES NOT INTERFERE WITH ACTIVITY' OR ATOXGR = 'Grade
+            1')
+          then: 1
+        - when: PARAMCD = 'LYMPH' AND (_STRESC = 'REPEATED USE OF OVER-THE-COUNTER PAIN RELIEVER > 24
+            HOURS OR INTERFERES WITH SOME ACTIVITY' OR ATOXGR = 'Grade 2')
+          then: 2
+        - when: PARAMCD = 'LYMPH' AND (_STRESC = 'ANY USE OF PRESCRIPTION PAIN RELIEVER OR PREVENTS DAILY
+            ACTIVITY' OR ATOXGR = '3')
+          then: 3
+        - when: PARAMCD = 'HEADACHE' AND (_STRESC = 'NO INTERFERENCE WITH ACTIVITY' OR ATOXGR = 'Grade
+            1')
+          then: 1
+        - when: PARAMCD = 'HEADACHE' AND (_STRESC = 'REPEATED USE OF OVER-THE-COUNTER PAIN RELIEVER >
+            24 HOURS OR SOME INTERFERERENCE WITH ACTIVITY' OR ATOXGR = 'Grade 2')
+          then: 2
+        - when: PARAMCD = 'HEADACHE' AND (_STRESC = 'ANY USE OF PRESCRIPTION PAIN RELIEVER OR PREVENTS
+            DAILY ACTIVITY' OR ATOXGR = 'Grade 3')
+          then: 3
+        - when: PARAMCD IN ('FATIGUE', 'MYALGIA', 'ARTHRALG') AND (_STRESC = 'NO INTERFERENCE WITH ACTIVITY'
+            OR ATOXGR = 'Grade 1')
+          then: 1
+        - when: PARAMCD IN ('FATIGUE', 'MYALGIA', 'ARTHRALG') AND (_STRESC = 'SOME INTERFERENCE WITH ACTIVITY'
+            OR ATOXGR = 'Grade 2')
+          then: 2
+        - when: PARAMCD IN ('FATIGUE', 'MYALGIA', 'ARTHRALG') AND (_STRESC = 'SIGNIFICANT; PREVENTS DAILY
+            ACTIVITY' OR ATOXGR = 'Grade 3')
+          then: 3
+        - when: PARAMCD = 'NAUSEA' AND (_STRESC = 'NO INTERFERENCE WITH ACTIVITY OR 1-2 EPISODES/24 HOURS'
+            OR ATOXGR = 'Grade 1')
+          then: 1
+        - when: PARAMCD = 'NAUSEA' AND (_STRESC = 'SOME INTERFERENCE WITH ACTIVITY OR >2 EPISODES/24 HOURS'
+            OR ATOXGR = 'Grade 2')
+          then: 2
+        - when: PARAMCD = 'NAUSEA' AND (_STRESC = 'PREVENTS DAILY ACTIVITY, REQUIRES OUTPATIENT IV HYDRATION'
+            OR ATOXGR = 'Grade 3')
+          then: 3
+        - when: PARAMCD = 'CHILLS' AND (_STRESC = 'NO INTERFERENCE WITH ACTIVITY' OR ATOXGR = 'Grade 1')
+          then: 1
+        - when: PARAMCD = 'CHILLS' AND (_STRESC = 'SOME INTERFERENCE WITH ACTIVITY NOT REQUIRING MEDICAL
+            ATTENTION' OR ATOXGR = 'Grade 2')
+          then: 2
+        - when: PARAMCD = 'CHILLS' AND (_STRESC = 'PREVENTS DAILY ACTIVITY ADN REQUIRES MEDICAL ATTENTION'
+            OR ATOXGR = 'Grade 3')
+          then: 3
+    _NVAL:
+      type: float
+      derivation:
+        case:
+        - when: PARAMCD IN ('ERYTHDIA', 'SWELLDIA', 'RASHOCC')
+          then: _STRESN
+        - otherwise: _SCORE
+    _AVAL_CHK:
+      type: int
+      derivation:
+        case:
+        - when: _STRESN IS NOT NULL
+          then: 0
+        - otherwise: 1
+    _CVARN:
+      type: int
+      derivation:
+        case:
+        - when: PARAMCD IN ('ERYTHDIA', 'SWELLDIA', 'FEVER') AND _TEST = 'Longest Diameter'
+          then: 1
+        - otherwise: 2
+    _DT:
+      type: date
+      derivation:
+        to_date:
+          source: _DTC
+    _DTM:
+      type: datetime
+      derivation:
+        case:
+        - when: str_contains(_DTC, 'T')
+          then:
+            impute:
+              type: datetime
+              source: _DTC
+              time: first
+    _TM:
+      type: time
+      derivation:
+        to_time:
+          source: _DTM
+- id: VS3
+  dataset: VS
+  filter: (VS.VSSTAT IS NULL OR VS.VSSTAT <> 'NOT DONE') AND VS.VSCAT = 'REACTOGENICITY' AND VS.VSTPTNUM
+    > 7 AND VS.PARAMCD IS NOT NULL
+  derivations:
+    _TPT:
+      type: str
+      derivation: VS.VSTPT
+    _TPTREF:
+      type: str
+      derivation: VS.VSTPTREF
+    _DTC:
+      type: str
+      derivation: VS.VSDTC
+    _TESTCD:
+      type: str
+      derivation: VS.VSTESTCD
+    _STRESC:
+      type: str
+      derivation: VS.VSSTRESC
+    _STRESN:
+      type: float
+      derivation: VS.VSSTRESN
+    _STRESU:
+      type: str
+      derivation: VS.VSSTRESU
+    _STAT:
+      type: str
+      derivation: VS.VSSTAT
+    _CAT:
+      type: str
+      derivation: VS.VSCAT
+    _SCAT:
+      type: str
+      derivation: VS.VSSCAT
+    _TPTNUM:
+      type: float
+      derivation: VS.VSTPTNUM
+    PARAM:
+      type: str
+      derivation:
+        case:
+        - when: _TESTCD = 'TEMP'
+          then:
+            str_template:
+              template: Fever ({VS.VSSTRESU})
+              missing: Fever (C)
+        - when: _TESTCD = 'VSALL'
+          then: '''Fever (C)'''
+    PARAMCD:
+      type: str
+      derivation:
+        mapping:
+          source:
+            variable: PARAM
+          dict:
+            Fever (C): FEVER
+          case_sensitive: true
+          unmapped: null
+    PARCAT1:
+      type: str
+      derivation: _SCAT
+    ATOXGR:
+      type: str
+      derivation:
+        case:
+        - when: PARAMCD = 'FEVER' AND _STRESN < 38.0
+          then: '''Grade 0'''
+        - when: PARAMCD = 'FEVER' AND _STRESN >= 38.0 AND _STRESN < 38.4
+          then: '''Grade 1'''
+        - when: PARAMCD = 'FEVER' AND _STRESN >= 38.4 AND _STRESN <= 38.9
+          then: '''Grade 2'''
+        - when: PARAMCD = 'FEVER' AND _STRESN > 38.9 AND _STRESN <= 40.0
+          then: '''Grade 3'''
+        - when: PARAMCD = 'FEVER' AND _STRESN > 40
+          then: '''Grade 4'''
+    ATOXGRN:
+      type: int
+      derivation:
+        mapping:
+          source:
+            variable: ATOXGR
+          dict:
+            Grade 0: 0
+            Grade 1: 1
+            Grade 2: 2
+            Grade 3: 3
+            Grade 4: 4
+          case_sensitive: true
+          unmapped: null
+    _SCORE:
+      type: int
+      derivation:
+        case:
+        - when: PARAMCD IN ('ERYTHDIA', 'SWELLDIA', 'FEVER') AND ATOXGR IS NOT NULL
+          then: ATOXGRN
+    _NVAL:
+      type: float
+      derivation: _STRESN
+    _AVAL_CHK:
+      type: int
+      derivation:
+        case:
+        - when: _STRESN IS NOT NULL
+          then: 0
+        - otherwise: 1
+    _CVARN:
+      type: int
+      derivation: 2
+    _MAAEFL:
+      type: str
+      derivation: null
+    _DT:
+      type: date
+      derivation:
+        to_date:
+          source: _DTC
+    _DTM:
+      type: datetime
+      derivation:
+        case:
+        - when: str_contains(_DTC, 'T')
+          then:
+            impute:
+              type: datetime
+              source: _DTC
+              time: first
+    _TM:
+      type: time
+      derivation:
+        to_time:
+          source: _DTM
+columns:
+- name: STUDYID
+  type: str
+  label: Study Identifier
+  submission:
+    core: Req
+    mandatory: true
+    length: 14
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: USUBJID
+  type: str
+  label: Unique Subject Identifier
+  submission:
+    core: Req
+    mandatory: true
+    length: 25
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: SUBJID
+  type: str
+  label: Subject Identifier for the Study
+  derivation:
+    value: ADSL.SUBJID
+  submission:
+    core: Req
+    mandatory: true
+    length: 9
+    origins:
+    - type: Predecessor
+      description: ADSL.SUBJID
+- name: SITEID
+  type: str
+  label: Study Site Identifier
+  derivation:
+    value: ADSL.SITEID
+  submission:
+    core: Req
+    mandatory: true
+    length: 5
+    origins:
+    - type: Predecessor
+      description: ADSL.SITEID
+- name: COUNTRY
+  type: str
+  label: Country
+  derivation:
+    value: ADSL.COUNTRY
+  submission:
+    core: Req
+    mandatory: true
+    length: 3
+    origins:
+    - type: Predecessor
+      description: ADSL.COUNTRY
+- name: AGE
+  type: int
+  label: Age
+  derivation:
+    value: ADSL.AGE
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    display_format: '3.'
+    origins:
+    - type: Predecessor
+      description: ADSL.AGE
+- name: AGEU
+  type: str
+  label: Age Units
+  derivation:
+    value: ADSL.AGEU
+  submission:
+    core: Req
+    mandatory: true
+    length: 5
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEU
+- name: SEX
+  type: str
+  label: Sex
+  derivation:
+    value: ADSL.SEX
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.SEX
+- name: RACE
+  type: str
+  label: Race
+  derivation:
+    value: ADSL.RACE
+  submission:
+    core: Req
+    mandatory: true
+    length: 41
+    origins:
+    - type: Predecessor
+      description: ADSL.RACE
+- name: ETHNIC
+  type: str
+  label: Ethnicity
+  derivation:
+    value: ADSL.ETHNIC
+  submission:
+    core: Req
+    mandatory: true
+    length: 22
+    origins:
+    - type: Predecessor
+      description: ADSL.ETHNIC
+- name: TRT01P
+  type: str
+  label: Planned Treatment for Period 01
+  derivation:
+    value: ADSL.TRT01P
+  submission:
+    core: Req
+    mandatory: true
+    length: 25
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01P
+- name: TRT01PN
+  type: int
+  label: Planned Treatment for Period 01 (N)
+  derivation:
+    value: ADSL.TRT01PN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    display_format: '3.'
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01PN
+- name: TRT01A
+  type: str
+  label: Actual Treatment for Period 01
+  derivation:
+    value: ADSL.TRT01A
+  submission:
+    core: Req
+    mandatory: true
+    length: 25
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01A
+- name: TRT01AN
+  type: int
+  label: Actual Treatment for Period 01 (N)
+  derivation:
+    value: ADSL.TRT01AN
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    display_format: '3.'
+    origins:
+    - type: Predecessor
+      description: ADSL.TRT01AN
+- name: TR01SDT
+  type: date
+  label: Date of First Exposure in Period 01
+  derivation:
+    value: ADSL.TR01SDT
+  submission:
+    core: Req
+    mandatory: true
+    origins:
+    - type: Predecessor
+      description: ADSL.TR01SDT
+- name: TR01SDTM
+  type: datetime
+  label: Datetime of First Exposure in Period 01
+  derivation:
+    value: ADSL.TR01SDTM
+  submission:
+    core: Req
+    mandatory: true
+    origins:
+    - type: Predecessor
+      description: ADSL.TR01SDTM
+- name: TR01EDT
+  type: date
+  label: Date of Last Exposure in Period 01
+  derivation:
+    value: ADSL.TR01EDT
+  submission:
+    core: Req
+    mandatory: true
+    origins:
+    - type: Predecessor
+      description: ADSL.TR01EDT
+- name: TR01EDTM
+  type: datetime
+  label: Datetime of Last Exposure in Period 01
+  derivation:
+    value: ADSL.TR01EDTM
+  submission:
+    core: Req
+    mandatory: true
+    origins:
+    - type: Predecessor
+      description: ADSL.TR01EDTM
+- name: TRTSDTM
+  type: datetime
+  label: Datetime of First Exposure to Treatment
+  derivation:
+    value: ADSL.TRTSDTM
+  submission:
+    core: Req
+    mandatory: true
+    origins:
+    - type: Predecessor
+      description: ADSL.TRTSDTM
+- name: TRTEDTM
+  type: datetime
+  label: Datetime of Last Exposure to Treatment
+  derivation:
+    value: ADSL.TRTEDTM
+  submission:
+    core: Req
+    mandatory: true
+    origins:
+    - type: Predecessor
+      description: ADSL.TRTEDTM
+- name: RANDFL
+  type: str
+  label: Randomized Population Flag
+  derivation:
+    value: ADSL.RANDFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.RANDFL
+- name: SAFFL
+  type: str
+  label: Safety Population Flag
+  derivation:
+    value: ADSL.SAFFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.SAFFL
+- name: FASBABFL
+  type: str
+  label: Full Analysis Set bAb Population Flag
+  derivation:
+    value: ADSL.FASBABFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.FASBABFL
+- name: FASNABFL
+  type: str
+  label: Full Analysis Set nAb Population Flag
+  derivation:
+    value: ADSL.FASNABFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.FASNABFL
+- name: FASNA2FL
+  type: str
+  label: FAS nAb 2 Population Flag
+  derivation:
+    value: ADSL.FASNA2FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.FASNA2FL
+- name: PPBABFL
+  type: str
+  label: Per Protocol bAb Population Flag
+  derivation:
+    value: ADSL.PPBABFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.PPBABFL
+- name: PPNABFL
+  type: str
+  label: Per Protocol nAb Population Flag
+  derivation:
+    value: ADSL.PPNABFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.PPNABFL
+- name: PPNAB2FL
+  type: str
+  label: PP nAb 2 Population Flag
+  derivation:
+    value: ADSL.PPNAB2FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.PPNAB2FL
+- name: SAR1FL
+  type: str
+  label: First Solicited Safety Population Flag
+  derivation:
+    value: ADSL.SAR1FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.SAR1FL
+- name: SAR2FL
+  type: str
+  label: Second Solicited Safety Population Flag
+  derivation:
+    value: ADSL.SAR2FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.SAR2FL
+- name: SARAFL
+  type: str
+  label: Solicited Safety Population Flag
+  derivation:
+    value: ADSL.SARAFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.SARAFL
+- name: COMPLFL
+  type: str
+  label: Completers Population Flag
+  derivation:
+    value: ADSL.COMPLFL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.COMPLFL
+- name: _ADSL
+  type: str
+- name: _FIRST_DTC_JOIN
+  type: str
+- name: _FIRST_TPT_JOIN
+  type: str
+- name: _LAST_DTC_JOIN
+  type: str
+- name: _LAST_TPT_JOIN
+  type: str
+- name: _FIRST_DTC
+  type: str
+- name: _FIRST_TPT
+  type: str
+- name: _LAST_DTC
+  type: str
+- name: _LAST_TPT
+  type: str
+- name: _AVALC_JOIN
+  type: str
+- name: _N_SEL
+  type: int
+- name: PARAMCD
+  type: str
+  label: Parameter Code
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    origins:
+    - type: Assigned
+- name: PARAM
+  type: str
+  label: Parameter
+  submission:
+    core: Req
+    mandatory: true
+    length: 200
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: PARCAT1
+  type: str
+  label: Parameter Category 1
+  submission:
+    core: Req
+    mandatory: true
+    length: 50
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: PARCAT1N
+  type: int
+  label: Parameter Category 1 (N)
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    display_format: '3.'
+    origins:
+    - type: Assigned
+- name: ATPTREF
+  type: str
+  label: Analysis Timepoint Reference
+  submission:
+    core: Req
+    mandatory: true
+    length: 50
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: FAEVAL
+  type: str
+  label: Evaluator
+  submission:
+    core: Perm
+    mandatory: false
+    length: 13
+    origins:
+    - type: Assigned
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ASTDT
+  type: date
+  label: Analysis Start Date
+  submission:
+    core: Req
+    mandatory: true
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ASTDTM
+  type: datetime
+  label: Analysis Start Datetime
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ASTTM
+  type: time
+  label: Analysis Start Time
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ASTDY
+  type: int
+  label: Analysis Start Relative Day
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    display_format: '3.'
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AENDT
+  type: date
+  label: Analysis End Date
+  submission:
+    core: Req
+    mandatory: true
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AENDTM
+  type: datetime
+  label: Analysis End Datetime
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AENTM
+  type: time
+  label: Analysis End Time
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AENDY
+  type: int
+  label: Analysis End Relative Day
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    display_format: '3.'
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ARRDSTPT
+  type: str
+  label: Start Timepoint from Most Recent Dose
+  submission:
+    core: Req
+    mandatory: true
+    length: 5
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ARRDSTPTN
+  type: int
+- name: ARRDENPT
+  type: str
+  label: End Timepoint from Most Recent Dose
+  submission:
+    core: Req
+    mandatory: true
+    length: 6
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ARRDENPTN
+  type: int
+- name: AVAL
+  type: float
+  label: Analysis Value
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    significant_digits: 15
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AVALC
+  type: str
+  label: Analysis Value (C)
+  submission:
+    core: Req
+    mandatory: true
+    length: 94
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: MAAEFL
+  type: str
+  label: Medically Attended Flag
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ADURN
+  type: int
+  label: Analysis Duration (N)
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    display_format: '3.'
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: _ATOXGR_BLK
+  type: int
+  derivation:
+    value:
+      case:
+      - when: PARAMCD IN ('ERYTHDIA', 'SWELLDIA', 'FEVER', 'PAIN', 'LYMPH', 'HEADACHE', 'FATIGUE', 'MYALGIA',
+          'ARTHRALG', 'NAUSEA', 'CHILLS', 'RASH')
+        then: 1
+      - otherwise: 0
+- name: ATOXGR
+  type: str
+  label: Analysis Toxicity Grade
+  derivation:
+    value:
+      case:
+      - when: _ATOXGR_BLK = 1 AND str_contains(AVALC, 'GRADE 4')
+        then: '''Grade 4'''
+      - when: _ATOXGR_BLK = 1 AND str_contains(AVALC, 'GRADE 3')
+        then: '''Grade 3'''
+      - when: _ATOXGR_BLK = 1 AND str_contains(AVALC, 'GRADE 2')
+        then: '''Grade 2'''
+      - when: _ATOXGR_BLK = 1 AND str_contains(AVALC, 'GRADE 1')
+        then: '''Grade 1'''
+      - when: _ATOXGR_BLK = 1 AND str_contains(AVALC, 'GRADE 0')
+        then: '''Grade 0'''
+      - when: PARAMCD IN ('ERYTHDIA', 'SWELLDIA') AND AVAL < 25
+        then: '''Grade 0'''
+      - when: PARAMCD IN ('ERYTHDIA', 'SWELLDIA') AND AVAL >= 25 AND AVAL <= 50
+        then: '''Grade 1'''
+      - when: PARAMCD IN ('ERYTHDIA', 'SWELLDIA') AND AVAL >= 51 AND AVAL <= 100
+        then: '''Grade 2'''
+      - when: PARAMCD IN ('ERYTHDIA', 'SWELLDIA') AND AVAL > 100
+        then: '''Grade 3'''
+      - when: PARAMCD = 'FEVER' AND AVAL < 38.0
+        then: '''Grade 0'''
+      - when: PARAMCD = 'FEVER' AND AVAL >= 38.0 AND AVAL < 38.4
+        then: '''Grade 1'''
+      - when: PARAMCD = 'FEVER' AND AVAL >= 38.4 AND AVAL <= 38.9
+        then: '''Grade 2'''
+      - when: PARAMCD = 'FEVER' AND AVAL > 38.9 AND AVAL <= 40.0
+        then: '''Grade 3'''
+      - when: PARAMCD = 'FEVER' AND AVAL > 40
+        then: '''Grade 4'''
+      - when: PARAMCD = 'PAIN' AND AVALC = 'NONE'
+        then: '''Grade 0'''
+      - when: PARAMCD = 'PAIN' AND AVALC = 'DOES NOT INTERFERE WITH ACTIVITY'
+        then: '''Grade 1'''
+      - when: PARAMCD = 'PAIN' AND AVALC = 'REPEATED USE OF OVER-THE-COUNTER PAIN RELIEVER > 24 HOURS
+          OR INTERFERES WITH ACTIVITY'
+        then: '''Grade 2'''
+      - when: PARAMCD = 'PAIN' AND AVALC = 'ANY USE OF PRESCRIPTION PAIN RELIEVER OR PREVENTS DAILY ACTIVITY'
+        then: '''Grade 3'''
+      - when: PARAMCD = 'LYMPH' AND AVALC = 'NONE'
+        then: '''Grade 0'''
+      - when: PARAMCD = 'LYMPH' AND AVALC = 'DOES NOT INTERFERE WITH ACTIVITY'
+        then: '''Grade 1'''
+      - when: PARAMCD = 'LYMPH' AND str_contains(AVALC, 'REPEATED USE OF OVER-THE-COUNTER PAIN RELIEVER
+          > 24 HOURS OR INTERFER')
+        then: '''Grade 2'''
+      - when: PARAMCD = 'LYMPH' AND AVALC = 'ANY USE OF PRESCRIPTION PAIN RELIEVER OR PREVENTS DAILY ACTIVITY'
+        then: '''Grade 3'''
+      - when: PARAMCD = 'HEADACHE' AND AVALC = 'NONE'
+        then: '''Grade 0'''
+      - when: PARAMCD = 'HEADACHE' AND AVALC = 'NO INTERFERENCE WITH ACTIVITY'
+        then: '''Grade 1'''
+      - when: PARAMCD = 'HEADACHE' AND str_contains(AVALC, 'REPEATED USE OF OVER-THE-COUNTER PAIN RELIEVER
+          > 24 HOURS OR SOME INTERFER')
+        then: '''Grade 2'''
+      - when: PARAMCD = 'HEADACHE' AND AVALC = 'ANY USE OF PRESCRIPTION PAIN RELIEVER OR PREVENTS DAILY
+          ACTIVITY'
+        then: '''Grade 3'''
+      - when: PARAMCD IN ('FATIGUE', 'MYALGIA', 'ARTHRALG') AND AVALC = 'NONE'
+        then: '''Grade 0'''
+      - when: PARAMCD IN ('FATIGUE', 'MYALGIA', 'ARTHRALG') AND AVALC = 'NO INTERFERENCE WITH ACTIVITY'
+        then: '''Grade 1'''
+      - when: PARAMCD IN ('FATIGUE', 'MYALGIA', 'ARTHRALG') AND AVALC = 'SOME INTERFERENCE WITH ACTIVITY'
+        then: '''Grade 2'''
+      - when: PARAMCD IN ('FATIGUE', 'MYALGIA', 'ARTHRALG') AND AVALC = 'SIGNIFICANT; PREVENTS DAILY ACTIVITY'
+        then: '''Grade 3'''
+      - when: PARAMCD = 'NAUSEA' AND AVALC = 'NONE'
+        then: '''Grade 0'''
+      - when: PARAMCD = 'NAUSEA' AND AVALC = 'NO INTERFERENCE WITH ACTIVITY OR 1-2 EPISODES/24 HOURS'
+        then: '''Grade 1'''
+      - when: PARAMCD = 'NAUSEA' AND AVALC = 'SOME INTERFERENCE WITH ACTIVITY OR >2 EPISODES/24 HOURS'
+        then: '''Grade 2'''
+      - when: PARAMCD = 'NAUSEA' AND AVALC = 'PREVENTS DAILY ACTIVITY, REQUIRES OUTPATIENT IV HYDRATION'
+        then: '''Grade 3'''
+      - when: PARAMCD = 'CHILLS' AND AVALC = 'NONE'
+        then: '''Grade 0'''
+      - when: PARAMCD = 'CHILLS' AND AVALC = 'NO INTERFERENCE WITH ACTIVITY'
+        then: '''Grade 1'''
+      - when: PARAMCD = 'CHILLS' AND AVALC = 'SOME INTERFERENCE WITH ACTIVITY NOT REQUIRING MEDICAL ATTENTION'
+        then: '''Grade 2'''
+      - when: PARAMCD = 'CHILLS' AND AVALC = 'PREVENTS DAILY ACTIVITY AND REQUIRES MEDICAL ATTENTION'
+        then: '''Grade 3'''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 7
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: ATOXGRN
+  type: int
+  label: Analysis Toxicity Grade (N)
+  derivation:
+    value:
+      mapping:
+        source:
+          variable: ATOXGR
+        dict:
+          Grade 0: 0
+          Grade 1: 1
+          Grade 2: 2
+          Grade 3: 3
+          Grade 4: 4
+        case_sensitive: true
+        unmapped: null
+  submission:
+    core: Perm
+    mandatory: false
+    length: 8
+    display_format: '3.'
+    origins:
+    - type: Assigned
+- name: _AVALC_CHK
+  type: int
+  derivation:
+    value:
+      case:
+      - when: AVALC = 'Y'
+        then: 0
+      - otherwise: 1
+- name: _ANL01_CHK
+  type: int
+  derivation:
+    value:
+      case:
+      - when: FAEVAL = 'STUDY SUBJECT' OR (PARAMCD = 'FEVER' AND FAEVAL IS NULL)
+        then: 0
+      - otherwise: 1
+- name: _EX1_TXT_C
+  type: str
+  derivation:
+    value:
+      str_replace:
+        source: EX_DOSE1.EXDOSTXT
+        pattern: ' '
+        replacement: ''
+- name: _EX2_TXT_C
+  type: str
+  derivation:
+    value:
+      str_replace:
+        source: EX_DOSE2.EXDOSTXT
+        pattern: ' '
+        replacement: ''
+- name: TRTA
+  type: str
+  label: Actual Treatment
+  derivation:
+    value:
+      case:
+      - when: ATPTREF = 'Vaccination 1' AND EX_DOSE1.EXTRT = 'PLACEBO'
+        then: '''Placebo'''
+      - when: ATPTREF = 'Vaccination 1' AND str_contains(EX_DOSE1.EXTRT, 'mRNA-1273') AND EX_DOSE1.EXDOSE
+          > 0 AND EX_DOSE1.EXDOSE <= 75
+        then: '''mRNA-1273 50 ug'''
+      - when: ATPTREF = 'Vaccination 1' AND str_contains(EX_DOSE1.EXTRT, 'mRNA-1273') AND EX_DOSE1.EXDOSE
+          > 75
+        then: '''mRNA-1273 100 ug'''
+      - when: ATPTREF = 'Vaccination 1' AND str_contains(EX_DOSE1.EXTRT, 'mRNA-1273') AND EX_DOSE1.EXDOSTXT
+          IN ('>0-25', '>25-<50', '>50-75')
+        then: '''mRNA-1273 50 ug'''
+      - when: ATPTREF = 'Vaccination 1' AND str_contains(EX_DOSE1.EXTRT, 'mRNA-1273') AND _EX1_TXT_C IN
+          ('>75-<100', '>75-100', '>100-125', '>125', '>125orabove')
+        then: '''mRNA-1273 100 ug'''
+      - when: ATPTREF = 'Vaccination 2' AND EX_DOSE2.EXTRT = 'PLACEBO'
+        then: '''Placebo'''
+      - when: ATPTREF = 'Vaccination 2' AND str_contains(EX_DOSE2.EXTRT, 'mRNA-1273') AND EX_DOSE2.EXDOSE
+          > 0 AND EX_DOSE2.EXDOSE <= 75
+        then: '''mRNA-1273 50 ug'''
+      - when: ATPTREF = 'Vaccination 2' AND str_contains(EX_DOSE2.EXTRT, 'mRNA-1273') AND EX_DOSE2.EXDOSE
+          > 75
+        then: '''mRNA-1273 100 ug'''
+      - when: ATPTREF = 'Vaccination 2' AND str_contains(EX_DOSE2.EXTRT, 'mRNA-1273') AND EX_DOSE2.EXDOSTXT
+          IN ('>0-25', '>25-<50', '>50-75')
+        then: '''mRNA-1273 50 ug'''
+      - when: ATPTREF = 'Vaccination 2' AND str_contains(EX_DOSE2.EXTRT, 'mRNA-1273') AND _EX2_TXT_C IN
+          ('>75-<100', '>75-100', '>100-125', '>125', '>125orabove')
+        then: '''mRNA-1273 100 ug'''
+  submission:
+    core: Req
+    mandatory: true
+    length: 50
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: TRTAN
+  type: int
+  label: Actual Treatment (N)
+  derivation:
+    value:
+      mapping:
+        source:
+          variable: TRTA
+        dict:
+          Placebo: 1
+          mRNA-1273 50 ug: 2
+          mRNA-1273 100 ug: 3
+        case_sensitive: true
+        unmapped: null
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    display_format: '3.'
+    origins:
+    - type: Assigned
+- name: ASEQ
+  type: int
+  label: Analysis Sequence Number
+  derivation:
+    value:
+      row_number:
+        window:
+          group_by:
+          - USUBJID
+          order_by:
+          - variable: TRTA
+            direction: asc
+          - variable: TRTAN
+            direction: asc
+          - variable: PARCAT1
+            direction: asc
+          - variable: PARCAT1N
+            direction: asc
+          - variable: PARAMCD
+            direction: asc
+          - variable: PARAM
+            direction: asc
+          - variable: ATPTREF
+            direction: asc
+          - variable: FAEVAL
+            direction: asc
+          - variable: ASTDT
+            direction: asc
+          - variable: ASTTM
+            direction: asc
+          - variable: ASTDTM
+            direction: asc
+          - variable: ASTDY
+            direction: asc
+          - variable: AENDT
+            direction: asc
+          - variable: AENTM
+            direction: asc
+          - variable: AENDTM
+            direction: asc
+          - variable: AENDY
+            direction: asc
+          - variable: AVALC
+            direction: asc
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    display_format: '3.'
+    origins:
+    - type: Assigned
+- name: _ANL01_RN1
+  type: int
+  derivation:
+    value:
+      row_number:
+        window:
+          group_by:
+          - USUBJID
+          - PARAM
+          - ATPTREF
+          order_by:
+          - variable: _AVALC_CHK
+            direction: asc
+          - variable: _ANL01_CHK
+            direction: asc
+          - variable: AVALC
+            direction: asc
+          - variable: ASTDT
+            direction: asc
+          - variable: AENDT
+            direction: asc
+          - variable: ASEQ
+            direction: asc
+          filter: PARAMCD IN ('RASHOCC', 'LYMPHOCC') AND AVALC IS NOT NULL
+- name: _ANL01_RN2
+  type: int
+  derivation:
+    value:
+      row_number:
+        window:
+          group_by:
+          - USUBJID
+          - PARAM
+          - ATPTREF
+          order_by:
+          - variable: ATOXGRN
+            direction: desc
+          - variable: _AVALC_CHK
+            direction: desc
+          - variable: _ANL01_CHK
+            direction: asc
+          - variable: ASTDT
+            direction: asc
+          - variable: AENDT
+            direction: asc
+          - variable: ASEQ
+            direction: asc
+          filter: PARAMCD <> 'RASHOCC' AND PARAMCD <> 'LYMPHOCC' AND ATOXGRN IS NOT NULL
+- name: ANL01FL
+  type: str
+  label: Analysis Flag 01
+  derivation:
+    value:
+      case:
+      - when: _ANL01_RN1 = 1 OR _ANL01_RN2 = 1
+        then: '''Y'''
+  submission:
+    core: Perm
+    mandatory: false
+    length: 1
+    origins:
+    - type: Derived
+    method:
+      type: Computation
+      description: 'Withheld from publication: the received define states this text.'
+- name: AGEGR1
+  type: str
+  label: Pooled Age Group 1
+  derivation:
+    value: ADSL.AGEGR1
+  submission:
+    core: Req
+    mandatory: true
+    length: 30
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR1
+- name: AGEGR1N
+  type: int
+  label: Pooled Age Group 1 (N)
+  derivation:
+    value: ADSL.AGEGR1N
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    display_format: '3.'
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR1N
+- name: AGEGR2
+  type: str
+  label: Pooled Age Group 2
+  derivation:
+    value: ADSL.AGEGR2
+  submission:
+    core: Req
+    mandatory: true
+    length: 19
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR2
+- name: AGEGR2N
+  type: int
+  label: Pooled Age Group 2 (N)
+  derivation:
+    value: ADSL.AGEGR2N
+  submission:
+    core: Req
+    mandatory: true
+    length: 8
+    display_format: '3.'
+    origins:
+    - type: Predecessor
+      description: ADSL.AGEGR2N
+- name: RACESPY
+  type: str
+  label: Race Specify
+  derivation:
+    value: ADSL.RACESPY
+  submission:
+    core: Perm
+    mandatory: false
+    length: 200
+    origins:
+    - type: Predecessor
+      description: ADSL.RACESPY
+- name: PPBD29FL
+  type: str
+  label: Per Protocol bAb Day 29 Flag
+  derivation:
+    value: ADSL.PPBD29FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.PPBD29FL
+- name: PPBD57FL
+  type: str
+  label: Per Protocol bAb Day 57 Flag
+  derivation:
+    value: ADSL.PPBD57FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.PPBD57FL
+- name: PPND29FL
+  type: str
+  label: Per Protocol nAb Day 29 Flag
+  derivation:
+    value: ADSL.PPND29FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.PPND29FL
+- name: PPND57FL
+  type: str
+  label: Per Protocol nAb Day 57 Flag
+  derivation:
+    value: ADSL.PPND57FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.PPND57FL
+- name: PN2D29FL
+  type: str
+  label: Per Protocol nAb 2 Day 29 Flag
+  derivation:
+    value: ADSL.PN2D29FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.PN2D29FL
+- name: PN2D57FL
+  type: str
+  label: Per Protocol nAb 2 Day 57 Flag
+  derivation:
+    value: ADSL.PN2D57FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.PN2D57FL
+- name: DVBABFL
+  type: str
+  label: Deviation Impact bAb Flag
+  derivation:
+    value: ADSL.DVBABFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.DVBABFL
+- name: DVNABFL
+  type: str
+  label: Deviation Impact nAb Flag
+  derivation:
+    value: ADSL.DVNABFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.DVNABFL
+- name: DOSE1FL
+  type: str
+  label: Vaccination 1 Flag
+  derivation:
+    value: ADSL.DOSE1FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.DOSE1FL
+- name: DOSE2FL
+  type: str
+  label: Vaccination 2 Flag
+  derivation:
+    value: ADSL.DOSE2FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.DOSE2FL
+- name: DOSEROFL
+  type: str
+  label: Dosing Error Flag
+  derivation:
+    value: ADSL.DOSEROFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.DOSEROFL
+- name: COV19BL
+  type: str
+  label: Baseline COVID Infection
+  derivation:
+    value: ADSL.COV19BL
+  submission:
+    core: Perm
+    mandatory: false
+    length: 20
+    origins:
+    - type: Predecessor
+      description: ADSL.COV19BL
+- name: COV19FL
+  type: str
+  label: COVID Infection Flag
+  derivation:
+    value: ADSL.COV19FL
+  submission:
+    core: Req
+    mandatory: true
+    length: 20
+    origins:
+    - type: Predecessor
+      description: ADSL.COV19FL
+- name: SENTLFL
+  type: str
+  label: Sentinel Participant Flag
+  derivation:
+    value: ADSL.SENTLFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 3
+    origins:
+    - type: Predecessor
+      description: ADSL.SENTLFL
+- name: D29W7DFL
+  type: str
+  label: Day 29 Out of 7-Day Window Flag
+  derivation:
+    value: ADSL.D29W7DFL
+  submission:
+    core: Req
+    mandatory: true
+    length: 1
+    origins:
+    - type: Predecessor
+      description: ADSL.D29W7DFL
+- name: DOSE2DT
+  type: date
+  label: Date of Dose 2
+  derivation:
+    value: ADSL.DOSE2DT
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.DOSE2DT
+- name: DOS2DTM
+  type: datetime
+  label: Datetime of Dose 2
+  derivation:
+    value: ADSL.DOS2DTM
+  submission:
+    core: Perm
+    mandatory: false
+    origins:
+    - type: Predecessor
+      description: ADSL.DOS2DTM
+rows:
+- id: fa_groups
+  dataset: FA3
+  group_by:
+  - FA3.STUDYID
+  - FA3.USUBJID
+  - FA3.FAOBJ
+  - FA3.FAEVAL
+  - FA3.FATPTREF
+  filter: _ADSL IS NOT NULL AND _N_SEL > 0
+  derivations:
+    STUDYID:
+      value: FA3.STUDYID
+    USUBJID:
+      value: FA3.USUBJID
+    _ADSL:
+      value: ADSL.USUBJID
+    PARAMCD:
+      value:
+        mapping:
+          source:
+            variable: FA3.FAOBJ
+          dict:
+            Rash: RASHOCC
+            Underarm Gland Swelling or Tenderness: LYMPH
+            Erythema: ERYTHDIA
+            Swelling: SWELLDIA
+            Pain: PAIN
+            Headache: HEADACHE
+            Fatigue: FATIGUE
+            Myalgia: MYALGIA
+            Arthralgia: ARTHRALG
+            Nausea/Vomiting: NAUSEA
+            Chills: CHILLS
+            Fever: FEVER
+          case_sensitive: true
+          unmapped: null
+    PARAM:
+      value:
+        case:
+        - when: FA3.FAOBJ = 'Rash'
+          then: '''Rash Occurrence'''
+        - when: FA3.FAOBJ = 'Underarm Gland Swelling or Tenderness'
+          then: '''Lymphadenopathy'''
+        - when: FA3.FAOBJ IN ('Erythema', 'Swelling')
+          then:
+            str_template:
+              template: '{FA3.FAOBJ} Longest Diameter (mm)'
+        - when: FA3.FAOBJ = 'Fever'
+          then: '''Fever (C)'''
+        - otherwise: FA3.FAOBJ
+    PARCAT1:
+      value:
+        aggregate:
+          expr: MAX(FA3.PARCAT1)
+    PARCAT1N:
+      value:
+        mapping:
+          source:
+            variable: PARCAT1
+          dict:
+            LOCAL: 1
+            SYSTEMIC: 2
+          case_sensitive: true
+          unmapped: null
+    ATPTREF:
+      value:
+        case:
+        - when: str_contains(FA3.FATPTREF, 'DOSE 1')
+          then: '''Vaccination 1'''
+        - when: str_contains(FA3.FATPTREF, 'DOSE 2')
+          then: '''Vaccination 2'''
+    FAEVAL:
+      value: FA3.FAEVAL
+    ASTDT:
+      value:
+        aggregate:
+          filter: (FA3._OBJ = 'Erythema' AND ((FA3._TESTCD = 'LDIAM' AND FA3._STRESN >= 25) OR (FA3._TESTCD
+            = 'SEV' AND FA3.ATOXGR IN ('Grade 1', 'Grade 2', 'Grade 3')))) OR (FA3._OBJ = 'Swelling' AND
+            ((FA3._TESTCD = 'LDIAM' AND FA3._STRESN >= 25) OR (FA3._TESTCD = 'SEV' AND FA3.ATOXGR IN ('Grade
+            1', 'Grade 2', 'Grade 3')))) OR (FA3._OBJ = 'Pain' AND FA3._STRESC NOT IN ('NONE', '')) OR
+            (FA3._OBJ = 'Underarm Gland Swelling or Tenderness' AND FA3._STRESC NOT IN ('NONE', '')) OR
+            (FA3._OBJ = 'Headache' AND FA3._STRESC NOT IN ('NONE', '')) OR (FA3._OBJ = 'Fatigue' AND FA3._STRESC
+            NOT IN ('NONE', '')) OR (FA3._OBJ = 'Myalgia' AND FA3._STRESC NOT IN ('NONE', '')) OR (FA3._OBJ
+            = 'Arthralgia' AND FA3._STRESC NOT IN ('NONE', '')) OR (FA3._OBJ = 'Nausea/Vomiting' AND FA3._STRESC
+            NOT IN ('NONE', '')) OR (FA3._OBJ = 'Chills' AND FA3._STRESC NOT IN ('NONE', '')) OR (FA3._OBJ
+            = 'Rash' AND FA3._STRESC = 'Y')
+          expr: MIN(FA3._DT)
+    AENDT:
+      value:
+        aggregate:
+          filter: (FA3._OBJ = 'Erythema' AND ((FA3._TESTCD = 'LDIAM' AND FA3._STRESN >= 25) OR (FA3._TESTCD
+            = 'SEV' AND FA3.ATOXGR IN ('Grade 1', 'Grade 2', 'Grade 3')))) OR (FA3._OBJ = 'Swelling' AND
+            ((FA3._TESTCD = 'LDIAM' AND FA3._STRESN >= 25) OR (FA3._TESTCD = 'SEV' AND FA3.ATOXGR IN ('Grade
+            1', 'Grade 2', 'Grade 3')))) OR (FA3._OBJ = 'Pain' AND FA3._STRESC NOT IN ('NONE', '')) OR
+            (FA3._OBJ = 'Underarm Gland Swelling or Tenderness' AND FA3._STRESC NOT IN ('NONE', '')) OR
+            (FA3._OBJ = 'Headache' AND FA3._STRESC NOT IN ('NONE', '')) OR (FA3._OBJ = 'Fatigue' AND FA3._STRESC
+            NOT IN ('NONE', '')) OR (FA3._OBJ = 'Myalgia' AND FA3._STRESC NOT IN ('NONE', '')) OR (FA3._OBJ
+            = 'Arthralgia' AND FA3._STRESC NOT IN ('NONE', '')) OR (FA3._OBJ = 'Nausea/Vomiting' AND FA3._STRESC
+            NOT IN ('NONE', '')) OR (FA3._OBJ = 'Chills' AND FA3._STRESC NOT IN ('NONE', '')) OR (FA3._OBJ
+            = 'Rash' AND FA3._STRESC = 'Y')
+          expr: MAX(FA3._DT)
+    _FIRST_DTC_JOIN:
+      value:
+        aggregate:
+          filter: (FA3._OBJ = 'Erythema' AND ((FA3._TESTCD = 'LDIAM' AND FA3._STRESN >= 25) OR (FA3._TESTCD
+            = 'SEV' AND FA3.ATOXGR IN ('Grade 1', 'Grade 2', 'Grade 3')))) OR (FA3._OBJ = 'Swelling' AND
+            ((FA3._TESTCD = 'LDIAM' AND FA3._STRESN >= 25) OR (FA3._TESTCD = 'SEV' AND FA3.ATOXGR IN ('Grade
+            1', 'Grade 2', 'Grade 3')))) OR (FA3._OBJ = 'Pain' AND FA3._STRESC NOT IN ('NONE', '')) OR
+            (FA3._OBJ = 'Underarm Gland Swelling or Tenderness' AND FA3._STRESC NOT IN ('NONE', '')) OR
+            (FA3._OBJ = 'Headache' AND FA3._STRESC NOT IN ('NONE', '')) OR (FA3._OBJ = 'Fatigue' AND FA3._STRESC
+            NOT IN ('NONE', '')) OR (FA3._OBJ = 'Myalgia' AND FA3._STRESC NOT IN ('NONE', '')) OR (FA3._OBJ
+            = 'Arthralgia' AND FA3._STRESC NOT IN ('NONE', '')) OR (FA3._OBJ = 'Nausea/Vomiting' AND FA3._STRESC
+            NOT IN ('NONE', '')) OR (FA3._OBJ = 'Chills' AND FA3._STRESC NOT IN ('NONE', '')) OR (FA3._OBJ
+            = 'Rash' AND FA3._STRESC = 'Y')
+          order_by:
+          - variable: FA3._DT
+            direction: asc
+          - variable: FA3._TM
+            direction: asc
+          separator: "\x1F"
+          expr: STR_JOIN(FA3._DTC)
+    _FIRST_TPT_JOIN:
+      value:
+        aggregate:
+          filter: (FA3._OBJ = 'Erythema' AND ((FA3._TESTCD = 'LDIAM' AND FA3._STRESN >= 25) OR (FA3._TESTCD
+            = 'SEV' AND FA3.ATOXGR IN ('Grade 1', 'Grade 2', 'Grade 3')))) OR (FA3._OBJ = 'Swelling' AND
+            ((FA3._TESTCD = 'LDIAM' AND FA3._STRESN >= 25) OR (FA3._TESTCD = 'SEV' AND FA3.ATOXGR IN ('Grade
+            1', 'Grade 2', 'Grade 3')))) OR (FA3._OBJ = 'Pain' AND FA3._STRESC NOT IN ('NONE', '')) OR
+            (FA3._OBJ = 'Underarm Gland Swelling or Tenderness' AND FA3._STRESC NOT IN ('NONE', '')) OR
+            (FA3._OBJ = 'Headache' AND FA3._STRESC NOT IN ('NONE', '')) OR (FA3._OBJ = 'Fatigue' AND FA3._STRESC
+            NOT IN ('NONE', '')) OR (FA3._OBJ = 'Myalgia' AND FA3._STRESC NOT IN ('NONE', '')) OR (FA3._OBJ
+            = 'Arthralgia' AND FA3._STRESC NOT IN ('NONE', '')) OR (FA3._OBJ = 'Nausea/Vomiting' AND FA3._STRESC
+            NOT IN ('NONE', '')) OR (FA3._OBJ = 'Chills' AND FA3._STRESC NOT IN ('NONE', '')) OR (FA3._OBJ
+            = 'Rash' AND FA3._STRESC = 'Y')
+          order_by:
+          - variable: FA3._DT
+            direction: asc
+          - variable: FA3._TM
+            direction: asc
+          separator: "\x1F"
+          expr: STR_JOIN(FA3._TPT)
+    _LAST_DTC_JOIN:
+      value:
+        aggregate:
+          filter: (FA3._OBJ = 'Erythema' AND ((FA3._TESTCD = 'LDIAM' AND FA3._STRESN >= 25) OR (FA3._TESTCD
+            = 'SEV' AND FA3.ATOXGR IN ('Grade 1', 'Grade 2', 'Grade 3')))) OR (FA3._OBJ = 'Swelling' AND
+            ((FA3._TESTCD = 'LDIAM' AND FA3._STRESN >= 25) OR (FA3._TESTCD = 'SEV' AND FA3.ATOXGR IN ('Grade
+            1', 'Grade 2', 'Grade 3')))) OR (FA3._OBJ = 'Pain' AND FA3._STRESC NOT IN ('NONE', '')) OR
+            (FA3._OBJ = 'Underarm Gland Swelling or Tenderness' AND FA3._STRESC NOT IN ('NONE', '')) OR
+            (FA3._OBJ = 'Headache' AND FA3._STRESC NOT IN ('NONE', '')) OR (FA3._OBJ = 'Fatigue' AND FA3._STRESC
+            NOT IN ('NONE', '')) OR (FA3._OBJ = 'Myalgia' AND FA3._STRESC NOT IN ('NONE', '')) OR (FA3._OBJ
+            = 'Arthralgia' AND FA3._STRESC NOT IN ('NONE', '')) OR (FA3._OBJ = 'Nausea/Vomiting' AND FA3._STRESC
+            NOT IN ('NONE', '')) OR (FA3._OBJ = 'Chills' AND FA3._STRESC NOT IN ('NONE', '')) OR (FA3._OBJ
+            = 'Rash' AND FA3._STRESC = 'Y')
+          order_by:
+          - variable: FA3._DT
+            direction: desc
+          - variable: FA3._TM
+            direction: desc
+            nulls: last
+          separator: "\x1F"
+          expr: STR_JOIN(FA3._DTC)
+    _LAST_TPT_JOIN:
+      value:
+        aggregate:
+          filter: (FA3._OBJ = 'Erythema' AND ((FA3._TESTCD = 'LDIAM' AND FA3._STRESN >= 25) OR (FA3._TESTCD
+            = 'SEV' AND FA3.ATOXGR IN ('Grade 1', 'Grade 2', 'Grade 3')))) OR (FA3._OBJ = 'Swelling' AND
+            ((FA3._TESTCD = 'LDIAM' AND FA3._STRESN >= 25) OR (FA3._TESTCD = 'SEV' AND FA3.ATOXGR IN ('Grade
+            1', 'Grade 2', 'Grade 3')))) OR (FA3._OBJ = 'Pain' AND FA3._STRESC NOT IN ('NONE', '')) OR
+            (FA3._OBJ = 'Underarm Gland Swelling or Tenderness' AND FA3._STRESC NOT IN ('NONE', '')) OR
+            (FA3._OBJ = 'Headache' AND FA3._STRESC NOT IN ('NONE', '')) OR (FA3._OBJ = 'Fatigue' AND FA3._STRESC
+            NOT IN ('NONE', '')) OR (FA3._OBJ = 'Myalgia' AND FA3._STRESC NOT IN ('NONE', '')) OR (FA3._OBJ
+            = 'Arthralgia' AND FA3._STRESC NOT IN ('NONE', '')) OR (FA3._OBJ = 'Nausea/Vomiting' AND FA3._STRESC
+            NOT IN ('NONE', '')) OR (FA3._OBJ = 'Chills' AND FA3._STRESC NOT IN ('NONE', '')) OR (FA3._OBJ
+            = 'Rash' AND FA3._STRESC = 'Y')
+          order_by:
+          - variable: FA3._DT
+            direction: desc
+          - variable: FA3._TM
+            direction: desc
+            nulls: last
+          separator: "\x1F"
+          expr: STR_JOIN(FA3._TPT)
+    _FIRST_DTC:
+      value:
+        str_extract:
+          source: _FIRST_DTC_JOIN
+          pattern: ^([^\x1f]*)
+          group: 1
+    _FIRST_TPT:
+      value:
+        str_extract:
+          source: _FIRST_TPT_JOIN
+          pattern: ^([^\x1f]*)
+          group: 1
+    _LAST_DTC:
+      value:
+        str_extract:
+          source: _LAST_DTC_JOIN
+          pattern: ^([^\x1f]*)
+          group: 1
+    _LAST_TPT:
+      value:
+        str_extract:
+          source: _LAST_TPT_JOIN
+          pattern: ^([^\x1f]*)
+          group: 1
+    ASTDTM:
+      value:
+        case:
+        - when: str_contains(_FIRST_DTC, 'T')
+          then:
+            impute:
+              type: datetime
+              source: _FIRST_DTC
+              time: first
+    ASTTM:
+      value:
+        to_time:
+          source: ASTDTM
+    AENDTM:
+      value:
+        case:
+        - when: str_contains(_LAST_DTC, 'T')
+          then:
+            impute:
+              type: datetime
+              source: _LAST_DTC
+              time: first
+    AENTM:
+      value:
+        to_time:
+          source: AENDTM
+    ARRDSTPT:
+      value: _FIRST_TPT
+    ARRDENPT:
+      value: _LAST_TPT
+    ARRDSTPTN:
+      value:
+        mapping:
+          source:
+            variable: ARRDSTPT
+          dict:
+            DAY 8: 8
+            DAY 9: 9
+            DAY 10: 10
+            DAY 11: 11
+            DAY 12: 12
+            DAY 13: 13
+            DAY 14: 14
+            DAY 15: 15
+            DAY 16: 16
+            DAY 17: 17
+            DAY 18: 18
+            DAY 19: 19
+            DAY 20: 20
+            DAY 21: 21
+            DAY 22: 22
+            DAY 23: 23
+            DAY 24: 24
+            DAY 25: 25
+            DAY 26: 26
+            DAY 27: 27
+            DAY 28: 28
+            DAY 29: 29
+            DAY 30: 30
+            DAY 31: 31
+            DAY 32: 32
+            DAY 33: 33
+            DAY 34: 34
+            DAY 35: 35
+          case_sensitive: true
+          unmapped: null
+    ARRDENPTN:
+      value:
+        mapping:
+          source:
+            variable: ARRDENPT
+          dict:
+            DAY 8: 8
+            DAY 9: 9
+            DAY 10: 10
+            DAY 11: 11
+            DAY 12: 12
+            DAY 13: 13
+            DAY 14: 14
+            DAY 15: 15
+            DAY 16: 16
+            DAY 17: 17
+            DAY 18: 18
+            DAY 19: 19
+            DAY 20: 20
+            DAY 21: 21
+            DAY 22: 22
+            DAY 23: 23
+            DAY 24: 24
+            DAY 25: 25
+            DAY 26: 26
+            DAY 27: 27
+            DAY 28: 28
+            DAY 29: 29
+            DAY 30: 30
+            DAY 31: 31
+            DAY 32: 32
+            DAY 33: 33
+            DAY 34: 34
+            DAY 35: 35
+          case_sensitive: true
+          unmapped: null
+    ADURN:
+      value:
+        case:
+        - when: ARRDSTPTN IS NOT NULL AND ARRDENPTN IS NOT NULL
+          then: ARRDENPTN - ARRDSTPTN + 1
+    ASTDY:
+      value:
+        study_day:
+          source: ASTDT
+          reference: ADSL.TR01SDT
+    AENDY:
+      value:
+        study_day:
+          source: AENDT
+          reference: ADSL.TR01SDT
+    AVAL:
+      value:
+        aggregate:
+          filter: (FA3._OBJ = 'Erythema' AND ((FA3._TESTCD = 'LDIAM' AND FA3._STRESN >= 25) OR (FA3._TESTCD
+            = 'SEV' AND FA3.ATOXGR IN ('Grade 1', 'Grade 2', 'Grade 3')))) OR (FA3._OBJ = 'Swelling' AND
+            ((FA3._TESTCD = 'LDIAM' AND FA3._STRESN >= 25) OR (FA3._TESTCD = 'SEV' AND FA3.ATOXGR IN ('Grade
+            1', 'Grade 2', 'Grade 3')))) OR (FA3._OBJ = 'Pain' AND FA3._STRESC NOT IN ('NONE', '')) OR
+            (FA3._OBJ = 'Underarm Gland Swelling or Tenderness' AND FA3._STRESC NOT IN ('NONE', '')) OR
+            (FA3._OBJ = 'Headache' AND FA3._STRESC NOT IN ('NONE', '')) OR (FA3._OBJ = 'Fatigue' AND FA3._STRESC
+            NOT IN ('NONE', '')) OR (FA3._OBJ = 'Myalgia' AND FA3._STRESC NOT IN ('NONE', '')) OR (FA3._OBJ
+            = 'Arthralgia' AND FA3._STRESC NOT IN ('NONE', '')) OR (FA3._OBJ = 'Nausea/Vomiting' AND FA3._STRESC
+            NOT IN ('NONE', '')) OR (FA3._OBJ = 'Chills' AND FA3._STRESC NOT IN ('NONE', '')) OR (FA3._OBJ
+            = 'Rash' AND FA3._STRESC NOT IN ('N', ''))
+          expr: MAX(FA3._STRESN)
+    _AVALC_JOIN:
+      value:
+        aggregate:
+          filter: (FA3._OBJ = 'Erythema' AND ((FA3._TESTCD = 'LDIAM' AND FA3._STRESN >= 25) OR (FA3._TESTCD
+            = 'SEV' AND FA3.ATOXGR IN ('Grade 1', 'Grade 2', 'Grade 3')))) OR (FA3._OBJ = 'Swelling' AND
+            ((FA3._TESTCD = 'LDIAM' AND FA3._STRESN >= 25) OR (FA3._TESTCD = 'SEV' AND FA3.ATOXGR IN ('Grade
+            1', 'Grade 2', 'Grade 3')))) OR (FA3._OBJ = 'Pain' AND FA3._STRESC NOT IN ('NONE', '')) OR
+            (FA3._OBJ = 'Underarm Gland Swelling or Tenderness' AND FA3._STRESC NOT IN ('NONE', '')) OR
+            (FA3._OBJ = 'Headache' AND FA3._STRESC NOT IN ('NONE', '')) OR (FA3._OBJ = 'Fatigue' AND FA3._STRESC
+            NOT IN ('NONE', '')) OR (FA3._OBJ = 'Myalgia' AND FA3._STRESC NOT IN ('NONE', '')) OR (FA3._OBJ
+            = 'Arthralgia' AND FA3._STRESC NOT IN ('NONE', '')) OR (FA3._OBJ = 'Nausea/Vomiting' AND FA3._STRESC
+            NOT IN ('NONE', '')) OR (FA3._OBJ = 'Chills' AND FA3._STRESC NOT IN ('NONE', '')) OR (FA3._OBJ
+            = 'Rash' AND FA3._STRESC NOT IN ('N', ''))
+          order_by:
+          - variable: FA3._NVAL
+            direction: desc
+            nulls: last
+          - variable: FA3._DTC
+            direction: asc
+          - variable: FA3._TM
+            direction: asc
+          - variable: FA3._AVAL_CHK
+            direction: asc
+          - variable: FA3._CVARN
+            direction: asc
+          - variable: FA3._STRESC
+            direction: asc
+          separator: "\x1F"
+          expr: STR_JOIN(FA3._STRESC)
+    AVALC:
+      value:
+        str_extract:
+          source: _AVALC_JOIN
+          pattern: ^([^\x1f]*)
+          group: 1
+    _N_SEL:
+      value:
+        aggregate:
+          filter: (FA3._OBJ = 'Erythema' AND ((FA3._TESTCD = 'LDIAM' AND FA3._STRESN >= 25) OR (FA3._TESTCD
+            = 'SEV' AND FA3.ATOXGR IN ('Grade 1', 'Grade 2', 'Grade 3')))) OR (FA3._OBJ = 'Swelling' AND
+            ((FA3._TESTCD = 'LDIAM' AND FA3._STRESN >= 25) OR (FA3._TESTCD = 'SEV' AND FA3.ATOXGR IN ('Grade
+            1', 'Grade 2', 'Grade 3')))) OR (FA3._OBJ = 'Pain' AND FA3._STRESC NOT IN ('NONE', '')) OR
+            (FA3._OBJ = 'Underarm Gland Swelling or Tenderness' AND FA3._STRESC NOT IN ('NONE', '')) OR
+            (FA3._OBJ = 'Headache' AND FA3._STRESC NOT IN ('NONE', '')) OR (FA3._OBJ = 'Fatigue' AND FA3._STRESC
+            NOT IN ('NONE', '')) OR (FA3._OBJ = 'Myalgia' AND FA3._STRESC NOT IN ('NONE', '')) OR (FA3._OBJ
+            = 'Arthralgia' AND FA3._STRESC NOT IN ('NONE', '')) OR (FA3._OBJ = 'Nausea/Vomiting' AND FA3._STRESC
+            NOT IN ('NONE', '')) OR (FA3._OBJ = 'Chills' AND FA3._STRESC NOT IN ('NONE', '')) OR (FA3._OBJ
+            = 'Rash' AND FA3._STRESC NOT IN ('N', ''))
+          expr: COUNT(FA3.*)
+    MAAEFL:
+      value:
+        aggregate:
+          expr: MAX(FA3._MAAEFL)
+- id: vs_groups
+  dataset: VS3
+  group_by:
+  - VS3.STUDYID
+  - VS3.USUBJID
+  - VS3.VSTESTCD
+  - VS3.VSTPTREF
+  filter: _ADSL IS NOT NULL AND _N_SEL > 0
+  derivations:
+    STUDYID:
+      value: VS3.STUDYID
+    USUBJID:
+      value: VS3.USUBJID
+    _ADSL:
+      value: ADSL.USUBJID
+    PARAMCD:
+      value:
+        aggregate:
+          expr: MAX(VS3.PARAMCD)
+    PARAM:
+      value:
+        aggregate:
+          expr: MAX(VS3.PARAM)
+    PARCAT1:
+      value:
+        aggregate:
+          expr: MAX(VS3.PARCAT1)
+    PARCAT1N:
+      value:
+        mapping:
+          source:
+            variable: PARCAT1
+          dict:
+            LOCAL: 1
+            SYSTEMIC: 2
+          case_sensitive: true
+          unmapped: null
+    ATPTREF:
+      value:
+        case:
+        - when: str_contains(VS3.VSTPTREF, 'DOSE 1')
+          then: '''Vaccination 1'''
+        - when: str_contains(VS3.VSTPTREF, 'DOSE 2')
+          then: '''Vaccination 2'''
+    FAEVAL:
+      value: null
+    ASTDT:
+      value:
+        aggregate:
+          filter: (VS3._TESTCD = 'TEMP' AND (VS3._STRESN >= 38 OR VS3.ATOXGR IN ('Grade 1', 'Grade 2',
+            'Grade 3', 'Grade 4')))
+          expr: MIN(VS3._DT)
+    AENDT:
+      value:
+        aggregate:
+          filter: (VS3._TESTCD = 'TEMP' AND (VS3._STRESN >= 38 OR VS3.ATOXGR IN ('Grade 1', 'Grade 2',
+            'Grade 3', 'Grade 4')))
+          expr: MAX(VS3._DT)
+    _FIRST_DTC_JOIN:
+      value:
+        aggregate:
+          filter: (VS3._TESTCD = 'TEMP' AND (VS3._STRESN >= 38 OR VS3.ATOXGR IN ('Grade 1', 'Grade 2',
+            'Grade 3', 'Grade 4')))
+          order_by:
+          - variable: VS3._DT
+            direction: asc
+          - variable: VS3._TM
+            direction: asc
+          separator: "\x1F"
+          expr: STR_JOIN(VS3._DTC)
+    _FIRST_TPT_JOIN:
+      value:
+        aggregate:
+          filter: (VS3._TESTCD = 'TEMP' AND (VS3._STRESN >= 38 OR VS3.ATOXGR IN ('Grade 1', 'Grade 2',
+            'Grade 3', 'Grade 4')))
+          order_by:
+          - variable: VS3._DT
+            direction: asc
+          - variable: VS3._TM
+            direction: asc
+          separator: "\x1F"
+          expr: STR_JOIN(VS3._TPT)
+    _LAST_DTC_JOIN:
+      value:
+        aggregate:
+          filter: (VS3._TESTCD = 'TEMP' AND (VS3._STRESN >= 38 OR VS3.ATOXGR IN ('Grade 1', 'Grade 2',
+            'Grade 3', 'Grade 4')))
+          order_by:
+          - variable: VS3._DT
+            direction: desc
+          - variable: VS3._TM
+            direction: desc
+            nulls: last
+          separator: "\x1F"
+          expr: STR_JOIN(VS3._DTC)
+    _LAST_TPT_JOIN:
+      value:
+        aggregate:
+          filter: (VS3._TESTCD = 'TEMP' AND (VS3._STRESN >= 38 OR VS3.ATOXGR IN ('Grade 1', 'Grade 2',
+            'Grade 3', 'Grade 4')))
+          order_by:
+          - variable: VS3._DT
+            direction: desc
+          - variable: VS3._TM
+            direction: desc
+            nulls: last
+          separator: "\x1F"
+          expr: STR_JOIN(VS3._TPT)
+    _FIRST_DTC:
+      value:
+        str_extract:
+          source: _FIRST_DTC_JOIN
+          pattern: ^([^\x1f]*)
+          group: 1
+    _FIRST_TPT:
+      value:
+        str_extract:
+          source: _FIRST_TPT_JOIN
+          pattern: ^([^\x1f]*)
+          group: 1
+    _LAST_DTC:
+      value:
+        str_extract:
+          source: _LAST_DTC_JOIN
+          pattern: ^([^\x1f]*)
+          group: 1
+    _LAST_TPT:
+      value:
+        str_extract:
+          source: _LAST_TPT_JOIN
+          pattern: ^([^\x1f]*)
+          group: 1
+    ASTDTM:
+      value:
+        case:
+        - when: str_contains(_FIRST_DTC, 'T')
+          then:
+            impute:
+              type: datetime
+              source: _FIRST_DTC
+              time: first
+    ASTTM:
+      value:
+        to_time:
+          source: ASTDTM
+    AENDTM:
+      value:
+        case:
+        - when: str_contains(_LAST_DTC, 'T')
+          then:
+            impute:
+              type: datetime
+              source: _LAST_DTC
+              time: first
+    AENTM:
+      value:
+        to_time:
+          source: AENDTM
+    ARRDSTPT:
+      value: _FIRST_TPT
+    ARRDENPT:
+      value: _LAST_TPT
+    ARRDSTPTN:
+      value:
+        mapping:
+          source:
+            variable: ARRDSTPT
+          dict:
+            DAY 8: 8
+            DAY 9: 9
+            DAY 10: 10
+            DAY 11: 11
+            DAY 12: 12
+            DAY 13: 13
+            DAY 14: 14
+            DAY 15: 15
+            DAY 16: 16
+            DAY 17: 17
+            DAY 18: 18
+            DAY 19: 19
+            DAY 20: 20
+            DAY 21: 21
+            DAY 22: 22
+            DAY 23: 23
+            DAY 24: 24
+            DAY 25: 25
+            DAY 26: 26
+            DAY 27: 27
+            DAY 28: 28
+            DAY 29: 29
+            DAY 30: 30
+            DAY 31: 31
+            DAY 32: 32
+            DAY 33: 33
+            DAY 34: 34
+            DAY 35: 35
+          case_sensitive: true
+          unmapped: null
+    ARRDENPTN:
+      value:
+        mapping:
+          source:
+            variable: ARRDENPT
+          dict:
+            DAY 8: 8
+            DAY 9: 9
+            DAY 10: 10
+            DAY 11: 11
+            DAY 12: 12
+            DAY 13: 13
+            DAY 14: 14
+            DAY 15: 15
+            DAY 16: 16
+            DAY 17: 17
+            DAY 18: 18
+            DAY 19: 19
+            DAY 20: 20
+            DAY 21: 21
+            DAY 22: 22
+            DAY 23: 23
+            DAY 24: 24
+            DAY 25: 25
+            DAY 26: 26
+            DAY 27: 27
+            DAY 28: 28
+            DAY 29: 29
+            DAY 30: 30
+            DAY 31: 31
+            DAY 32: 32
+            DAY 33: 33
+            DAY 34: 34
+            DAY 35: 35
+          case_sensitive: true
+          unmapped: null
+    ADURN:
+      value:
+        case:
+        - when: ARRDSTPTN IS NOT NULL AND ARRDENPTN IS NOT NULL
+          then: ARRDENPTN - ARRDSTPTN + 1
+    ASTDY:
+      value:
+        study_day:
+          source: ASTDT
+          reference: ADSL.TR01SDT
+    AENDY:
+      value:
+        study_day:
+          source: AENDT
+          reference: ADSL.TR01SDT
+    AVAL:
+      value:
+        aggregate:
+          filter: (VS3._TESTCD = 'TEMP' AND (VS3._STRESN >= 38 OR VS3.ATOXGR IN ('Grade 1', 'Grade 2',
+            'Grade 3', 'Grade 4')))
+          expr: MAX(VS3._STRESN)
+    _AVALC_JOIN:
+      value:
+        aggregate:
+          filter: (VS3._TESTCD = 'TEMP' AND (VS3._STRESN >= 38 OR VS3.ATOXGR IN ('Grade 1', 'Grade 2',
+            'Grade 3', 'Grade 4')))
+          order_by:
+          - variable: VS3._NVAL
+            direction: desc
+            nulls: last
+          - variable: VS3._AVAL_CHK
+            direction: asc
+          - variable: VS3._CVARN
+            direction: asc
+          - variable: VS3._STRESC
+            direction: asc
+          separator: "\x1F"
+          expr: STR_JOIN(VS3._STRESC)
+    AVALC:
+      value:
+        str_extract:
+          source: _AVALC_JOIN
+          pattern: ^([^\x1f]*)
+          group: 1
+    _N_SEL:
+      value:
+        aggregate:
+          filter: (VS3._TESTCD = 'TEMP' AND (VS3._STRESN >= 38 OR VS3.ATOXGR IN ('Grade 1', 'Grade 2',
+            'Grade 3', 'Grade 4')))
+          expr: COUNT(VS3.*)
+    MAAEFL:
+      value:
+        aggregate:
+          expr: MAX(VS3._MAAEFL)
+submission:
+  has_no_data: false
+  label: Solicited AR post D7 Analysis Dataset
+  class: BASIC DATA STRUCTURE
+  structure: One or more records per subject per analysis parameter per analysis timepoint
+  repeating: true
+  reference_data: false
+  non_standard: false

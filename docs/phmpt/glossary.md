@@ -16,6 +16,10 @@ A released set of data with no specs yet (`data_cuts` in `studies.yaml`). No res
 
 The yamaa specification of one ADaM dataset (`<cut>/spec/yamaa/<dataset>.yaml`): its inputs, intermediate tables, keys and the derivation of every column. It is the executable reproduction.
 
+### Resolved spec {#resolved-spec}
+
+A spec as yamaa composes it from its layers (`yamaa resolve`), saved beside them in `<cut>/spec/yamaa/resolved/<dataset>.yaml` with the defaults yamaa fills in written out. Its `.inspection.json` names the yamaa release, the layers with a digest of each, and the layer and line that derive each column. It is one file to review per dataset, and the source these pages read; CI checks that yamaa still resolves the layers to it.
+
 ### Layer (parent) {#layer}
 
 A spec can name another spec as its `parent:` and state only what differs. Every spec builds on the study's base layer (`spec/yamaa/base/`), and a later cut's spec is usually a layer over the earlier cut's spec of the same dataset. A layer can add or replace columns but cannot remove one, so a later spec that drops columns builds on the base layer only (`standalone` in `studies.yaml`).

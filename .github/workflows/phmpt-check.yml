@@ -1,6 +1,7 @@
 # Rerun part of the PHMPT reproduction from the files FDA released on
 # phmpt.org, with the kit in phmpt/ and nothing else, and require every
 # result to equal the one docs/phmpt/evidence.json publishes:
+#   * yamaa resolves every spec to its saved resolved spec;
 #   * every received define is fetched, transcribed, composed and compared;
 #   * the datasets of every study with `ci: true` in phmpt/studies.yaml
 #     (mRNA-1273-P201 and BNT162-01) are fetched and verified.
@@ -37,6 +38,9 @@ jobs:
           python-version: '3.12'
       - name: Install the yamaa release in yamaa.lock and the kit
         run: python -m pip install "yamaa==$(awk '/^version:/{print $2}' yamaa.lock)" -r requirements.txt
+      - name: Require yamaa to resolve every spec to its saved resolved spec
+        # The site reads <cut>/spec/yamaa/resolved/ instead of the layers (scripts/specs/resolve_specs.py).
+        run: python scripts/specs/resolve_specs.py --check
       - name: Transcribe, compose and compare every define
         run: |
           for s in $(python -c 'import yaml; print(*yaml.safe_load(open("studies.yaml")))'); do
