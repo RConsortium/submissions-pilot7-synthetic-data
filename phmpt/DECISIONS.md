@@ -19,14 +19,34 @@ quote data and programs, so they stay there.
 
 ## Data
 
-**JMP-only datasets** (2026-11-22, and again on 2026-11-25). *Scope:* the
+**JMP-only inputs are converted by the kit** (2026-11-27; replaces
+"JMP-only datasets" below). *Scope:* the 40 dataset files PHMPT released
+only as JMP tables. No source data is stored: `fetch` reads each JMP table
+from PHMPT and converts it to Parquet with `scripts/convert_jmp.py`, the one
+JMP reader of the kit. It is a Python port of
+[JMPReader.jl](https://github.com/jaakkor2/JMPReader.jl) (commit `9fd68aa`,
+MIT License, notice in the file); no other JMP reader is used or shipped.
+Every text value is cut at its first NUL byte, as JMP shows it; what follows
+can be text FDA redacted and is never written. fetch keeps a conversion only
+with the row and column counts `data/sources.csv` records. Checked on
+2026-11-28 on all 40 originals against the reviewed conversions the
+published results used: equal, except 2 C4591001 EUA S1 `CO.COVAL` values
+where the reviewed conversion kept the text after a NUL byte. The two
+datasets that read that CO (ADSL, and ADVA through a helper) reran on the
+new conversion with the published verdicts and cell counts. *Files:*
+`scripts/convert_jmp.py`, `scripts/fetch_phmpt.py` (`fetch_jmp`),
+`data/sources.csv` (`format` jmp).
+
+**JMP-only datasets** (2026-11-22, and again on 2026-11-25; replaced on
+2026-11-27, above). *Scope:* the
 40 dataset files PHMPT released only as JMP tables (P301 SDTM and ADaM,
 four C4591001 files). On 2026-11-22: no specs were to be built on them until
 the conversions were checked. The checks were done by 2026-11-24. On
 2026-11-25: no XPT version of the P301 S3, S5 or S80 ADSL or the S3 ADSLSF
 is in any Module 5 zip, and an ADSL cannot be built from XPT alone, so the
 checked JMP conversions stay the inputs until XPT versions are published.
-*Files:* `data/sources.csv` (`format` jmp), `scripts/cut_jmp_strings.py`.
+*Files:* `data/sources.csv` (`format` jmp), `scripts/cut_jmp_strings.py`
+(removed on 2026-11-28: the kit's reader cuts at the NUL itself).
 
 ## Specs
 

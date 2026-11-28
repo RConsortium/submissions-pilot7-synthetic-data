@@ -404,8 +404,8 @@ def main() -> int:
                            help="fetch files already present again (by default a Parquet whose row and column "
                                 "counts match data/sources.csv is kept)")
             p.add_argument("--jmp", action="store_true",
-                           help="also save each JMP-only file unconverted, as <path>.jmp, for your own conversion "
-                                "(data/sources.csv `format` jmp)")
+                           help="also keep each JMP-only file (data/sources.csv `format` jmp) as <path>.jmp beside "
+                                "its conversion, to compare the two in JMP")
     args = ap.parse_args()
     return {"fetch": cmd_fetch, "verify": cmd_verify, "define": cmd_define, "site": cmd_site}[args.cmd](args) or 0
 

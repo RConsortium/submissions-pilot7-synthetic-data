@@ -10,17 +10,19 @@ repository path, or under --out-data to compare with the repository copy: a
 SAS transport file converted to Parquet (scripts/convert_xpt.py), a define
 copied byte for byte.
 
-Forty files exist on PHMPT only as JMP tables (P301 and C4591001); JMP has no
-open reader, so they are listed and skipped: the repository copy is the
-reviewed conversion (data/jmp-sources.md). With jmp=True (`fetch --jmp`) each
-is saved unconverted, as <path>.jmp beside the Parquet path it belongs at, for
-a conversion of your own.
+Forty files exist on PHMPT only as JMP tables (P301 and C4591001, format jmp).
+Each is converted to Parquet by scripts/convert_jmp.py, a port of
+JMPReader.jl (fetch_jmp), and its row and column counts are checked against
+data/sources.csv; a conversion with other counts is deleted and reported.
+The original is read into the system's temporary folder and deleted once
+converted; with jmp=True (`fetch --jmp`) it is kept as <path>.jmp beside its
+conversion, to compare the two in JMP.
 
 A file already at its repository path is kept, so a rerun reads only what is
 missing. A Parquet is kept when its row and column counts are the ones
 data/sources.csv records; an interrupted conversion has fewer rows or no
-footer and is fetched again. A define or a JMP original is kept when it
-exists: each is written as <name>.part and renamed once complete.
+footer and is fetched again. A define is kept when it exists: it is written
+as <name>.part and renamed once complete.
 refresh=True (`fetch --refresh`) fetches every file again; --out-data always
 does.
 
@@ -53,15 +55,14 @@ def sources(scope, dataset):
 
 
 def dest_path(r, out_data=None) -> Path:
-    dest = (Path(out_data) if out_data else ROOT) / r["path"]
-    return dest.with_suffix(".jmp") if r["format"] == "jmp" else dest
+    return (Path(out_data) if out_data else ROOT) / r["path"]
 
 
 def present(r, dest) -> bool:
     """True when dest already holds this source row's file (see the module docstring)."""
     if not dest.exists():
         return False
-    if r["format"] != "xpt":
+    if r["format"] not in ("xpt", "jmp"):
         return True
     import pyarrow.parquet as pq
     try:
@@ -83,14 +84,12 @@ def write_complete(dest, write):
 
 def fetch(scope, dataset=None, out_data=None, dry_run=False, jmp_files=False, refresh=False) -> int:
     rows = list(sources(scope, dataset))
-    want = [r for r in rows if r["format"] in ("xpt", "xml") or (jmp_files and r["format"] == "jmp")]
-    jmp = [r for r in rows if r["format"] == "jmp"]
+    want = [r for r in rows if r["format"] in ("xpt", "jmp", "xml")]
     keep = set() if refresh or out_data else {r["path"] for r in want if present(r, dest_path(r))}
     todo = [r for r in want if r["path"] not in keep]
     n = collections.Counter(r["format"] for r in todo)
-    print(f"{n['xpt']} SAS transport files and {n['xml']} defines to fetch, "
-          + (f"{n['jmp']} JMP files to save unconverted (<path>.jmp)" if jmp_files else
-             f"{len(jmp)} JMP files not fetched (no open reader; --jmp saves the originals)")
+    print(f"{n['xpt']} SAS transport files, {n['jmp']} JMP tables and {n['xml']} defines to fetch"
+          + (" (JMP originals kept as <path>.jmp)" if jmp_files and n["jmp"] else "")
           + (f"; {len(keep)} files already present, kept (--refresh fetches them again)" if keep else ""))
     if dry_run:
         for r in rows:
@@ -123,9 +122,8 @@ def fetch(scope, dataset=None, out_data=None, dry_run=False, jmp_files=False, re
                 print(f"  {r['path']}: {r['member']} is not in {url}"); bad += 1; continue
             dest = dest_path(r, out_data)
             dest.parent.mkdir(parents=True, exist_ok=True)
-            if r["format"] == "jmp":  # the original table, for a conversion of your own
-                write_complete(dest, copy_member(z, member))
-                print(f"  {dest.relative_to(Path(out_data) if out_data else ROOT)}: {dest.stat().st_size:,} bytes")
+            if r["format"] == "jmp":  # a JMP table, converted to Parquet here
+                bad += fetch_jmp(copy_member(z, member), r, dest, out_data, keep=jmp_files)
                 continue
             if r["format"] == "xml":  # a received define: its bytes, unchanged
                 write_complete(dest, copy_member(z, member))
@@ -149,6 +147,48 @@ def fetch(scope, dataset=None, out_data=None, dry_run=False, jmp_files=False, re
                 bad += not a.equals(b)
             print(f"  {r['path']}: {pq_rows(dest):,} rows{note}")
     return 1 if bad else 0
+
+
+def fetch_jmp(write, r, dest, out_data=None, keep=False) -> int:
+    """Fetch one JMP table with write(path), convert it to Parquet at dest and check it.
+
+    The original goes to a temporary folder and is deleted once converted, or with
+    keep=True to <dest>.jmp, where it stays. Returns 1 if the conversion failed."""
+    with tempfile.TemporaryDirectory() as tmp:
+        original = dest.with_suffix(".jmp") if keep else Path(tmp) / "table.jmp"
+        write_complete(original, write)
+        try:
+            wrong = convert_jmp_input(original, dest, r)
+        except Exception as e:  # noqa: BLE001  e.g. convert_jmp.JMPError, a column kind it does not read
+            wrong = f"not converted: {type(e).__name__}: {e}"
+    if wrong:
+        print(f"  {r['path']}: {wrong}")
+        return 1
+    same, note = True, ""
+    if out_data and (ROOT / r["path"]).exists():
+        import pyarrow.parquet as pq
+        same = pq.read_table(dest).equals(pq.read_table(ROOT / r["path"]))
+        note = "  equal to the repository copy" if same else "  DIFFERS from the repository copy"
+    print(f"  {r['path']}: {pq_rows(dest):,} rows, converted from JMP{note}")
+    return 0 if same else 1
+
+
+def convert_jmp_input(original, dest, r) -> str | None:
+    """Convert the JMP table `original` to Parquet at dest (scripts/convert_jmp.py) and check
+    its row and column counts against the data/sources.csv row r. Returns None, or what is
+    wrong; a conversion with other counts is deleted."""
+    import pyarrow.parquet as pq
+    from convert_jmp import convert_file
+
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    write_complete(dest, lambda path: convert_file(original, path))
+    m = pq.ParquetFile(dest).metadata
+    got, want = (m.num_rows, m.num_columns), (int(r["rows"]), int(r["columns"]))
+    if got != want:
+        dest.unlink()
+        return (f"converted to {got[0]:,} rows and {got[1]} columns, but data/sources.csv records "
+                f"{want[0]:,} and {want[1]}; not kept")
+    return None
 
 
 def pq_rows(p) -> int:
