@@ -129,7 +129,10 @@ _DEFINE = {
 }
 EVIDENCE = {
     "schema_version": _INT,
-    "meta": {"yamaa_commit": _STR, "source_commit": _STR, "collected": _STR},
+    # source_commit and collected: the ADaM results; define: the define results, which
+    # data/reproduction/ may hold from another run with the same yamaa.
+    "meta": {"yamaa_commit": _STR, "source_commit": _STR, "collected": _STR,
+             "define": {"source_commit": _STR, "collected": _STR}},
     "gaps": {"*": {"title": _STR, "yamaa_issue": _INT}},
     "studies": {"*": {
         "title": _STR, "sponsor": _STR, "product": _STR,
@@ -139,7 +142,7 @@ EVIDENCE = {
     "findings": [{"id": _STR, "kind": _STR, "study": _STR, "cut": _STR, "dataset": (_STR, None),
                   "verdict": _STR, "claim": _STR, "page": _STR, "ci": _BOOL, "reproduce": [_STR]}],
 }
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2  # 2 (2026-11-28): meta.define, the provenance of the define results
 
 
 class Row:

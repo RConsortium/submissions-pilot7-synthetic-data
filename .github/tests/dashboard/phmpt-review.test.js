@@ -6,8 +6,9 @@ import { AGREEMENTS, confirmation, columnRows, columnSummary, columnsTable, disc
   findingRecord, resolveRoute, reviewBody } from "../../../docs/assets/phmpt/review.js";
 
 const evidence = {
-  schema_version: 1,
-  meta: { yamaa_commit: "abc1234", source_commit: "def567890123", collected: "2026-01-01" },
+  schema_version: 2,
+  meta: { yamaa_commit: "abc1234", source_commit: "def567890123", collected: "2026-01-01",
+    define: { source_commit: "0123456789ab", collected: "2025-12-31" } },
   gaps: { "repeated-order": { title: "Repeated codelist `OrderNumber`", yamaa_issue: 1 } },
   studies: { s: { title: "Study S", sponsor: "X", product: "Y", cuts: { c1: {
     title: "Cut 1", application: "1", sequence: "S1", over: null,
@@ -61,6 +62,12 @@ test("the discussion carries the finding, the assessment and the evidence revisi
     "_Do not paste rows, subject identifiers or program text from PHMPT files; describe the difference instead._",
   ].join("\n"));
   assert.equal(link.prefilled, true);
+});
+
+test("a define finding names the run of the define results, a dataset finding the run of the datasets", () => {
+  const body = (finding) => reviewBody(evidence, finding, review, page).split("\n").find((l) => l.startsWith("**Evidence:**"));
+  assert.equal(body(evidence.findings[0]), "**Evidence:** yamaa `abc1234`, results at `def567890123`, collected 2026-01-01");
+  assert.equal(body(evidence.findings[1]), "**Evidence:** yamaa `abc1234`, results at `0123456789ab`, collected 2025-12-31");
 });
 
 test("no assessment, or a destination that is not a discussion composer, opens nothing", () => {

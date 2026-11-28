@@ -16,7 +16,8 @@ _spec = importlib.util.spec_from_file_location(_name, HERE / f"{_name}.py")
 gate = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(gate)
 
-EVIDENCE = {"schema_version": 1, "meta": {"yamaa_commit": "abc1234", "source_commit": "def5678", "collected": "2026-01-01"},
+EVIDENCE = {"schema_version": 2, "meta": {"yamaa_commit": "abc1234", "source_commit": "def5678", "collected": "2026-01-01",
+                                         "define": {"source_commit": "0123abc", "collected": "2026-01-01"}},
             "gaps": {}, "studies": {}, "findings": []}
 COLUMNS = {"schema_version": 1, "fields": gate.COLUMN_FIELDS, "statuses": {"reproduced": "Reproduced"},
            "datasets": {"phmpt/bnt162-01/27034/ADXX": {"layers": ["bnt162-01/27034/spec/yamaa/adxx.yaml"], "notes": [],
