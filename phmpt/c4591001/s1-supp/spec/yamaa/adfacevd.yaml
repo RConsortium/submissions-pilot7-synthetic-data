@@ -6,6 +6,14 @@
 yamaa: '1.0'
 type: spec
 parent: ../../../s1/spec/yamaa/adfacevd.yaml
+# The supplement's VS is not filed as a supplement domain: it is the second
+# copy of the S1 VS in the release (s1/data/sdtm/vs-alt.parquet, in the zip
+# that also holds the supplement's SUPPAE and SUPPMB). It is S1's VS plus the
+# 115 temperatures the investigator reported as adverse events (VSCAT
+# REACTOGENICITY - ADVERSE EVENT, no result); the supplement's SUPPVS gives
+# them CLTYP = CRF.
+input:
+  VS: <study-dir>/s1/data/sdtm/vs-alt.parquet
 # An assessment can be both an AE-reported and an unplanned record (PARCAT
 # tells them apart), and the investigator entered two AE-reported
 # assessments twice (the source record, SRCKEY, tells them apart; it is not
@@ -27,6 +35,16 @@ keys:
 #   assessments;
 # - adds PARCAT, the FACE / VS category as collected (_PARCAT0), and VSSTRESC
 #   on the fever records;
+# - keeps the investigator-reported severity of redness and swelling as SEV
+#   records, as reported (S1 grades these objects from the diameter only), and
+#   takes the maximum severity over the graded diameters and these records:
+#   the highest grade, and on a tie the e-diary record first (FACAT order),
+#   then the larger diameter (WIN_MAXSEV_RS);
+# - keeps the AE-reported temperatures as fever occurrences (AVALC Y,
+#   FTEMCAT Unknown, FTEMCATN 99). The maximum temperature is the highest
+#   measured one when it is 38.0 C or more; otherwise, when the investigator
+#   reported a fever, it is UNKNOWN (WIN_MAXTEMP, _MT_RANK).
+# The event flags then count these records as S1's rules count any other.
 rows:
 - id: t_diam
   derivations:
@@ -38,13 +56,22 @@ rows:
   derivations:
     _PARCAT0: FACE_D.FACAT
 - id: t_maxsev_rs
+  filter: (FACE_D.FASCAT IS NULL OR FACE_D.FASCAT <> 'SYSTEMIC') AND FACE_D._FAOBJ IN ('REDNESS', 'SWELLING') AND
+    (FACE_D.FATESTCD IN ('DIAMETER', 'MAXDIAM') OR (FACE_D.FACAT = 'REACTOGENICITY - ADVERSE EVENT' AND
+    FACE_D.FATESTCD = 'SEV')) AND FACE_D._ATPTREF IS NOT NULL AND (FACE_D._DAYN IS NULL OR FACE_D._DAYN <= 7) AND
+    FACE_D.FASEQ = WIN_MAXSEV_RS.FASEQ
   derivations:
     _PARCAT0: FACE_D.FACAT
+    _AESEV:
+      case:
+      - when: FACE_D.FACAT = 'REACTOGENICITY - ADVERSE EVENT'
+        then: FACE_D._AVAL_SEV
 - id: t_sev_local
-  filter: (FACE_D.FASCAT IS NULL OR FACE_D.FASCAT <> 'SYSTEMIC') AND (FACE_D._FAOBJ <> 'REDNESS' AND FACE_D._FAOBJ
-    <> 'SWELLING') AND FACE_D.FATESTCD = 'SEV' AND FACE_D._ATPTREF IS NOT NULL AND (FACE_D._DAYN IS NULL OR FACE_D._DAYN
-    <= 7) AND ((FACE_D._ATPTN >= 1 AND FACE_D._ATPTN <= 7) OR (FACE_D._ATPTN IS NULL AND FACE_D.FACAT IN ('REACTOGENICITY
-    - UNPLANNED ASSESSMENT', 'REACTOGENICITY - ADVERSE EVENT')))
+  filter: (FACE_D.FASCAT IS NULL OR FACE_D.FASCAT <> 'SYSTEMIC') AND ((FACE_D._FAOBJ <> 'REDNESS' AND FACE_D._FAOBJ
+    <> 'SWELLING') OR FACE_D.FACAT = 'REACTOGENICITY - ADVERSE EVENT') AND FACE_D.FATESTCD = 'SEV' AND
+    FACE_D._ATPTREF IS NOT NULL AND (FACE_D._DAYN IS NULL OR FACE_D._DAYN <= 7) AND ((FACE_D._ATPTN >= 1 AND
+    FACE_D._ATPTN <= 7) OR (FACE_D._ATPTN IS NULL AND FACE_D.FACAT IN ('REACTOGENICITY - UNPLANNED ASSESSMENT',
+    'REACTOGENICITY - ADVERSE EVENT')))
   derivations:
     _PARCAT0: FACE_D.FACAT
 - id: t_maxsev_l
@@ -67,6 +94,10 @@ rows:
 - id: t_maxtemp
   derivations:
     _PARCAT0: VS_D._VSCAT
+    _AVALC_RAW:
+      case:
+      - when: VS_D._VSCAT = 'REACTOGENICITY - ADVERSE EVENT'
+        then: "'UNKNOWN'"
 - id: t_sev_sys
   filter: FACE_D.FASCAT = 'SYSTEMIC' AND FACE_D.FATESTCD = 'SEV' AND FACE_D._ATPTREF IS NOT NULL AND (FACE_D._DAYN
     IS NULL OR FACE_D._DAYN <= 7) AND ((FACE_D._ATPTN >= 1 AND FACE_D._ATPTN <= 7) OR (FACE_D._ATPTN IS NULL AND
@@ -93,6 +124,42 @@ intermediates:
 - id: FACE_D
   filter: FACE.FACAT IN ('REACTOGENICITY EVENT', 'REACTOGENICITY', 'REACTOGENICITY - UNPLANNED ASSESSMENT', 'REACTOGENICITY
     - ADVERSE EVENT')
+  derivations:
+    # The severity grade of a redness or swelling record: its diameter graded
+    # as S1 grades it (_SEV_OVR), or the investigator-reported severity.
+    _RS_GRADE:
+      type: float
+      derivation:
+        case:
+        - when: FACE.FATESTCD IN ('DIAMETER', 'MAXDIAM') AND (FACE.FASTAT IS NULL OR FACE.FASTAT <> 'NOT DONE') AND
+            _AVAL_RAW >= 0 AND _AVAL_RAW < 2.5
+          then: 0
+        - when: FACE.FATESTCD IN ('DIAMETER', 'MAXDIAM') AND (FACE.FASTAT IS NULL OR FACE.FASTAT <> 'NOT DONE') AND
+            _AVAL_RAW >= 2.5 AND _AVAL_RAW <= 5
+          then: 1
+        - when: FACE.FATESTCD IN ('DIAMETER', 'MAXDIAM') AND (FACE.FASTAT IS NULL OR FACE.FASTAT <> 'NOT DONE') AND
+            _AVAL_RAW > 5 AND _AVAL_RAW <= 10
+          then: 2
+        - when: FACE.FATESTCD IN ('DIAMETER', 'MAXDIAM') AND (FACE.FASTAT IS NULL OR FACE.FASTAT <> 'NOT DONE') AND
+            _AVAL_RAW > 10
+          then: 3
+        - when: FACE.FACAT = 'REACTOGENICITY - ADVERSE EVENT' AND FACE.FATESTCD = 'SEV'
+          then: _AVAL_SEV
+- id: WIN_MAXSEV_RS
+  dataset: FACE_D
+  key:
+    USUBJID: USUBJID
+    FAOBJ: FAOBJ
+    FATPTREF: ATPTREF
+  filter: FACE_D._FAOBJ IN ('REDNESS', 'SWELLING') AND (FACE_D.FASCAT IS NULL OR FACE_D.FASCAT <> 'SYSTEMIC') AND
+    (FACE_D._DAYN IS NULL OR FACE_D._DAYN <= 7) AND FACE_D._RS_GRADE IS NOT NULL
+  order_by:
+  - variable: FACE_D._RS_GRADE
+    direction: desc
+  - variable: FACE_D.FACAT
+  - variable: FACE_D._AVAL_RAW
+    direction: desc
+  keep: first
 - id: WIN_MAXSEV_L
   filter: NOT FACE_D._FAOBJ IN ('REDNESS', 'SWELLING') AND FACE_D.FATESTCD = 'SEV' AND (FACE_D.FASCAT IS NULL OR
     FACE_D.FASCAT <> 'SYSTEMIC') AND (FACE_D.CUTUNBFL IS NULL OR FACE_D.CUTUNBFL <> 'Y') AND ((FACE_D._ATPTN >=
@@ -103,6 +170,9 @@ intermediates:
     <> 'Y') AND ((FACE_D._ATPTN >= 1 AND FACE_D._ATPTN <= 7) OR (FACE_D._ATPTN IS NULL AND FACE_D.FACAT IN ('REACTOGENICITY
     - UNPLANNED ASSESSMENT', 'REACTOGENICITY - ADVERSE EVENT'))) AND FACE_D._AVAL_SEV IS NOT NULL
 - id: VS_D
+  filter: VS.VSCAT IN ('REACTOGENICITY', 'REACTOGENICITY EVENT', 'REACTOGENICITY - UNPLANNED TEMPERATURE', 'UNPLANNED
+    TEMPERATURE', 'REACTOGENICITY - ADVERSE EVENT') AND VS.VSTESTCD = 'TEMP' AND (VS.VSEVAL = 'STUDY SUBJECT' OR
+    (VS.VSEVAL = 'INVESTIGATOR' AND VS.VISIT IS NULL))
   derivations:
     _VSSTRESC:
       type: str
@@ -110,6 +180,108 @@ intermediates:
     _VSCAT:
       type: str
       derivation: VS.VSCAT
+    # An AE-reported temperature keeps its own time point, link and category.
+    _ATPTREF:
+      derivation:
+        case:
+        - when: VS.VSEVAL = 'STUDY SUBJECT' OR VS.VSCAT = 'REACTOGENICITY - ADVERSE EVENT'
+          then: VS.VSTPTREF
+        - when: VS.VSEVAL = 'INVESTIGATOR' AND _VSDTC_LEN <= 10
+          then: FACE_DATE.FATPTREF
+    _FALNKGRP_RAW:
+      derivation:
+        case:
+        - when: VS.VSCAT = 'REACTOGENICITY - ADVERSE EVENT'
+          then: VS.VSLNKGRP
+        - when: (VS.VSEVAL = 'INVESTIGATOR' AND _ATPTREF IS NOT NULL)
+          then:
+            str_template:
+              template: '{_ATPTREF}-FEVER'
+              missing: ''
+        - otherwise: VS.VSLNKGRP
+    _FALNKID_RAW:
+      derivation:
+        case:
+        - when: VS.VSCAT = 'REACTOGENICITY - ADVERSE EVENT'
+          then: VS.VSLNKID
+        - when: (VS.VSEVAL = 'INVESTIGATOR' AND _ATPTREF IS NOT NULL)
+          then:
+            str_template:
+              template: '{_ATPTREF}-FEVER'
+              missing: ''
+        - otherwise: VS.VSLNKID
+    _FACAT:
+      derivation:
+        case:
+        - when: VS.VSCAT = 'REACTOGENICITY - ADVERSE EVENT'
+          then: VS.VSCAT
+        - when: (VS.VSEVAL = 'INVESTIGATOR' AND _ATPTREF IS NOT NULL)
+          then: "'REACTOGENICITY - UNPLANNED ASSESSMENT'"
+        - otherwise: VS.VSCAT
+    # A fever the investigator reported has no temperature: it occurred, at an
+    # unknown grade.
+    _FASTRESC:
+      derivation:
+        case:
+        - when: VS.VSCAT = 'REACTOGENICITY - ADVERSE EVENT' AND VS.VSSTRESC = 'FEVER'
+          then: "'Y'"
+        - when: VS.VSSTRESN IS NULL
+          then: "''"
+        - when: VS.VSSTRESN > 42
+          then: "''"
+        - when: VS.VSSTRESN < 38
+          then: "'N'"
+        - otherwise: "'Y'"
+    _FTEMCAT:
+      derivation:
+        case:
+        - when: VS.VSCAT = 'REACTOGENICITY - ADVERSE EVENT'
+          then: "'Unknown'"
+        - when: VS.VSSTRESN IS NULL AND VS.VSSTAT IS NULL
+          then: "'Missing'"
+        - when: VS.VSSTRESU = 'C' AND VS.VSSTRESN > 42
+          then: "'Missing'"
+        - otherwise: _FTEMCAT_RAW
+    _FTEMCATN:
+      derivation:
+        case:
+        - when: VS.VSCAT = 'REACTOGENICITY - ADVERSE EVENT'
+          then: 99
+        - when: VS.VSSTRESU = 'C' AND VS.VSSTRESN > 42
+          then: null
+        - otherwise:
+            mapping:
+              source: _FTEMCAT_RAW
+              dict:
+                <38.0 C: 0
+                38.0 C to 38.4 C: 1
+                '>38.4 C to 38.9 C': 2
+                '>38.9 C to 40.0 C': 3
+                '>40.0 C': 4
+              unmapped: null
+    # Rank for the maximum temperature: a measured fever, then a fever the
+    # investigator reported, then any other measured temperature.
+    _MT_RANK:
+      type: int
+      derivation:
+        case:
+        - when: VS.VSSTRESN >= 38
+          then: 2
+        - when: VS.VSCAT = 'REACTOGENICITY - ADVERSE EVENT'
+          then: 1
+        - otherwise: 0
+- id: WIN_MAXTEMP
+  filter: VS_D._FAOBJ = 'FEVER' AND (VS_D._VSSTRESU IS NULL OR NOT (VS_D._VSSTRESU = 'C' AND VS_D._VSSTRESN > 42)) AND
+    (VS_D.CUTUNBFL IS NULL OR VS_D.CUTUNBFL <> 'Y') AND ((VS_D._ATPTN >= 1 AND VS_D._ATPTN <= 7) OR (VS_D._ATPTN IS
+    NULL AND VS_D._FACAT = 'REACTOGENICITY - UNPLANNED ASSESSMENT')) AND (VS_D._VSSTRESN IS NOT NULL OR VS_D._VSCAT =
+    'REACTOGENICITY - ADVERSE EVENT')
+  order_by:
+  - variable: VS_D._MT_RANK
+    direction: desc
+  - variable: VS_D._VSSTRESN
+    direction: desc
+  - variable: VS_D._FACAT
+  keep: first
 columns:
 - name: SRCKEY
   type: int
@@ -132,6 +304,41 @@ columns:
     - when: _PARCAT1_RAW IN ('REACTOGENICITY - UNPLANNED ASSESSMENT', 'REACTOGENICITY - ADVERSE EVENT')
       then: "'REACTOGENICITY'"
     - otherwise: _PARCAT1_RAW
+# The maximum severity of redness or swelling taken from an investigator-
+# reported severity (t_maxsev_rs) is that severity.
+- name: _AESEV
+  type: float
+  derivation: null
+- name: AVAL
+  derivation:
+    case:
+    - when: (_CAP = 1)
+      then: _CAPAVAL + 1
+    - when: (_ROWKIND = 'MEDDUR')
+      then: _MEDAVAL + 1
+    - when: (_ROWKIND = 'MAXDIAM')
+      then: _OVR
+    - when: (_ROWKIND = 'MAXSEV_RS' AND _AESEV IS NOT NULL)
+      then: _AESEV
+    - when: (_ROWKIND = 'MAXSEV_RS')
+      then: _SEV_OVR
+    - otherwise: _AVAL_RAW
+- name: _FTEMCAT_MT
+  derivation:
+    case:
+    - when: (FTEMCATN = 0)
+      then: "'<38.0 C'"
+    - when: (FTEMCATN = 1)
+      then: "'38.0 C to 38.4 C'"
+    - when: (FTEMCATN = 2)
+      then: "'>38.4 C to 38.9 C'"
+    - when: (FTEMCATN = 3)
+      then: "'>38.9 C to 40.0 C'"
+    - when: (FTEMCATN = 4)
+      then: "'>40.0 C'"
+    - when: (FTEMCATN = 99)
+      then: "'Unknown'"
+    - otherwise: "''"
 # The supplement's adverse-event reactogenicity records (FACAT
 # REACTOGENICITY - ADVERSE EVENT) have no visit.
 - name: AVISITN

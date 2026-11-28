@@ -20,7 +20,7 @@ Two questions, answered separately for every cut that has specs:
 | [C4591001 1-month cut (BLA 125742 S211)](c4591001.md#s211-1mth) | **11 / 11** (100%) | **1,285 / 1,285** (100%)<br>26 without input | **584.44M / 584.44M** (100%) | **2,259 / 2,259** (100%), 0 unexplained<br>submitted-define defects: method OID with a non-breaking space (2) | [12 in 11 datasets](define-data.md#c4591001-s211-1mth) |
 | [C4591001 EUA resubmission (EUA 27034 S135)](c4591001.md#s135) | **11 / 11** (100%) | **1,280 / 1,280** (100%)<br>29 without input | **583.75M / 583.75M** (100%) | **2,259 / 2,259** (100%), 0 unexplained<br>submitted-define defects: method OID with a non-breaking space (2) | [14 in 11 datasets](define-data.md#c4591001-s135) |
 | [C4591001 6-month cut, ages 12-15 (BLA 125742 S211)](c4591001.md#s211-6mth) | **9 / 9** (100%) | **949 / 949** (100%)<br>18 without input | **13.07M / 13.07M** (100%) | **1,675 / 1,675** (100%), 0 unexplained<br>submitted-define defects: method OID with a non-breaking space (2) | [9 in 7 datasets](define-data.md#c4591001-s211-6mth) |
-| [C4591001 Supplementary datasets (BLA 125742 S1 Supp)](c4591001.md#s1-supp) | **2 / 4** (50.0%)<br>2 still differ | **505 / 645** (78.3%)<br>14 without input | **357.76M / 357.79M** (99.9%)<br>36,846 differ | No define | No define |
+| [C4591001 Supplementary datasets (BLA 125742 S1 Supp)](c4591001.md#s1-supp) | **4 / 4** (100%) | **645 / 645** (100%)<br>14 without input | **357.79M / 357.79M** (100%) | No define | No define |
 | [C4591001 XB datasets (BLA 125742 S6)](c4591001.md#s6) | **2 / 2** (100%) | **261 / 261** (100%)<br>13 without input | **10.25M / 10.25M** (100%) | **569 / 569** (100%), 0 unexplained | [1 in 1 dataset](define-data.md#c4591001-s6) |
 | [C4591001 EUA safety and final efficacy (EUA 27034 S1)](c4591001.md#s1-safety-fa-eff) | **8 / 9** (88.9%)<br>1 matches except a submitted-file defect | **834 / 835** (99.9%)<br>26 without input | **321.66M / 321.66M** (99.9%)<br>1 differ | **1,530 / 1,530** (100%), 0 unexplained | [12 in 8 datasets](define-data.md#c4591001-s1-safety-fa-eff) |
 | [C4591001 EUA interim efficacy analysis (EUA 27034 S1)](c4591001.md#s1-ia) | **2 / 3** (66.7%)<br>1 matches except a submitted-file defect | **256 / 256** (100%)<br>6 without input | **46.01M / 46.01M** (100%) | No define | No define |
@@ -50,7 +50,7 @@ Each cut's spec is the executable reproduction. A later cut of a study is a **la
 | C4591001 s211-1mth | 11 | 11 | 879 |
 | C4591001 s135 | 11 | 11 | 962 |
 | C4591001 s211-6mth | 9 | 8 | 3,303 |
-| C4591001 s1-supp | 4 | 4 | 1,053 |
+| C4591001 s1-supp | 4 | 4 | 1,354 |
 | C4591001 s6 | 2 | 1 | 785 |
 | C4591001 s1-safety-fa-eff | 9 | 9 | 5,042 |
 | C4591001 s1-ia | 3 | 2 | 952 |

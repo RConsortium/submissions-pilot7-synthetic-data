@@ -6,6 +6,12 @@
 yamaa: '1.0'
 type: spec
 parent: ../../../s1/spec/yamaa/adcevd.yaml
+# The supplement's VS is the second S1 VS copy in the release (see
+# adfacevd.yaml). Its 115 AE-reported temperatures are outside the VS
+# categories the event windows read; their 50 events are AE-reported events
+# (dates from CE) or end within their e-diary window either way.
+input:
+  VS: <study-dir>/s1/data/sdtm/vs-alt.parquet
 # The supplement's SUPPCE adds the QNAMs AEMOD, CEDIFFRS, CESTDTC1,
 # CEENDTC1 and CESEV1; ADCEVD carries them and CEEVAL.
 intermediates:
@@ -16,8 +22,89 @@ intermediates:
     value: QVAL
     fields: [RCENDTC, ONGNXVIS, AEMOD, CEDIFFRS, CESTDTC1, CEENDTC1, CESEV1, CEEVAL]
 columns:
+# The supplement's FACE adds the assessments the investigator reported as
+# adverse events (FACAT REACTOGENICITY - ADVERSE EVENT, one OCCUR and one
+# SEV record per day). The event windows read them as e-diary days: an
+# OCCUR = Y day is an event day for every symptom, redness and swelling
+# included; a SEVERE day of redness or swelling is a severe day (S1 grades
+# these from the diameter only); and every such day counts towards the last
+# day assessed. Which events have a severe row is unchanged: a diameter of
+# 10.5 cm or more (_SEV21).
+- name: _MIN_DT_FB
+  derivation:
+    aggregate:
+      filter: FACE.FACAT IN ('REACTOGENICITY', 'REACTOGENICITY EVENT', 'REACTOGENICITY - UNPLANNED ASSESSMENT',
+        'REACTOGENICITY - ADVERSE EVENT') AND NOT (str_contains(_FAOBJ_U, 'HOSPITAL') OR FACE.FATESTCD = 'REL') AND
+        NOT (FACE.FAEVAL = 'INVESTIGATOR' AND _FATPT IS NOT NULL AND _FATPT > 7 AND FACE.FAOBJ <> 'MEDICATIONS') AND
+        (_DT IS NULL OR _UNBLNDDT IS NULL OR _DT < _UNBLNDDT) AND FACE.FADTC IS NOT NULL AND ((FACE.FASTRESC = 'Y'
+        AND FACE.FATESTCD = 'OCCUR' AND NOT str_contains(_FAOBJ_U, 'MEDICATION') AND NOT str_contains(_FAOBJ_U,
+        'SWELLING') AND NOT str_contains(_FAOBJ_U, 'REDNESS')) OR (FACE.FASTRESN >= 2.5 AND str_contains(_FATESTCD_U,
+        'DIAM') AND (str_contains(_FAOBJ_U, 'SWELLING') OR str_contains(_FAOBJ_U, 'REDNESS'))) OR (FACE.FACAT =
+        'REACTOGENICITY - ADVERSE EVENT' AND FACE.FATESTCD = 'OCCUR' AND FACE.FASTRESC = 'Y'))
+- name: _MAX_DT_FB
+  derivation:
+    aggregate:
+      filter: FACE.FACAT IN ('REACTOGENICITY', 'REACTOGENICITY EVENT', 'REACTOGENICITY - UNPLANNED ASSESSMENT',
+        'REACTOGENICITY - ADVERSE EVENT') AND NOT (str_contains(_FAOBJ_U, 'HOSPITAL') OR FACE.FATESTCD = 'REL') AND
+        NOT (FACE.FAEVAL = 'INVESTIGATOR' AND _FATPT IS NOT NULL AND _FATPT > 7 AND FACE.FAOBJ <> 'MEDICATIONS') AND
+        (_DT IS NULL OR _UNBLNDDT IS NULL OR _DT < _UNBLNDDT) AND FACE.FADTC IS NOT NULL AND ((FACE.FASTRESC = 'Y'
+        AND FACE.FATESTCD = 'OCCUR' AND NOT str_contains(_FAOBJ_U, 'MEDICATION') AND NOT str_contains(_FAOBJ_U,
+        'SWELLING') AND NOT str_contains(_FAOBJ_U, 'REDNESS')) OR (FACE.FASTRESN >= 2.5 AND str_contains(_FATESTCD_U,
+        'DIAM') AND (str_contains(_FAOBJ_U, 'SWELLING') OR str_contains(_FAOBJ_U, 'REDNESS'))) OR (FACE.FACAT =
+        'REACTOGENICITY - ADVERSE EVENT' AND FACE.FATESTCD = 'OCCUR' AND FACE.FASTRESC = 'Y'))
+- name: _MAXF_Q_FB
+  derivation:
+    aggregate:
+      filter: FACE.FACAT IN ('REACTOGENICITY', 'REACTOGENICITY EVENT', 'REACTOGENICITY - UNPLANNED ASSESSMENT',
+        'REACTOGENICITY - ADVERSE EVENT') AND NOT (str_contains(_FAOBJ_U, 'HOSPITAL') OR FACE.FATESTCD = 'REL') AND
+        NOT (FACE.FAEVAL = 'INVESTIGATOR' AND _FATPT IS NOT NULL AND _FATPT > 7 AND FACE.FAOBJ <> 'MEDICATIONS') AND
+        (_DT IS NULL OR _UNBLNDDT IS NULL OR _DT < _UNBLNDDT) AND FACE.FADTC IS NOT NULL AND ((FACE.FASTRESC = 'Y'
+        AND FACE.FATESTCD = 'OCCUR' AND NOT str_contains(_FAOBJ_U, 'MEDICATION') AND NOT str_contains(_FAOBJ_U,
+        'SWELLING') AND NOT str_contains(_FAOBJ_U, 'REDNESS')) OR (FACE.FASTRESN >= 2.5 AND str_contains(_FATESTCD_U,
+        'DIAM') AND (str_contains(_FAOBJ_U, 'SWELLING') OR str_contains(_FAOBJ_U, 'REDNESS'))) OR (FACE.FACAT =
+        'REACTOGENICITY - ADVERSE EVENT' AND FACE.FATESTCD = 'OCCUR' AND FACE.FASTRESC = 'Y'))
+- name: _MAXF_ALL_F
+  derivation:
+    aggregate:
+      filter: FACE.FACAT IN ('REACTOGENICITY', 'REACTOGENICITY EVENT', 'REACTOGENICITY - UNPLANNED ASSESSMENT',
+        'REACTOGENICITY - ADVERSE EVENT') AND NOT (str_contains(_FAOBJ_U, 'HOSPITAL') OR FACE.FATESTCD = 'REL') AND
+        NOT (FACE.FAEVAL = 'INVESTIGATOR' AND _FATPT IS NOT NULL AND _FATPT > 7 AND FACE.FAOBJ <> 'MEDICATIONS') AND
+        (_DT IS NULL OR _UNBLNDDT IS NULL OR _DT < _UNBLNDDT) AND FACE.FASTAT IS NULL
+- name: _MIN_DT_FS
+  derivation:
+    aggregate:
+      filter: FACE.FACAT IN ('REACTOGENICITY', 'REACTOGENICITY EVENT', 'REACTOGENICITY - UNPLANNED ASSESSMENT',
+        'REACTOGENICITY - ADVERSE EVENT') AND NOT (str_contains(_FAOBJ_U, 'HOSPITAL') OR FACE.FATESTCD = 'REL') AND
+        NOT (FACE.FAEVAL = 'INVESTIGATOR' AND _FATPT IS NOT NULL AND _FATPT > 7 AND FACE.FAOBJ <> 'MEDICATIONS') AND
+        (_DT IS NULL OR _UNBLNDDT IS NULL OR _DT < _UNBLNDDT) AND FACE.FADTC IS NOT NULL AND
+        (str_contains(_FAOBJ_U, 'SWELLING') OR str_contains(_FAOBJ_U, 'REDNESS')) AND ((FACE.FASTRESN >= 10.5 AND
+        str_contains(_FATESTCD_U, 'DIAM')) OR (FACE.FACAT = 'REACTOGENICITY - ADVERSE EVENT' AND FACE.FATESTCD = 'SEV'
+        AND FACE.FASTRESC = 'SEVERE'))
+- name: _MAX_DT_FS
+  derivation:
+    aggregate:
+      filter: FACE.FACAT IN ('REACTOGENICITY', 'REACTOGENICITY EVENT', 'REACTOGENICITY - UNPLANNED ASSESSMENT',
+        'REACTOGENICITY - ADVERSE EVENT') AND NOT (str_contains(_FAOBJ_U, 'HOSPITAL') OR FACE.FATESTCD = 'REL') AND
+        NOT (FACE.FAEVAL = 'INVESTIGATOR' AND _FATPT IS NOT NULL AND _FATPT > 7 AND FACE.FAOBJ <> 'MEDICATIONS') AND
+        (_DT IS NULL OR _UNBLNDDT IS NULL OR _DT < _UNBLNDDT) AND FACE.FADTC IS NOT NULL AND
+        (str_contains(_FAOBJ_U, 'SWELLING') OR str_contains(_FAOBJ_U, 'REDNESS')) AND ((FACE.FASTRESN >= 10.5 AND
+        str_contains(_FATESTCD_U, 'DIAM')) OR (FACE.FACAT = 'REACTOGENICITY - ADVERSE EVENT' AND FACE.FATESTCD = 'SEV'
+        AND FACE.FASTRESC = 'SEVERE'))
+- name: _MAXF_Q_FS
+  derivation:
+    aggregate:
+      filter: FACE.FACAT IN ('REACTOGENICITY', 'REACTOGENICITY EVENT', 'REACTOGENICITY - UNPLANNED ASSESSMENT',
+        'REACTOGENICITY - ADVERSE EVENT') AND NOT (str_contains(_FAOBJ_U, 'HOSPITAL') OR FACE.FATESTCD = 'REL') AND
+        NOT (FACE.FAEVAL = 'INVESTIGATOR' AND _FATPT IS NOT NULL AND _FATPT > 7 AND FACE.FAOBJ <> 'MEDICATIONS') AND
+        (_DT IS NULL OR _UNBLNDDT IS NULL OR _DT < _UNBLNDDT) AND FACE.FADTC IS NOT NULL AND
+        (str_contains(_FAOBJ_U, 'SWELLING') OR str_contains(_FAOBJ_U, 'REDNESS')) AND ((FACE.FASTRESN >= 10.5 AND
+        str_contains(_FATESTCD_U, 'DIAM')) OR (FACE.FACAT = 'REACTOGENICITY - ADVERSE EVENT' AND FACE.FATESTCD = 'SEV'
+        AND FACE.FASTRESC = 'SEVERE'))
 # Events the investigator reported as an AE but not in the e-diary (SUPPCE
-# CEDIFFRS) take their dates from CE and count as known events.
+# CEDIFFRS) take their dates from CE and count as known events. As for an
+# e-diary event, a Dose 1 event that has no end date, or ends after Dose 2,
+# ends on the Dose 2 date (S1's _ADJ, with the CE end date in place of
+# SUPPCE RCENDTC and ONGNXVIS).
 - name: _AEREP
   type: int
   derivation:
@@ -35,13 +122,21 @@ columns:
   derivation:
     to_date:
       source: CE.CEENDTC
+- name: _AE_EN
+  type: date
+  derivation:
+    case:
+    - when: CE.CETPTREF = 'VACCINATION 1' AND ADSL.VAX102DT IS NOT NULL AND (_CE_EN IS NULL OR _CE_EN >
+        ADSL.VAX102DT)
+      then: ADSL.VAX102DT
+    - otherwise: _CE_EN
 - name: _CE_DUR
   type: int
   derivation:
     diff:
       type: date
       start: _CE_ST
-      end: _CE_EN
+      end: _AE_EN
       unit: day
 - name: ASTDT
   derivation:
@@ -55,7 +150,7 @@ columns:
   derivation:
     case:
     - when: _AEREP = 1
-      then: _CE_EN
+      then: _AE_EN
     - when: _ADJ = 1
       then: ADSL.VAX102DT
     - otherwise: _AENDT_PRE
