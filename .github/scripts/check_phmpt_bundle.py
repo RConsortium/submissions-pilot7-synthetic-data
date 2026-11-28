@@ -9,9 +9,9 @@ In a git work tree the files checked are the ones git would commit: tracked,
 or new and not ignored, so the inputs the kit fetched into its ignored folders
 are left out. Until 2026-11-27 this gate ran on each export of the private
 development repository; Pilot 7 owns it since (phmpt/DECISIONS.md, "Pilot 7
-is the source"). CI runs it on every pull request without --source, and the
-PHMPT job (.github/workflows/phmpt-check.yml, on a pull request that changes
-the reproduction) runs it with --source after fetching every sponsor
+is the source"). CI runs it on every pull request without --source, and
+.github/workflows/phmpt-gate.yml, on every pull request that changes a file
+of phmpt/ or docs/phmpt/, runs it with --source after fetching every sponsor
 program, received define and DM. The pre-push hook (.github/hooks/pre-push)
 runs it before a push, with `--source phmpt` when the kit holds fetched
 inputs (`reproduce.py fetch --programs` fetches the programs that

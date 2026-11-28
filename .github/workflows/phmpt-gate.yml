@@ -1,0 +1,51 @@
+# Check every pull request that changes a PHMPT file against the sources it
+# could copy from: the publication gate (.github/scripts/check_phmpt_bundle.py)
+# with --source, after fetching every sponsor program (phmpt/data/programs.csv),
+# every received define and the DM of every cut from phmpt.org. It looks for a
+# subject identifier of any DM, and for a run of words shared with a program or
+# a define, in every file of phmpt/ and docs/phmpt/, pages and Markdown
+# included. phmpt-check.yml reruns results and runs only when a file it reads
+# changes; this job runs on any change, since text is where copying happens.
+# It needs no yamaa and takes about two minutes.
+#
+# What it fetches stays on the runner: nothing is cached or uploaded, and the
+# gate's messages give a file and line, never the matched words or identifier.
+name: PHMPT publication gate
+
+on:
+  pull_request:
+    paths:
+      - 'phmpt/**'
+      - 'docs/phmpt/**'
+      - '.github/scripts/check_phmpt_bundle.py'
+      - '.github/workflows/phmpt-gate.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: phmpt
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the kit's Python packages (no yamaa)
+        run: python -m pip install -r requirements.txt
+      - name: Fetch every sponsor program, received define and DM
+        run: |
+          python scripts/reproduce.py fetch --programs
+          for s in $(python -c 'import yaml; print(*yaml.safe_load(open("studies.yaml")))'); do
+            python scripts/reproduce.py fetch --study "$s" --dataset define-adam
+            python scripts/reproduce.py fetch --study "$s" --dataset dm
+          done
+      - name: Check the PHMPT files against them
+        run: python ../.github/scripts/check_phmpt_bundle.py .. --source .
