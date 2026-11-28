@@ -1537,8 +1537,9 @@ def what_it_shows(adam: dict) -> list[str]:
 
 
 # ---------------------------------------------------------------- the overview: a story told in charts
-# The charts are plain HTML written here: no script and no chart library. A stacked bar is a flex row whose
-# segments grow with their counts, and the heatmap is a table. docs/stylesheets/phmpt.css colors them in both
+# The charts are plain HTML written here, with no chart library. A stacked bar is a flex row whose segments
+# grow with their counts, and the heatmap is a table. docs/assets/phmpt/charts.js adds one thing: hover or
+# focus a bar to read every segment's number and meaning (`bar` writes them as data- attributes). docs/stylesheets/phmpt.css colors them in both
 # themes (palette checked for color-vision deficiency and contrast on each surface). Every chart prints its
 # numbers beside the marks, has a legend, and has its full table on results.md.
 
@@ -1552,6 +1553,18 @@ STATUS = {  # dataset_status -> (css class, legend label)
     "not compared": ("phmpt-c-nc", "Not fully compared"),
     "outside": ("phmpt-c-out", "Outside the analysis set"),
     "not checked": ("phmpt-c-nc", "Not checked"),
+}
+MEANING = {  # dataset_status -> what it means, for the tooltip of the chart by cut
+    "full": "Every cell matches the submitted dataset, and the release holds every input it needs.",
+    "partial": "Every cell in the analysis set matches. Columns whose input is not in the release (a licensed "
+               "dictionary, a sponsor file or values FDA redacted) are outside the set.",
+    "defect": "Every cell matches except where the submitted file itself is defective, such as rows its "
+              "released program writes that the file lacks.",
+    "open": "Some values still differ; the cause is diagnosed and still to fix.",
+    "not compared": "Part of the dataset could not be compared, so none of it counts as reproduced.",
+    "outside": "Its rows are built from a domain this release lacks, so the whole dataset is outside the "
+               "analysis set.",
+    "not checked": "The spec could not be checked; the dataset's note says why.",
 }
 DD_SHORT = {"dataset": "Dataset in one only", "variable": "Variable in one only", "dataset label": "Dataset label",
             "label": "Variable label", "type": "Data type"}
@@ -1575,12 +1588,23 @@ def dataset_status(key: str, cut: str, r: dict) -> str:
     return s["status"]
 
 
-def bar(parts: list[tuple[str, float, str]], label: str, width: float = 1.0) -> str:
-    """One stacked bar: parts are (css class, amount, tooltip); width is the bar's share of its track."""
-    total = sum(n for _, n, _ in parts) or 1
-    segs = "".join(f'<span class="phmpt-seg {cls}" style="flex-grow:{n / total:.6f}" title="{esc(tip)}"></span>'
-                   for cls, n, tip in parts if n)
-    return (f'<span class="phmpt-bar" role="img" aria-label="{esc(label)}" style="width:{100 * width:.2f}%">'
+def share(n: float, total: float) -> str:
+    """A part's share of its bar, as the tooltip shows it."""
+    return "<0.1%" if 0 < n and 100 * n / total < 0.1 else pct(n, total)
+
+
+def bar(parts: list[tuple[str, float, str, str, str]], label: str, width: float = 1.0, title: str = "",
+        total: str = "", focusable: bool = True) -> str:
+    """One stacked bar: parts are (css class, amount, name, value as shown, meaning); width is the bar's share
+    of its track. docs/assets/phmpt/charts.js shows a tooltip from the data- attributes: the bar's title and
+    total, and each part's value, name, share of the bar and meaning. A bar that is not inside a link takes
+    the keyboard focus itself, so the tooltip opens on focus as on hover."""
+    whole = sum(p[1] for p in parts) or 1
+    segs = "".join(f'<span class="phmpt-seg {cls}" style="flex-grow:{n / whole:.6f}" data-name="{esc(name)}" '
+                   f'data-value="{esc(value)}" data-share="{esc(share(n, whole))}" data-meaning="{esc(meaning)}">'
+                   "</span>" for cls, n, name, value, meaning in parts if n)
+    return (f'<span class="phmpt-bar" role="img" aria-label="{esc(label)}" data-title="{esc(title)}" '
+            f'data-total="{esc(total)}"' + ' tabindex="0"' * focusable + f' style="width:{100 * width:.2f}%">'
             f"{segs}</span>")
 
 
@@ -1603,21 +1627,26 @@ def figure(title: str, body: list[str], note: str = "") -> list[str]:
             *([f'<p class="phmpt-viz-note">{note}</p>'] if note else []), "</div>", ""]
 
 
+def not_reproduced(t: dict) -> str:
+    """Why the datasets in the analysis set that are not fully reproduced are not, from scope_totals."""
+    why = [f"{t['defect']} at a defect of the submitted file" if t["defect"] else "",
+           f"{t['open']} with a cause to fix" if t["open"] else "",
+           f"{t['not compared']} not fully compared" if t["not compared"] else ""]
+    return "; ".join(w for w in why if w) or "none"
+
+
 def tiles(adam: dict, define: dict) -> list[str]:
     t = scope_totals(scope_items(adam))
     d = define_totals([rep for key in adam["studies"] for rep in define["studies"][key].values()])
     f, _, checked = dd_summary(adam)
     nds = len({(x["cut"], x["dataset"]) for x in f})
     left = t["in"] - t["reproduced"]
-    why = [f"{t['defect']} at a defect of the submitted file" if t["defect"] else "",
-           f"{t['open']} with a cause to fix" if t["open"] else "",
-           f"{t['not compared']} not fully compared" if t["not compared"] else ""]
     cards = [
         (f"{t['reproduced']}<small> / {t['in']}</small>", "ADaM datasets fully reproduced",
          f"{pct(t['cells_rep'], t['cells_in'])} of the {millions(t['cells_in'])} cells in the analysis set"),
         (f"{d['reproduced']:,}<small> / {d['scoped']:,}</small>", "Define-XML elements reproduced",
          f"{d['unexplained']} unexplained; {d['gap_only']} differ only by a defect of the submitted define"),
-        (f"{left}", f"dataset{'s' if left != 1 else ''} not fully reproduced", "; ".join(w for w in why if w) or "none"),
+        (f"{left}", f"dataset{'s' if left != 1 else ''} not fully reproduced", not_reproduced(t)),
         (f"{len(f):,}", "places a sponsor's define and data disagree", f"in {nds} of the {checked} datasets with a define"),
     ]
     # The landing page shows these tiles too (.github/scripts/phmpt_headline.py reads between the markers).
@@ -1635,11 +1664,19 @@ def scope_chart(adam: dict) -> list[str]:
               ("Cells", t["cells"], t["cells_in"], t["cells_rep"], millions)]
     rows = []
     for name, total, inn, rep, fmt in levels:
-        parts = [("phmpt-c-full", rep, f"Fully reproduced: {fmt(rep)}"),
-                 ("phmpt-c-open", inn - rep, f"In the analysis set, not fully reproduced: {fmt(inn - rep)}"),
-                 ("phmpt-c-out", total - inn, f"Outside the analysis set: {fmt(total - inn)}")]
+        unit = name.lower()
+        parts = [("phmpt-c-full", rep, "Fully reproduced", fmt(rep),
+                  f"In the analysis set, and every one of these {unit} matches the submitted dataset."),
+                 ("phmpt-c-open", inn - rep, "In the analysis set, not fully reproduced", fmt(inn - rep),
+                  "The release holds every input, but not every value matches. "
+                  + (f"Here: {not_reproduced(t)}." if name == "Datasets" else "Still open, below, names them.")),
+                 ("phmpt-c-out", total - inn, "Outside the analysis set", fmt(total - inn),
+                  "An input they need is not in the release (a licensed dictionary, a sponsor file, values FDA "
+                  "redacted or a domain only another release holds), so they are not counted.")]
         label = f"{name}: {fmt(rep)} fully reproduced of {fmt(inn)} in the analysis set; {fmt(total)} released"
-        rows.append(chart_row(name, bar(parts, label),
+        rows.append(chart_row(name, bar(parts, label, title="Submitted ADaM datasets" if name == "Datasets" else
+                                        f"{name} of the submitted ADaM datasets",
+                                        total=f"{fmt(total)} released"),
                               f"<strong>{fmt(rep)}</strong> of {fmt(inn)}<br><small>in the set; {fmt(total)} released"
                               "</small>"))
     return figure("The analysis set and what reproduces in it",
@@ -1685,14 +1722,16 @@ def cuts_chart(adam: dict) -> list[str]:
                 n[dataset_status(key, cut, r)] += 1
             present |= {k for k, v in n.items() if v}
             t = scope_totals([(key, cut, r) for r in rs])
-            parts = [(STATUS[k][0], n[k], f"{STATUS[k][1]}: {n[k]}") for k in order if n[k]]
+            parts = [(STATUS[k][0], n[k], STATUS[k][1], f"{n[k]} dataset{'s' * (n[k] != 1)}", MEANING[k])
+                     for k in order if n[k]]
             label = f"{st['title']} {st['cut_titles'][cut]}: " + ", ".join(f"{n[k]} {STATUS[k][1].lower()}"
                                                                            for k in order if n[k])
             value = f"<strong>{t['reproduced']}</strong> / {t['in']}" + (f"<br><small>+{t['out']} outside</small>"
                                                                         if t["out"] else "")
             explore = (f'<a class="phmpt-bar-link" href="review/#phmpt/{key}/{cut}/" '
                        f'aria-label="Review the findings of {esc(st["title"])} {esc(st["cut_titles"][cut])}">'
-                       f'{bar(parts, label, len(rs) / biggest)}</a>')
+                       + bar(parts, label, len(rs) / biggest, title=f"{st['title']} {st['cut_titles'][cut]}",
+                             total=f"{len(rs)} datasets; click to review them", focusable=False) + "</a>")
             rows.append(chart_row(f'<a href="findings/{PAGES[key]}/#{cut}">{esc(st["cut_titles"][cut])}</a>',
                                   explore, value))
         groups += [f'<p class="phmpt-group">{esc(st["title"])} <small>{esc(st["sponsor"])}</small></p>', *rows]
@@ -1721,14 +1760,19 @@ def define_chart(define: dict) -> list[str]:
     for cls, (n, same, gap) in sorted(agg.items(), key=lambda kv: -kv[1][0]):
         other = n - same - gap
         label = CLASS_LABELS.get(cls, cls)
-        parts = [("phmpt-c-full", same, f"Byte for byte: {same:,}"),
-                 ("phmpt-c-defect", gap, f"Differ only by a defect of the submitted define: {gap:,}"),
-                 ("phmpt-c-open", other, f"Differ otherwise, not reproduced: {other:,}")]
+        parts = [("phmpt-c-full", same, "Byte for byte", f"{same:,}",
+                  "The element yamaa composes is identical to the received one."),
+                 ("phmpt-c-defect", gap, "Differ only by a defect of the submitted define", f"{gap:,}",
+                  "The received element has a defect yamaa does not copy ("
+                  + ", ".join(defect_label(g).replace("`", "") for g in DEFECTS)
+                  + "); apart from it, the element is reproduced."),
+                 ("phmpt-c-open", other, "Differ otherwise, not reproduced", f"{other:,}",
+                  "The composed element differs for a reason other than a defect of the submitted define.")]
         notes = [f"{gap:,} by a defect"] * bool(gap) + [f"{other:,} not reproduced"] * bool(other)
         rows.append(chart_row(esc(label),
                               bar(parts, f"{label}: {same:,} of {n:,} byte for byte, {gap:,} differ only by a "
                                   "defect of the submitted define" + f", {other:,} differ otherwise" * bool(other),
-                                  n / biggest),
+                                  n / biggest, title=label, total=f"{n:,} received elements"),
                               f"<strong>{n:,}</strong>" + "".join(f"<br><small>{x}</small>" for x in notes)))
     keys = [("phmpt-c-full", "Reproduced byte for byte"),
             ("phmpt-c-defect", "Reproduced except a defect of the submitted define")]
