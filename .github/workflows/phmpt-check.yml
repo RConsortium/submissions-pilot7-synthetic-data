@@ -2,6 +2,9 @@
 # phmpt.org, with the kit in phmpt/ and nothing else, and require every
 # result to equal the one docs/phmpt/evidence.json publishes:
 #   * every received define is fetched, transcribed, composed and compared;
+#   * every sponsor program (phmpt/data/programs.csv) and every cut's DM
+#     are fetched, and the publication gate checks the files of the pull
+#     request against them and the defines (check_phmpt_bundle.py --source);
 #   * the datasets of every study with `ci: true` in phmpt/studies.yaml
 #     (mRNA-1273-P201 and BNT162-01) are fetched and verified.
 # The other studies' datasets take hours and run locally
@@ -111,6 +114,14 @@ jobs:
             python scripts/reproduce.py fetch --study "$s" --dataset define-adam
             python scripts/reproduce.py define --study "$s" --transcribe
           done
+      - name: Check the PHMPT files against every sponsor program, define and DM
+        # Rules 4 and 5 of the gate; its messages name a file and line, never the words or identifiers.
+        run: |
+          python scripts/reproduce.py fetch --programs
+          for s in $(python -c 'import yaml; print(*yaml.safe_load(open("studies.yaml")))'); do
+            python scripts/reproduce.py fetch --study "$s" --dataset dm
+          done
+          python ../.github/scripts/check_phmpt_bundle.py .. --source .
       - name: Fetch and verify the datasets of the studies marked ci in studies.yaml
         run: |
           for s in $(python -c 'import yaml; print(*[k for k, v in yaml.safe_load(open("studies.yaml")).items() if v.get("ci")])'); do

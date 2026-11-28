@@ -16,7 +16,7 @@ private repository until 2026-11-27 and has been developed here since
 | --- | --- |
 | `<study>/<cut>/spec/yamaa/`, `<study>/spec/yamaa/base/`: the specs | the submitted SDTM and ADaM datasets |
 | `scripts/`: fetch, convert, verify, transcribe, compose, compare, publish | the received `define-adam.xml` of each cut |
-| `data/sources.csv`, `data/zips.txt`: the PHMPT zip and member of every input | the sponsors' programs and documents |
+| `data/sources.csv`, `data/programs.csv`, `data/zips.txt`: the PHMPT zip and member of every input and sponsor program | the sponsors' programs (fetched only for the publication gate) and documents |
 | `data/differences.yaml`: every known difference and its reason | participant-level values of any kind |
 | `data/reproduction/`: the results, as counts and verdicts | the run reports (`.local-run/`) |
 | `DECISIONS.md`: the owner's standing decisions | |
@@ -58,4 +58,8 @@ allows; the publication gate checks it on each pull request.
    `data/differences.yaml` first.
 4. Before pushing, from the repository root:
    `python3 .github/scripts/check_phmpt_bundle.py .` and
-   `python3 phmpt/scripts/site/publish.py --check`.
+   `python3 phmpt/scripts/site/publish.py --check`. With fetched inputs, add
+   `--source phmpt` to the gate: it then also compares your text with the
+   sponsor programs (`python scripts/reproduce.py fetch --programs`), the
+   received defines and the DMs, as CI does. To run the gate on every push:
+   `git config core.hooksPath .github/hooks`.

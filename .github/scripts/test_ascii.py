@@ -62,12 +62,26 @@ class AsciiTests(unittest.TestCase):
         for name in names:
             self.assertEqual((self.root / name).read_text(), 'Original \u00e9 data\n')
 
+    def test_skips_what_the_phmpt_kit_fetches_and_writes(self):
+        names = (
+            'phmpt/.local-run/venv/lib/package.py',
+            'phmpt/study/data/lists/list.csv',
+            'phmpt/study/cut/data/sdtm/labels.csv',
+            'phmpt/study/cut/spec/define/define-adam.xml',
+            'phmpt/study/spec/source/program/adam/program.txt',
+        )
+        for name in names:
+            self.write(name, 'Original \u00e9 data\n')
+        self.assertEqual(list(source_files(self.root)), [])
+
     def test_reference_exceptions_do_not_cover_other_sources(self):
         names = (
             'cdiscpilot01/spec/define/custom.xml',
             'docs/data/notes.md', 'docs/build/notes.md',
             '.github/data/notes.md',
             'core-report-helper.py',
+            'phmpt/study/cut/spec/yamaa/adsl.yaml',
+            'phmpt/study/spec/yamaa/base/adsl.yaml', 'phmpt/scripts/fetch.py',
         )
         for name in names:
             self.write(name, '\u00e9\n')

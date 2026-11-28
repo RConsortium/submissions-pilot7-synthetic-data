@@ -9,13 +9,19 @@ In a git work tree the files checked are the ones git would commit: tracked,
 or new and not ignored, so the inputs the kit fetched into its ignored folders
 are left out. Until 2026-11-27 this gate ran on each export of the private
 development repository; Pilot 7 owns it since (phmpt/DECISIONS.md, "Pilot 7
-is the source"). CI runs it on every pull request without --source; run it
-with `--source phmpt` before a push when the kit holds fetched inputs.
+is the source"). CI runs it on every pull request without --source, and the
+PHMPT job (.github/workflows/phmpt-check.yml, on a pull request that changes
+the reproduction) runs it with --source after fetching every sponsor
+program, received define and DM. The pre-push hook (.github/hooks/pre-push)
+runs it before a push, with `--source phmpt` when the kit holds fetched
+inputs (`reproduce.py fetch --programs` fetches the programs that
+phmpt/data/programs.csv cites).
 
 The rules:
 
 1. every file matches the allowlist below, and no file has a data or
-   document suffix;
+   document suffix or lies in a study's spec/source/ (sponsor programs and
+   documents);
 2. every file is ASCII text and the files stay under MAX_BYTES;
 3. docs/phmpt/evidence.json has exactly the shape of EVIDENCE: no field
    the schema does not name;
@@ -36,8 +42,10 @@ The rules:
    that text, and `reproduce.py define --transcribe` restates it locally
    (owner decision O1 of 2026-11-26).
 
-It prints one line per violation and exits 1 if there is any. It needs the
-standard library and PyYAML, plus pyarrow for --source.
+It prints one line per violation and exits 1 if there is any. A line names
+the file, the line and what was found, never the identifier or the copied
+words: CI logs are public. It needs the standard library and PyYAML, plus
+pyarrow for --source with fetched DMs.
 """
 from __future__ import annotations
 
@@ -60,7 +68,7 @@ ALLOWED = [re.compile(p) for p in (
     r"phmpt/(studies\.yaml|yamaa\.lock|requirements\.txt)",
     r"phmpt/DECISIONS\.md",
     r"phmpt/data/reproduction/[a-z0-9_]+\.json",
-    r"phmpt/data/(sources\.csv|zips\.txt|differences\.yaml)",
+    r"phmpt/data/(sources\.csv|programs\.csv|zips\.txt|differences\.yaml)",
     r"phmpt/scripts/[a-z0-9_/]+\.py",
     r"phmpt/scripts/define/repro/[a-z0-9_]+\.yaml",
     rf"phmpt/{_S}/spec/yamaa/base/[a-z0-9_-]+\.yaml",
@@ -73,6 +81,9 @@ ALLOWED = [re.compile(p) for p in (
 # Never committed, whatever the allowlist says (phmpt/DECISIONS.md, "Pilot 7 is the source").
 DENIED_SUFFIXES = {".parquet", ".xpt", ".jmp", ".sas", ".sas7bdat", ".pdf", ".xsl", ".xml",
                    ".zip", ".csv.gz", ".xlsx", ".xls", ".docx", ".rtf"}
+# Where the kit keeps sponsor programs (`reproduce.py fetch --programs`) and documents. FDA
+# released the programs as .txt, a suffix the kit's own files use, so the folder is denied.
+DENIED_FOLDER = re.compile(rf"phmpt/{_S}/spec/source/")
 MAX_BYTES = 20_000_000
 SHINGLE = 12
 PLACEHOLDER = "Withheld from publication: the received define states this text."
@@ -215,7 +226,8 @@ def unwithheld(text: str) -> list[int]:
             for v in node.value:
                 walk(v, inside)
 
-    walk(yaml.compose(text), False)
+    # libyaml's composer gives the same nodes and lines as PyYAML's, many times faster.
+    walk(yaml.compose(text, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)), False)
     return lines
 
 
@@ -232,57 +244,81 @@ PROSE_KEYS = ("reason", "missing", "claim", "note", "notes", "description", "met
 _KEYED = re.compile(r"^(\s*-?\s*)(" + "|".join(PROSE_KEYS) + r"):\s?(.*)$")
 
 
-def _yaml_prose(text: str) -> str:
+def _yaml_prose(text: str) -> list[tuple[int, str]]:
     """Comments, and the values of PROSE_KEYS with their continuation lines."""
     out, indent = [], None
-    for line in text.splitlines():
+    for n, line in enumerate(text.splitlines(), 1):
         stripped = line.lstrip()
         depth = len(line) - len(stripped)
         if indent is not None and stripped and depth > indent and not stripped.startswith("#"):
-            out.append(stripped)
+            out.append((n, stripped))
             continue
         indent = None
         m = _KEYED.match(line)
         if m:
-            out.append(m.group(3))
+            out.append((n, m.group(3)))
             indent = len(m.group(1).replace("-", " ").rstrip(" ")) if m.group(1).strip() else len(m.group(1))
             continue
         hash_at = line.find(" #") if not stripped.startswith("#") else depth - 1
         if hash_at >= 0 or stripped.startswith("#"):
-            out.append(line[hash_at + 1:].lstrip("# "))
-    return "\n".join(out)
+            out.append((n, line[hash_at + 1:].lstrip("# ")))
+    return out
 
 
-def prose(rel: str, text: str) -> str:
-    """The part of a bundle file a person wrote about the data (rule 5)."""
+def _json_prose(text: str) -> list[tuple[int, str]]:
+    """The strings of PROSE_KEYS, each at the line where the file writes it."""
+    found: list[str] = []
+
+    def walk(v, key=None):
+        if isinstance(v, dict):
+            for k, x in v.items():
+                walk(x, k)
+        elif isinstance(v, list):
+            for x in v:
+                walk(x, key)
+        elif isinstance(v, str) and key in PROSE_KEYS:
+            found.append(v)
+    walk(json.loads(text))
+    out, at, line = [], 0, 1
+    for v in found:  # in file order, so each is looked for after the one before
+        pos = text.find(json.dumps(v), at)
+        if pos >= 0:
+            line += text.count("\n", at, pos)
+            at = pos
+        out.append((line, v))
+    return out
+
+
+def prose(rel: str, text: str) -> list[tuple[int, str]]:
+    """The part of a bundle file a person wrote about the data (rule 5), as (line, text) pieces in
+    file order: words that follow each other in the pieces follow each other in the prose."""
     if rel.endswith(".md"):
-        text = re.sub(r"```.*?```", " ", text, flags=re.S)
-        return re.sub(r"`[^`]*`", " ", text)
-    if rel.endswith(".json"):
-        found: list[str] = []
-
-        def walk(v, key=None):
-            if isinstance(v, dict):
-                for k, x in v.items():
-                    walk(x, k)
-            elif isinstance(v, list):
-                for x in v:
-                    walk(x, key)
-            elif isinstance(v, str) and key in PROSE_KEYS:
-                found.append(v)
-        walk(json.loads(text))
-        return "\n".join(found)
-    if rel.endswith((".yaml", ".yml")):
+        def blank(m):  # code is not prose; its line breaks are kept, so lines keep their numbers
+            return " " + "\n" * m.group().count("\n")
+        text = re.sub(r"`[^`]*`", blank, re.sub(r"```.*?```", blank, text, flags=re.S))
+    elif rel.endswith(".json"):
+        return _json_prose(text)
+    elif rel.endswith((".yaml", ".yml")):
         return _yaml_prose(text)
-    return text
+    return list(enumerate(text.splitlines(), 1))
+
+
+def source_files(source: Path) -> dict[str, list[Path]]:
+    """The fetched inputs the --source rules read, by kind."""
+    return {
+        "programs": sorted(f for f in source.glob("*/spec/source/program/**/*")
+                           if f.is_file() and f.suffix.lower() in {".txt", ".sas"}),
+        "defines": sorted(source.glob("*/*/spec/define/define-adam.xml")),
+        "DMs": sorted(source.glob("*/*/data/sdtm/dm.parquet")),
+    }
 
 
 def subject_ids(source: Path) -> set[str]:
     """Every USUBJID, and every SUBJID that is not a short number, of every cut's DM."""
-    import pyarrow.parquet as pq
-
     ids: set[str] = set()
-    for dm in sorted(source.glob("*/*/data/sdtm/dm.parquet")):
+    for dm in source_files(source)["DMs"]:
+        import pyarrow.parquet as pq
+
         with open(dm, "rb") as fh:
             if fh.read(4) != b"PAR1":
                 raise SystemExit(f"{dm} is not a Parquet file: fetch it again (scripts/reproduce.py fetch)")
@@ -292,18 +328,55 @@ def subject_ids(source: Path) -> set[str]:
     return ids
 
 
-def sponsor_shingles(source: Path) -> set[tuple]:
-    """Word runs of the sponsor's programs and of the text of every received define."""
+def sponsor_texts(source: Path):
+    """(where, text) of every fetched sponsor program and of the text of every received define."""
     import xml.etree.ElementTree as ET
 
-    out: set[tuple] = set()
-    for f in sorted(source.glob("*/spec/source/program/**/*")):
-        if f.is_file() and f.suffix.lower() in {".txt", ".sas"}:
-            out |= shingles(f.read_text(errors="replace"))
-    for d in sorted(source.glob("*/*/spec/define/define-adam.xml")):
+    files = source_files(source)
+    for f in files["programs"]:
+        yield f"the sponsor program {f.relative_to(source).as_posix()}", f.read_text(errors="replace")
+    for d in files["defines"]:
         text = " ".join(e.text or "" for e in ET.parse(d).iter() if e.tag.endswith("TranslatedText"))
-        out |= shingles(text)
-    return out
+        yield f"the received define of {d.relative_to(source).parts[0]}/{d.relative_to(source).parts[1]}", text
+
+
+def copied_runs(texts: dict[str, str], source: Path) -> list[str]:
+    """Rule 5: one line per bundle file whose prose shares a run of SHINGLE words with a sponsor
+    program or received define. The line gives where the runs start and which sponsor text holds
+    them, never the words. Only the bundle's runs are held; each sponsor text is matched against them."""
+    prose_words: dict[str, tuple[list[str], list[int]]] = {}
+    ours: set[tuple] = set()
+    for rel, text in texts.items():
+        try:
+            pieces = prose(rel, text)
+        except ValueError:  # evidence.json that is not JSON is reported above
+            continue
+        w, at = [], []
+        for line, piece in pieces:
+            for x in words(piece):
+                w.append(x)
+                at.append(line)
+        prose_words[rel] = (w, at)
+        ours.update(tuple(w[i:i + SHINGLE]) for i in range(len(w) - SHINGLE + 1))
+    where: dict[tuple, str] = {}
+    for label, text in sponsor_texts(source):
+        for run in shingles(text) & ours:
+            where.setdefault(run, label)
+    del ours
+    if not where:
+        return []
+    errors = []
+    for rel, (w, at) in prose_words.items():
+        hits = [(at[i], r) for i in range(len(w) - SHINGLE + 1) if (r := tuple(w[i:i + SHINGLE])) in where]
+        if not hits:
+            continue
+        lines = sorted({line for line, _ in hits})
+        labels = list(dict.fromkeys(where[r] for _, r in hits))  # in the order the file repeats them
+        more = f" and {len(labels) - 1} other sponsor text(s)" if len(labels) > 1 else ""
+        errors.append(f"{rel}:{lines[0]}: {len({r for _, r in hits})} run(s) of {SHINGLE} words also in "
+                      f"{labels[0]}{more}; at line(s) {', '.join(map(str, lines[:10]))}"
+                      + (", ..." if len(lines) > 10 else ""))
+    return errors
 
 
 def check(root: Path, source: Path | None = None) -> list[str]:
@@ -318,6 +391,9 @@ def check(root: Path, source: Path | None = None) -> list[str]:
         total += f.stat().st_size
         if any(rel.lower().endswith(s) for s in DENIED_SUFFIXES):
             errors.append(f"{rel}: a data or document file; never published")
+            continue
+        if DENIED_FOLDER.match(rel):
+            errors.append(f"{rel}: a sponsor program or document; never published")
             continue
         if not any(p.fullmatch(rel) for p in ALLOWED):
             errors.append(f"{rel}: not in the publication allowlist")
@@ -370,20 +446,15 @@ def check(root: Path, source: Path | None = None) -> list[str]:
     if source is not None:
         ids = subject_ids(source)
         for rel, text in texts.items():
-            tokens = re.findall(r"[A-Za-z0-9][A-Za-z0-9-]*", text)
-            grams = set(tokens) | {" ".join(tokens[i:i + 3]) for i in range(len(tokens) - 2)}
-            hit = sorted(grams & ids)
+            # Tokens, and runs of three for identifiers written with spaces; each at its offset.
+            tokens = [(m.group(), m.start()) for m in re.finditer(r"[A-Za-z0-9][A-Za-z0-9-]*", text)]
+            grams = tokens + [(" ".join(t for t, _ in tokens[i:i + 3]), tokens[i][1])
+                              for i in range(len(tokens) - 2)]
+            hit = [(at, g) for g, at in grams if g in ids]
             if hit:
-                errors.append(f"{rel}: holds {len(hit)} subject identifier(s) of the submitted data")
-        sponsor = sponsor_shingles(source)
-        for rel, text in texts.items():
-            try:
-                common = shingles(prose(rel, text)) & sponsor
-            except ValueError:  # evidence.json that is not JSON is reported above
-                continue
-            if common:
-                errors.append(f"{rel}: {len(common)} run(s) of {SHINGLE} words copied from a sponsor "
-                              f"program or define, e.g. '{' '.join(sorted(common)[0])}'")
+                errors.append(f"{rel}:{text.count(chr(10), 0, min(hit)[0]) + 1}: holds "
+                              f"{len({g for _, g in hit})} subject identifier(s) of the submitted data")
+        errors += copied_runs(texts, source)
     return errors
 
 
@@ -398,8 +469,12 @@ def main() -> int:
     for e in errors:
         print(f"ERROR: {e}")
     n = len(bundle_files(args.root))
-    print(f"PHMPT check: {n} file(s), {len(errors)} error(s)"
-          + ("" if args.source else " (no --source: identifier patterns only, no copied-text check)"))
+    if args.source:
+        found = source_files(args.source.resolve())
+        against = "against " + ", ".join(f"{len(v)} fetched {k}" for k, v in found.items())
+    else:
+        against = "no --source: identifier patterns only, no copied-text check"
+    print(f"PHMPT check: {n} file(s), {len(errors)} error(s) ({against})")
     return 1 if errors else 0
 
 

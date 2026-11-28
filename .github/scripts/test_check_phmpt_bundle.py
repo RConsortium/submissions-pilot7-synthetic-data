@@ -22,7 +22,9 @@ COLUMNS = {"schema_version": 1, "fields": gate.COLUMN_FIELDS, "statuses": {"repr
            "datasets": {"phmpt/bnt162-01/27034/ADXX": {"layers": ["bnt162-01/27034/spec/yamaa/adxx.yaml"], "notes": [],
                                                        "columns": [["AVAL", "reproduced", 0, 0, 0, 3, None]]}}}
 SPEC = "phmpt/bnt162-01/27034/spec/yamaa/adxx.yaml"
+PROGRAM = "phmpt/bnt162-01/spec/source/program/adam/invented_A_P_adxx.txt"
 WITHHELD = f'"{gate.PLACEHOLDER}"'
+REPO = HERE.parents[1]
 
 
 def column(origin: str, text_key: str, text: str) -> str:
@@ -77,6 +79,9 @@ class GateRules(unittest.TestCase):
              ["phmpt/bnt162-01/27034/data/adam/adxx.parquet: a data or document file; never published"]),
             ("a define", {"phmpt/bnt162-01/27034/spec/define/define-adam.xml": "<ODM/>"},
              ["phmpt/bnt162-01/27034/spec/define/define-adam.xml: a data or document file; never published"]),
+            ("a sponsor program, released as .txt", {PROGRAM: "data x; set y; run;\n"},
+             [f"{PROGRAM}: a sponsor program or document; never published"]),
+            ("the program citations", {"phmpt/data/programs.csv": "study,cut,zip,member,bytes\n"}, []),
             ("a non-ASCII byte", {"phmpt/README.md": "# Kit\nrows \u00d7 columns\n"},
              ["phmpt/README.md:2: non-ASCII byte 0xC3"]),
             ("an evidence key the schema does not name", {"docs/phmpt/evidence.json": json.dumps(evidence_extra)},
@@ -111,39 +116,154 @@ class GateRules(unittest.TestCase):
             self.assertEqual(gate.check(root), ["phmpt/bnt162-01/27034/data/adam/adxx.parquet: "
                                                 "a data or document file; never published"])
 
-    def test_source_backed_rules_report_ids_and_copied_text(self):
+    def test_the_kit_ignores_and_the_gate_refuses_fetched_programs(self):
+        """With the kit's own .gitignore, a fetched program is never committed, and refused if forced."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bundle(root, {"phmpt/.gitignore": (REPO / "phmpt/.gitignore").read_text(),
+                          PROGRAM: "data x; set y; run;\n"})
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            self.assertEqual(gate.check(root), [], "a fetched program is ignored")
+            subprocess.run(["git", "-C", str(root), "add", "-f", PROGRAM], check=True)
+            self.assertEqual(gate.check(root), [f"{PROGRAM}: a sponsor program or document; never published"])
+
+    PROGRAM_TEXT = ("if the invented flag is yes and the invented visit is the first then set "
+                    "the invented analysis flag to yes for every record")
+    DEFINE_TEXT = ("The invented analysis value is the mean of the two invented replicate readings, "
+                   "rounded to one decimal place")
+
+    def sponsor(self, root: Path) -> Path:
+        """A fetched program and a fetched received define, as the kit lays them out."""
+        src = root / "src"
+        prog = src / PROGRAM.removeprefix("phmpt/")
+        prog.parent.mkdir(parents=True)
+        prog.write_text(self.PROGRAM_TEXT)
+        define = src / "bnt162-01/27034/spec/define/define-adam.xml"
+        define.parent.mkdir(parents=True)
+        define.write_text(f"<ODM><Description><TranslatedText>{self.DEFINE_TEXT}</TranslatedText></Description></ODM>")
+        return src
+
+    def test_copied_runs_are_reported_by_line_never_by_their_words(self):
+        page = "docs/phmpt/findings/bnt162-01.md"
+        cases = [
+            ("clean", {}, []),
+            ("a program copied into a comment", {SPEC: f"domain: ADXX\n# {self.PROGRAM_TEXT}\n"},
+             # 24 words: 13 runs of 12.
+             [f"{SPEC}:2: 13 run(s) of 12 words also in the sponsor program "
+              f"{PROGRAM.removeprefix('phmpt/')}; at line(s) 2"]),
+            ("a program copied into an expression", {SPEC: f"domain: ADXX\nfilter: \"{self.PROGRAM_TEXT}\"\n"}, []),
+            ("define text on a page, after code", {page: f"# Page\n\n```\ncode\nmore code\n```\n\n{self.DEFINE_TEXT}\n"},
+             # 18 words: 7 runs of 12; the code block keeps its lines, so the text is on line 8.
+             [f"{page}:8: 7 run(s) of 12 words also in the received define of bnt162-01/27034; at line(s) 8"]),
+            ("define text in inline code", {page: f"# Page\n\n`{self.DEFINE_TEXT}`\n"}, []),
+            ("a copied reason in a result", {"phmpt/data/reproduction/adam.json": json.dumps(
+                {"x": [{"reason": "own words"}, {"reason": self.DEFINE_TEXT}]}, indent=1)},
+             ["phmpt/data/reproduction/adam.json:7: 7 run(s) of 12 words also in the received define of "
+              "bnt162-01/27034; at line(s) 7"]),
+            ("runs from both", {SPEC: f"domain: ADXX\n# {self.PROGRAM_TEXT}\n# {self.DEFINE_TEXT}\n"},
+             # 13 runs of the program on line 2 and 7 of the define on line 3; runs across the two are in neither.
+             [f"{SPEC}:2: 20 run(s) of 12 words also in the sponsor program {PROGRAM.removeprefix('phmpt/')} "
+              "and 1 other sponsor text(s); at line(s) 2, 3"]),
+        ]
+        for label, files, expected in cases:
+            with self.subTest(case=label):
+                errors = self.errors(files, self.sponsor)
+                self.assertEqual(errors, expected, label)
+                for e in errors:
+                    for text in (self.PROGRAM_TEXT, self.DEFINE_TEXT):
+                        self.assertNotIn(" ".join(text.lower().split()[2:6]), e.lower(), "copied words in a message")
+
+    def test_subject_ids_of_the_data_are_reported_by_line_never_by_value(self):
         try:
             import pyarrow as pa
             import pyarrow.parquet as pq
         except ImportError:
-            self.skipTest("pyarrow is not installed: the --source checks need it")
-        program = ("if the invented flag is yes and the invented visit is the first then set "
-                   "the invented analysis flag to yes for every record")
+            self.skipTest("pyarrow is not installed: the DM check needs it")
 
         def source(root: Path) -> Path:
-            src = root / "src"
+            src = self.sponsor(root)
             dm = src / "bnt162-01/27034/data/sdtm/dm.parquet"
             dm.parent.mkdir(parents=True)
             pq.write_table(pa.table({"USUBJID": [f"ZZ-INVENTED-{i:04d}" for i in range(1, 201)],
                                      "SUBJID": [f"INV{i:04d}" for i in range(1, 201)]}), dm)
-            prog = src / "bnt162-01/spec/source/program/adam/adxx.txt"
-            prog.parent.mkdir(parents=True)
-            prog.write_text(program)
             return src
 
         cases = [
             ("clean", {}, []),
             ("a USUBJID of the data", {SPEC: "domain: ADXX\nfilter: RAW.USUBJID = 'ZZ-INVENTED-0001'\n"},
-             [f"{SPEC}: holds 1 subject identifier(s) of the submitted data"]),
-            ("a program copied into a comment", {SPEC: f"domain: ADXX\n# {program}\n"},
-             # 24 words: 13 runs of 12, the first in sorted order starting at "and".
-             [f"{SPEC}: 13 run(s) of 12 words copied from a sponsor program or define, e.g. "
-              "'and the invented visit is the first then set the invented analysis'"]),
-            ("a program copied into an expression", {SPEC: f"domain: ADXX\nfilter: \"{program}\"\n"}, []),
+             [f"{SPEC}:2: holds 1 subject identifier(s) of the submitted data"]),
+            ("two, the first on line 3", {SPEC: "domain: ADXX\n#\n# INV0007 and ZZ-INVENTED-0002\n"},
+             [f"{SPEC}:3: holds 2 subject identifier(s) of the submitted data"]),
         ]
         for label, files, expected in cases:
             with self.subTest(case=label):
-                self.assertEqual(self.errors(files, source), expected, label)
+                errors = self.errors(files, source)
+                self.assertEqual(errors, expected, label)
+                self.assertFalse(any("INV" in e for e in errors), "an identifier in a message")
+
+
+class ProgramCitations(unittest.TestCase):
+    """phmpt/data/programs.csv cites each sponsor program as data/sources.csv cites a dataset."""
+
+    def test_every_program_is_cited_by_zip_member_and_size(self):
+        import csv
+
+        import yaml
+
+        rows = list(csv.DictReader((REPO / "phmpt/data/programs.csv").read_text().splitlines()))
+        self.assertEqual(list(rows[0]), ["study", "cut", "zip", "member", "bytes"])
+        studies = yaml.safe_load((REPO / "phmpt/studies.yaml").read_text())
+        zips = set((REPO / "phmpt/data/zips.txt").read_text().split())
+        for r in rows:
+            with self.subTest(member=r["member"]):
+                self.assertIn(r["cut"], studies[r["study"]]["cuts"])
+                self.assertIn(r["zip"], zips)
+                self.assertGreater(int(r["bytes"]), 0)
+                self.assertRegex(r["member"], r"[-_]A[-_]P[-_].*\.txt$")
+        self.assertEqual(len({(r["study"], r["member"]) for r in rows}), len(rows), "a program cited twice")
+
+    def test_the_kit_keeps_them_where_the_gate_refuses_them(self):
+        spec = importlib.util.spec_from_file_location("fetch_phmpt", REPO / "phmpt/scripts/fetch_phmpt.py")
+        kit = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(kit)
+        r = {"study": "bnt162-01", "member": "invented_A_P_adxx.txt"}
+        self.assertEqual(kit.program_path(r).relative_to(REPO).as_posix(), PROGRAM)
+        self.assertTrue(gate.DENIED_FOLDER.match(PROGRAM))
+        ignored = subprocess.run(["git", "-C", str(REPO), "check-ignore", "-q", PROGRAM])
+        if ignored.returncode == 128:
+            self.skipTest("not a git work tree")
+        self.assertEqual(ignored.returncode, 0, "phmpt/.gitignore does not ignore the fetched programs")
+
+
+class PrePushHook(unittest.TestCase):
+    """.github/hooks/pre-push runs the gate on the work tree and stops the push on a violation."""
+
+    def run_hook(self, files: dict) -> subprocess.CompletedProcess:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bundle(root, {".github/hooks/pre-push": (REPO / ".github/hooks/pre-push").read_text(),
+                          ".github/scripts/check_phmpt_bundle.py": (HERE / f"{_name}.py").read_text(),
+                          "phmpt/.gitignore": (REPO / "phmpt/.gitignore").read_text(), **files})
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            return subprocess.run(["sh", ".github/hooks/pre-push", "origin", "url"], cwd=root, input="",
+                                  capture_output=True, text=True)
+
+    def test_a_clean_bundle_passes_without_fetched_inputs(self):
+        r = self.run_hook({})
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("no --source", r.stdout)
+
+    def test_a_violation_stops_the_push(self):
+        r = self.run_hook({"phmpt/notes.md": "x\n"})
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("phmpt/notes.md: not in the publication allowlist", r.stdout)
+
+    def test_fetched_programs_are_checked(self):
+        r = self.run_hook({PROGRAM: "data x; set y; if the invented flag is yes then output; run;\n",
+                           SPEC: "domain: ADXX\n# data x set y if the invented flag is yes then output run\n"})
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn(f"{SPEC}:2: 2 run(s) of 12 words also in the sponsor program", r.stdout)
+        self.assertIn("1 fetched programs, 0 fetched defines, 0 fetched DMs", r.stdout)
 
 
 if __name__ == "__main__":
