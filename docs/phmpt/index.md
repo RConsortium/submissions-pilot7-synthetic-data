@@ -144,9 +144,9 @@ Apart from yamaa, each received define was checked against the datasets released
 
     ---
 
-    Each pull request that changes the reproduction fetches every received define and the mRNA-1273-P201 and BNT162-01 datasets from PHMPT, reruns them, and requires the published result: 70 of the 192 findings. The review page marks which.
+    Each pull request that changes the reproduction fetches every received define and the mRNA-1273-P201 and BNT162-01 datasets from PHMPT, reruns them, and requires the published result: 70 of the 192 findings. Once a week, and on demand, a run of one job per cut does the same for every cut, the mRNA-1273-P301 and C4591001 datasets included: all 192. The review page marks which.
 
-    [`phmpt-check.yml`](https://github.com/RConsortium/submissions-pilot7-synthetic-data/blob/main/.github/workflows/phmpt-check.yml)
+    [`phmpt-check.yml`](https://github.com/RConsortium/submissions-pilot7-synthetic-data/blob/main/.github/workflows/phmpt-check.yml) and [`phmpt-rerun.yml`](https://github.com/RConsortium/submissions-pilot7-synthetic-data/blob/main/.github/workflows/phmpt-rerun.yml)
 
 -   **Rerun on your machine**
 
@@ -183,7 +183,7 @@ Apart from yamaa, each received define was checked against the datasets released
 | Human review | The project owner sets the scope and the comparison rules, decides how each kind of difference is reported ([owner decisions](https://github.com/RConsortium/submissions-pilot7-synthetic-data/blob/main/phmpt/DECISIONS.md)), and reviews and merges every change in Pilot 7 through a pull request. Reviewers check single findings and record their assessment on the [review page](review/index.md). |
 | AI drafting | AI agents (Claude) drafted the specifications, the fetch, verify and define scripts, the recorded reason for each difference and these pages: until 2026-11-27 in a private development repository, now frozen, and since then in Pilot 7. Their output is a draft until a person reviews it. |
 | Engine execution | yamaa, at the commit pinned in `yamaa.lock` (`ac826f0`), executes each specification on the submitted SDTM and composes each define from the specifications and the reproduced-mode layer. |
-| Automated checks | Scripts compare every output with the submitted dataset or the received define and record the result; the publication gate checks every PHMPT file in Pilot 7; CI reruns part of the reproduction from PHMPT on each change. |
+| Automated checks | Scripts compare every output with the submitted dataset or the received define and record the result; the publication gate checks every PHMPT file in Pilot 7; CI reruns part of the reproduction from PHMPT on each change, and all of it weekly. |
 
 ## Tools
 
@@ -196,5 +196,5 @@ Apart from yamaa, each received define was checked against the datasets released
 | `scripts/site/collect_results.py`, `scripts/site/publish.py` | Collect the run reports into `data/reproduction/`, then write `evidence.json` and these pages from them. |
 | `scripts/site/check_verdicts.py` | Compare a fresh run's reports with the recorded verdicts. |
 | Publication gate: `.github/scripts/check_phmpt_bundle.py` | Check every PHMPT file in Pilot 7: an allowlist, ASCII text, the closed evidence schema, the placeholder for every submission method and description in a spec, no subject identifier, and, run with the fetched inputs, no 12-word run copied from them. |
-| GitHub Actions | On each pull request: run the gate, check that the pages match `data/reproduction/`, and rerun every define and the mRNA-1273-P201 and BNT162-01 datasets from PHMPT (`ci` in `studies.yaml`). |
+| GitHub Actions | On each pull request: run the gate, check that the pages match `data/reproduction/`, and rerun every define and the mRNA-1273-P201 and BNT162-01 datasets from PHMPT (`ci` in `studies.yaml`). Weekly and on demand: rerun every cut from PHMPT, one job per cut (`phmpt-rerun.yml`). |
 | GitHub Discussions | Record review assessments. |

@@ -1471,7 +1471,7 @@ def responsibilities_and_tools(meta: dict) -> list[str]:
         "reproduced-mode layer. |",
         "| Automated checks | Scripts compare every output with the submitted dataset or the received define and "
         "record the result; the publication gate checks every PHMPT file in Pilot 7; CI reruns part of the "
-        "reproduction from PHMPT on each change. |", "",
+        "reproduction from PHMPT on each change, and all of it weekly. |", "",
         "## Tools", "",
         "| Tool | Purpose |", "| --- | --- |",
         "| [yamaa](https://elong0527.github.io/yamaa/) | Resolve and execute the YAML specifications; compose "
@@ -1493,7 +1493,8 @@ def responsibilities_and_tools(meta: dict) -> list[str]:
         "description in a spec, no subject identifier, and, run with the fetched inputs, no 12-word run copied "
         "from them. |",
         "| GitHub Actions | On each pull request: run the gate, check that the pages match `data/reproduction/`, "
-        f"and rerun every define and the {' and '.join(ci_titles())} datasets from PHMPT (`ci` in `studies.yaml`). |",
+        f"and rerun every define and the {' and '.join(ci_titles())} datasets from PHMPT (`ci` in `studies.yaml`). "
+        "Weekly and on demand: rerun every cut from PHMPT, one job per cut (`phmpt-rerun.yml`). |",
         "| GitHub Discussions | Record review assessments. |", ""]
 
 
@@ -1537,6 +1538,7 @@ def what_it_shows(adam: dict) -> list[str]:
 # numbers beside the marks, has a legend, and has its full table on results.md.
 
 REPO_ACTIONS = f"{PILOT7}/blob/main/.github/workflows/phmpt-check.yml"
+REPO_RERUN = f"{PILOT7}/blob/main/.github/workflows/phmpt-rerun.yml"
 STATUS = {  # dataset_status -> (css class, legend label)
     "full": ("phmpt-c-full", "Fully reproduced, every input released"),
     "partial": ("phmpt-c-partial", "Fully reproduced where its input was released"),
@@ -1786,18 +1788,29 @@ def open_items(adam: dict, define: dict) -> list[str]:
     return [f"- {x}" for x in out] + [""]
 
 
-def ci_titles() -> list[str]:
-    """The studies whose datasets CI reruns from PHMPT (`ci: true` in studies.yaml)."""
-    return [v["title"] for v in studies_info().values() if v.get("ci")]
+def ci_titles(ci: bool = True) -> list[str]:
+    """The studies whose datasets CI reruns from PHMPT on each pull request (`ci: true` in studies.yaml), or
+    with ci=False the others."""
+    return [v["title"] for v in studies_info().values() if bool(v.get("ci")) == ci]
+
+
+def rerun(study: str, kind: str = "dataset") -> str:
+    """Who reruns a finding from PHMPT (evidence.json `ci`, one of check_phmpt_bundle.RERUN).
+
+    "pull-request": a define finding, or a dataset of a study with `ci: true` in studies.yaml. phmpt-check
+    reruns it on each pull request that changes the reproduction, and phmpt-rerun weekly.
+    "weekly": any other dataset. phmpt-rerun reruns every cut with specs, once a week and on demand.
+    "local" (a reviewer reruns it) would mark a finding phmpt-rerun leaves out; it leaves none out."""
+    return "pull-request" if kind != "dataset" or studies_info()[study].get("ci") else "weekly"
 
 
 def index_page(adam: dict, define: dict, module5: dict) -> str:
     meta = adam["meta"]
-    ci = {k for k, v in studies_info().items() if v.get("ci")}
-    ci_all = [(key, r) for key, st, cut, r in all_rows(adam)] + [
-        (key, None) for key in adam["studies"] for rep in define["studies"][key].values()
+    ci_all = [rerun(key) for key, st, cut, r in all_rows(adam)] + [
+        rerun(key, "define") for key in adam["studies"] for rep in define["studies"][key].values()
         for _ in [None, *rep["gaps"]]]
-    ci_n = sum(1 for key, r in ci_all if r is None or key in ci)
+    ci_n = ci_all.count("pull-request")
+    weekly_n = ci_n + ci_all.count("weekly")
     t = scope_totals(scope_items(adam))
     n_studies = len(module5["studies"])
     with_data = sum(1 for s in module5["studies"].values() if s["files"].get("adam"))
@@ -1867,8 +1880,11 @@ def index_page(adam: dict, define: dict, module5: dict) -> str:
          "-   **Rerun in CI**", "", "    ---", "",
          f"    Each pull request that changes the reproduction fetches every received define and the "
          f"{' and '.join(ci_titles())} datasets from PHMPT, reruns them, and requires the published result: "
-         f"{ci_n} of the {len(ci_all)} findings. The review page marks which.", "",
-         f"    [`phmpt-check.yml`]({REPO_ACTIONS})", "",
+         f"{ci_n} of the {len(ci_all)} findings. Once a week, and on demand, a run of one job per cut does the "
+         f"same for every cut, the {' and '.join(ci_titles(False))} datasets included: "
+         + (f"all {weekly_n}" if weekly_n == len(ci_all) else f"{weekly_n} of the {len(ci_all)}")
+         + ". The review page marks which.", "",
+         f"    [`phmpt-check.yml`]({REPO_ACTIONS}) and [`phmpt-rerun.yml`]({REPO_RERUN})", "",
          "-   **Rerun on your machine**", "", "    ---", "",
          "    Fetch a study from phmpt.org and rerun it with one script. Its header says what you need.", "",
          f"    {runner()}", "", "</div>", "",

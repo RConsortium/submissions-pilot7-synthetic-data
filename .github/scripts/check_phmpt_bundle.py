@@ -101,8 +101,12 @@ ID_PATTERNS = [re.compile(p) for p in (
 
 # The closed shape of evidence.json. A dict lists every key it may hold
 # ("*" for a map with free keys); a list holds items of its one shape; a
-# tuple is one of several shapes; a type is a leaf.
+# tuple is one of several shapes; a frozenset is a closed set of strings; a
+# type is a leaf.
 _INT, _STR, _BOOL = int, str, bool
+# Who reruns a finding from PHMPT: phmpt-check on each pull request that changes its reproduction (and
+# phmpt-rerun weekly), phmpt-rerun weekly and on demand only, or nobody but a reviewer.
+RERUN = frozenset({"pull-request", "weekly", "local"})
 _COUNTS = {"*": _INT}
 _DATASET = {
     "dataset": _STR, "verdict": _STR, "spec": _STR, "spec_lines": _INT, "layers": [_STR],
@@ -140,9 +144,10 @@ EVIDENCE = {
                        "datasets": [_DATASET], "define": (_DEFINE, None)}},
     }},
     "findings": [{"id": _STR, "kind": _STR, "study": _STR, "cut": _STR, "dataset": (_STR, None),
-                  "verdict": _STR, "claim": _STR, "page": _STR, "ci": _BOOL, "reproduce": [_STR]}],
+                  "verdict": _STR, "claim": _STR, "page": _STR, "ci": RERUN, "reproduce": [_STR]}],
 }
-SCHEMA_VERSION = 2  # 2 (2026-11-28): meta.define, the provenance of the define results
+SCHEMA_VERSION = 3  # 2 (2026-11-28): meta.define, the provenance of the define results;
+# 3 (2026-11-28): a finding's `ci` names who reruns it (RERUN), no longer whether CI does (a bool)
 
 
 class Row:
@@ -176,6 +181,8 @@ def shape_errors(value, shape, where="evidence.json") -> list[str]:
             if alt is None and value is None or alt is not None and not shape_errors(value, alt, where):
                 return []
         return [f"{where}: {type(value).__name__} matches none of its allowed shapes"]
+    if isinstance(shape, frozenset):
+        return [] if isinstance(value, str) and value in shape else [f"{where}: not one of {', '.join(sorted(shape))}"]
     if isinstance(shape, dict):
         if not isinstance(value, dict):
             return [f"{where}: expected an object"]
