@@ -14,10 +14,8 @@
 #
 # What a job fetches and writes is participant-level data or derived from it,
 # so it stays on the runner: nothing is cached, uploaded or printed beyond
-# counts and verdicts. The yamaa wheel for phmpt/yamaa.lock is restored from
-# the cache that ci.yml fills on main; the `yamaa` job (phmpt-check.yml,
-# build-only) only looks it up, and builds it once if the cache dropped it
-# (GitHub drops an entry unused for 7 days).
+# counts and verdicts. yamaa is the release phmpt/yamaa.lock pins, installed
+# from PyPI.
 #
 # Each runner has 4 CPUs, 16 GB of memory and a 6-hour limit. studies.yaml
 # `partitions` keep the largest datasets within the memory. The largest SAS
@@ -56,21 +54,13 @@ jobs:
     timeout-minutes: 10
     outputs:
       matrix: ${{ steps.matrix.outputs.matrix }}
-      key: ${{ steps.lock.outputs.key }}
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
           sparse-checkout: |
             /phmpt/studies.yaml
-            /phmpt/yamaa.lock
           sparse-checkout-cone-mode: false
-      - name: Read the yamaa commit in phmpt/yamaa.lock
-        id: lock
-        # The key phmpt-check.yml's yamaa job saves the wheel under.
-        run: |
-          commit=$(awk '/^commit:/{print $2}' phmpt/yamaa.lock)
-          echo "key=phmpt-yamaa-wheel-$commit-ubuntu-24.04-py3.12" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -103,15 +93,9 @@ jobs:
           print('matrix=' + json.dumps({'include': include}))
           PY
 
-  # Looks the wheel up (seconds); builds and caches it only when the cache lacks it.
-  yamaa:
-    uses: ./.github/workflows/phmpt-check.yml
-    with:
-      build-only: true
-
   rerun:
     name: ${{ matrix.study }} ${{ matrix.cut }}
-    needs: [setup, yamaa]
+    needs: setup
     runs-on: ubuntu-24.04
     timeout-minutes: 330
     strategy:
@@ -150,14 +134,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Restore the yamaa wheel
-        uses: actions/cache/restore@v4
-        with:
-          path: .build/yamaa-wheels
-          key: ${{ needs.setup.outputs.key }}
-          fail-on-cache-miss: true
-      - name: Install yamaa and the kit
-        run: python -m pip install ../.build/yamaa-wheels/*.whl -r requirements.txt
+      - name: Install the yamaa release in yamaa.lock and the kit
+        run: python -m pip install "yamaa==$(awk '/^version:/{print $2}' yamaa.lock)" -r requirements.txt
       - name: Fetch the cut
         # A file fetched before is kept, so a retry after a network error reads only what is missing.
         run: |

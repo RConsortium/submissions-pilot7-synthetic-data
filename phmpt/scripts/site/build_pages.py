@@ -137,6 +137,13 @@ def cut_rows(adam: dict):
 
 
 # ---------------------------------------------------------------- what each dataset reads
+def engine(meta: dict) -> str:
+    """The yamaa that produced the results: its release and the commit of the release tag
+    (`yamaa_version` and `yamaa_commit` of data/reproduction/*.json, from yamaa.lock)."""
+    commit = f"`{meta['yamaa_commit']}`"
+    return f"yamaa {meta['yamaa_version']} ({commit})" if meta.get("yamaa_version") else f"yamaa {commit}"
+
+
 @functools.lru_cache(maxsize=None)
 def studies_info() -> dict:
     return yaml.safe_load((ROOT / "studies.yaml").read_text())
@@ -739,7 +746,7 @@ def study_page(key: str, st: dict, define: dict, meta: dict) -> str:
     defect = any(r["verdict"] in (RESULT_DEFECT) for rows in st["cuts"].values() for r in rows)
     L = [f"# {st['title']}", "",
          f"**{st['sponsor']}**, {info['product']}. {' '.join(info.get('about', '').split())}", "",
-         f"Specs: [`phmpt/{st['dir']}`]({TREE}/{st['dir']}) - yamaa `{meta['yamaa_commit']}` - "
+         f"Specs: [`phmpt/{st['dir']}`]({TREE}/{st['dir']}) - {engine(meta)} - "
          f"results collected {meta['collected']} - terms: [glossary]({g}glossary.md)", ""]
     L += ["Submitted data, programs and defines are not published here. To rerun this study from PHMPT, "
               f"follow {runner()}: `sh phmpt/reproduce.sh setup`, then `sh phmpt/reproduce.sh {key}`.", ""]
@@ -859,7 +866,7 @@ def study_page(key: str, st: dict, define: dict, meta: dict) -> str:
 def findings_index(adam: dict, define: dict) -> str:
     meta = adam["meta"]
     L = ["# Reproduction findings", "",
-         f"yamaa `{meta['yamaa_commit']}` - collected {meta['collected']} - terms: [glossary](../glossary.md)", "",
+         f"{engine(meta)} - collected {meta['collected']} - terms: [glossary](../glossary.md)", "",
          "Two questions, answered separately for every cut that has specs:", "",
          "- **ADaM datasets.** Does the yamaa spec, run on the submitted SDTM, reproduce the submitted "
          "ADaM dataset cell for cell? (`scripts/reproduce.py verify`, with `scripts/verify_compare.py`: rows keyed, "
@@ -1466,7 +1473,7 @@ def responsibilities_and_tools(meta: dict) -> list[str]:
         "| AI drafting | AI agents (Claude) drafted the specifications, the fetch, verify and define scripts, the "
         "recorded reason for each difference and these pages: until 2026-11-27 in a private development "
         "repository, now frozen, and since then in Pilot 7. Their output is a draft until a person reviews it. |",
-        f"| Engine execution | yamaa, at the commit pinned in `yamaa.lock` (`{meta['yamaa_commit']}`), executes each "
+        f"| Engine execution | {engine(meta)}, the release pinned in `yamaa.lock`, executes each "
         "specification on the submitted SDTM and composes each define from the specifications and the "
         "reproduced-mode layer. |",
         "| Automated checks | Scripts compare every output with the submitted dataset or the received define and "
@@ -1834,7 +1841,7 @@ def index_page(adam: dict, define: dict, module5: dict) -> str:
          "result with what the sponsor submitted. This page tells what was done and what was found; each chart links "
          "to the evidence behind it. Every result is a draft pending human review.", "",
          *tiles(adam, define),
-         f"yamaa `{meta['yamaa_commit']}`, results collected {meta['collected']}. Terms: [glossary](glossary.md).", "",
+         f"{engine(meta)}, results collected {meta['collected']}. Terms: [glossary](glossary.md).", "",
          "## What was attempted", "",
          f"Of the {n_studies} studies FDA released on PHMPT, {with_data} include ADaM datasets: {t['datasets']} datasets "
          f"in {ncuts} deliverables, each given a yamaa spec. Before any comparison, an "
@@ -1907,7 +1914,7 @@ def results_page(adam: dict, define: dict, module5: dict) -> str:
     """results.md: the overview's numbers as tables."""
     meta = adam["meta"]
     L = ["# Results tables", "",
-         f"yamaa `{meta['yamaa_commit']}`, results collected {meta['collected']}. The [overview](index.md) shows "
+         f"{engine(meta)}, results collected {meta['collected']}. The [overview](index.md) shows "
          "these results as charts; terms are in the [glossary](glossary.md).", "",
          "## Key findings", "",
          *key_findings(adam, define, module5), "",

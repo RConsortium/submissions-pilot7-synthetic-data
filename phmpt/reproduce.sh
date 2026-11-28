@@ -2,16 +2,16 @@
 # Rerun the PHMPT reproduction from the files FDA released on phmpt.org and
 # compare your results with the ones published on the Pilot 7 site.
 #
-# Needs Python 3.12, git, a Rust toolchain (https://rustup.rs) to build
-# yamaa, 15 GB of memory, a few GB of free disk and network access to
-# PHMPT's storage. Only the zip members a spec reads are downloaded, and
-# files fetched before are kept, so a rerun downloads only what is missing
-# (python scripts/reproduce.py fetch --refresh downloads them again).
+# Needs Python 3.12, 15 GB of memory, a few GB of free disk and network
+# access to PyPI and to PHMPT's storage. Only the zip members a spec reads
+# are downloaded, and files fetched before are kept, so a rerun downloads
+# only what is missing (python scripts/reproduce.py fetch --refresh
+# downloads them again).
 #
 # In a clone of github.com/RConsortium/submissions-pilot7-synthetic-data:
 #
-#   sh phmpt/reproduce.sh setup      once: build yamaa at yamaa.lock and
-#                                    install the kit into .local-run/venv
+#   sh phmpt/reproduce.sh setup      once: install the yamaa release in
+#                                    yamaa.lock and the kit into .local-run/venv
 #   sh phmpt/reproduce.sh <study>    fetch, define, verify, then compare
 #                                    with the published results
 #   sh phmpt/reproduce.sh all        every study, one after another
@@ -52,20 +52,14 @@ usage() {
 }
 
 setup() {
-    command -v cargo >/dev/null || { echo "setup needs a Rust toolchain: https://rustup.rs" >&2; exit 1; }
-    commit=$(awk '/^commit:/{print $2}' yamaa.lock)
-    [ -d .local-run/yamaa ] || git clone https://github.com/elong0527/yamaa .local-run/yamaa
-    git -C .local-run/yamaa fetch -q origin
-    git -C .local-run/yamaa checkout -q "$commit"
+    version=$(awk '/^version:/{print $2}' yamaa.lock)
     "${PYTHON:-python3.12}" -m venv "$venv"
-    "$py" -m pip install -q maturin==1.9.6
-    rm -rf .local-run/yamaa/python/wheels
-    (cd .local-run/yamaa/python && "$kit/$venv/bin/maturin" build --release -i "$kit/$py" -o wheels)
-    "$py" -m pip install -q .local-run/yamaa/python/wheels/*.whl
+    "$py" -m pip install -q "yamaa==$version"
     # zipfile-deflate64 0.2.0 does not compile with current Apple clang without this flag.
     [ "$(uname)" != Darwin ] || CFLAGS="-Dfdopen=fdopen" "$py" -m pip install -q zipfile-deflate64
     "$py" -m pip install -q -r requirements.txt
-    "$py" -c "import yamaa" && echo "setup done: yamaa $commit in $venv"
+    "$py" -c "import yamaa; assert yamaa.info()['version'] == '$version', yamaa.info()" &&
+        echo "setup done: yamaa $version in $venv"
 }
 
 # Run one step of a study; on failure, say which and go on with the next.
