@@ -46,9 +46,12 @@ DEFECTS = {
                        "character; yamaa writes the OID without it (owner decision D398, elong0527/yamaa#4935)",
 }
 
-# ARM 1.0 published AnalysisReason and AnalysisPurpose terms (DEFINE-31).
-ARM_TERMS = {"SPECIFIED IN PROTOCOL", "SPECIFIED IN SAP", "DATA DRIVEN", "REQUESTED BY REGULATORY AGENCY",
-             "PRIMARY OUTCOME MEASURE", "SECONDARY OUTCOME MEASURE", "EXPLORATORY OUTCOME MEASURE"}
+# ARM 1.0 published terms (DEFINE-31), by the attribute that takes them: a reason
+# term in AnalysisPurpose, or a purpose term in AnalysisReason, is not a published term.
+ARM_TERMS = {
+    "Reason": {"SPECIFIED IN PROTOCOL", "SPECIFIED IN SAP", "DATA DRIVEN", "REQUESTED BY REGULATORY AGENCY"},
+    "Purpose": {"PRIMARY OUTCOME MEASURE", "SECONDARY OUTCOME MEASURE", "EXPLORATORY OUTCOME MEASURE"},
+}
 
 # Elements that belong only to received datasets this repo has no spec for
 # are neither defects nor unexplained: they are coverage still to build.
@@ -194,8 +197,8 @@ def classify(cls, oid, diff, repeated):
     if (cls == "CodeList" and oid in repeated
             and re.search(r"/CodeList/(EnumeratedItem|CodeListItem)@OrderNumber: '\d+' vs None$", diff)):
         return "repeated-order"
-    m = re.search(r"arm:AnalysisResult@Analysis(?:Reason|Purpose): ('.*') vs '.*'$", diff)
-    if m and ast.literal_eval(m.group(1)) not in ARM_TERMS:
+    m = re.search(r"arm:AnalysisResult@Analysis(Reason|Purpose): ('.*') vs '.*'$", diff)
+    if m and ast.literal_eval(m.group(2)) not in ARM_TERMS[m.group(1)]:
         return "arm-terms"
     if cls == "arm:ResultDisplay" and ("(empty)" in diff or re.search(
             r"arm:(Documentation|ProgrammingCode): present on one side only$", diff)):
