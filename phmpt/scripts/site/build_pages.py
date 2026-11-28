@@ -1697,28 +1697,38 @@ def cuts_chart(adam: dict) -> list[str]:
 
 
 def define_chart(define: dict) -> list[str]:
+    """Received Define-XML elements by class: reproduced byte for byte, differing only by a defect of the
+    submitted define (gap_only), or differing otherwise (not reproduced: unexplained, or on one side only)."""
     agg: dict = {}
     for cuts in define["studies"].values():
         for rep in cuts.values():
             nospec = rep.get("no_spec_elements", {})
             for cls, v in rep["classes"].items():
-                a = agg.setdefault(cls, [0, 0])
+                a = agg.setdefault(cls, [0, 0, 0])
                 a[0] += v["submitted"] - nospec.get(cls, 0)
                 a[1] += v["match"]
+                a[2] += v["gap_only"]
     biggest = max(a[0] for a in agg.values())
+    missed = sum(n - same - gap for n, same, gap in agg.values())
     rows = []
-    for cls, (n, same) in sorted(agg.items(), key=lambda kv: -kv[1][0]):
-        other = n - same
+    for cls, (n, same, gap) in sorted(agg.items(), key=lambda kv: -kv[1][0]):
+        other = n - same - gap
+        label = CLASS_LABELS.get(cls, cls)
         parts = [("phmpt-c-full", same, f"Byte for byte: {same:,}"),
-                 ("phmpt-c-defect", other, f"Differ only by a defect of the submitted define: {other:,}")]
-        rows.append(chart_row(esc(CLASS_LABELS.get(cls, cls)),
-                              bar(parts, f"{CLASS_LABELS.get(cls, cls)}: {same:,} of {n:,} byte for byte, {other:,} "
-                                  "differ only by a defect of the submitted define", n / biggest),
-                              f"<strong>{n:,}</strong>" + (f"<br><small>{other:,} by a defect</small>" if other else "")))
-    return figure("Received Define-XML elements by class, all reproduced",
-                  [legend([("phmpt-c-full", "Reproduced byte for byte"),
-                           ("phmpt-c-defect", "Reproduced except a defect of the submitted define")]),
-                   '<div class="phmpt-rows">', *rows, "</div>"],
+                 ("phmpt-c-defect", gap, f"Differ only by a defect of the submitted define: {gap:,}"),
+                 ("phmpt-c-open", other, f"Differ otherwise, not reproduced: {other:,}")]
+        notes = [f"{gap:,} by a defect"] * bool(gap) + [f"{other:,} not reproduced"] * bool(other)
+        rows.append(chart_row(esc(label),
+                              bar(parts, f"{label}: {same:,} of {n:,} byte for byte, {gap:,} differ only by a "
+                                  "defect of the submitted define" + f", {other:,} differ otherwise" * bool(other),
+                                  n / biggest),
+                              f"<strong>{n:,}</strong>" + "".join(f"<br><small>{x}</small>" for x in notes)))
+    keys = [("phmpt-c-full", "Reproduced byte for byte"),
+            ("phmpt-c-defect", "Reproduced except a defect of the submitted define")]
+    keys += [("phmpt-c-open", "Not reproduced: differs otherwise")] * bool(missed)
+    title = ("Received Define-XML elements by class, all reproduced" if not missed else
+             f"Received Define-XML elements by class, {missed:,} not reproduced")
+    return figure(title, [legend(keys), '<div class="phmpt-rows">', *rows, "</div>"],
                   "Bar length is the number of received elements of datasets with a spec, over every define.")
 
 
