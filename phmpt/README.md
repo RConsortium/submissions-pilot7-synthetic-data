@@ -27,7 +27,7 @@ Follow [`reproduce.sh`](reproduce.sh): its header says what you need and
 what to run. In short, from the root of this repository:
 
 ```sh
-sh phmpt/reproduce.sh setup              # once: build yamaa at yamaa.lock, install the kit
+sh phmpt/reproduce.sh setup              # once: install yamaa (yamaa.lock) and the kit
 sh phmpt/reproduce.sh mrna-1273-p201     # fetch, define, verify, compare with the published results
 ```
 

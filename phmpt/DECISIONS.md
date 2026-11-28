@@ -162,9 +162,18 @@ was never received. *Files:* `data/differences.yaml` (`missing_input`).
 (150 rows). No dataset is on hold now. *Files:* `data/differences.yaml`
 (`hold`).
 
+**The engine is a yamaa release** (2026-11-28). *Scope:* every result.
+`yamaa.lock` names a released yamaa version and the commit of its release
+tag; `reproduce.sh setup` and CI install that version from PyPI instead of
+building a commit with Rust. The first release pinned is 0.9.0 (tag commit
+`d8c6947`), which replaced main at `ac826f0`; every study was rerun with it,
+and the pages name the version and the commit with the results. *Files:*
+`yamaa.lock`, `reproduce.sh`, `.github/workflows/phmpt-check.yml`,
+`scripts/site/collect_results.py`.
+
 **Status is generated, not hand-kept.** *Scope:* every result. Since
 2026-11-24, `data/reproduction/*.json` is generated from the run reports by
-`scripts/reproduce.py site`, and the engine commit is pinned in `yamaa.lock`.
+`scripts/reproduce.py site`, and the engine is pinned in `yamaa.lock`.
 The hand-kept verdict record (`data/status.json`) was retired then. This entry records how the repository works, not a
 dated owner decision. *Files:*
 `data/reproduction/`, `scripts/site/collect_results.py`, `yamaa.lock`.

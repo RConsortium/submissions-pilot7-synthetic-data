@@ -11,7 +11,7 @@ FDA released the submitted SDTM, ADaM and Define-XML of 4 COVID-19 vaccine trial
 </div>
 <!-- phmpt-headline:end -->
 
-yamaa `ac826f0`, results collected 2026-11-27. Terms: [glossary](glossary.md).
+yamaa 0.9.0 (`d8c6947`), results collected 2026-11-28. Terms: [glossary](glossary.md).
 
 ## What was attempted
 
@@ -182,7 +182,7 @@ Apart from yamaa, each received define was checked against the datasets released
 | --- | --- |
 | Human review | The project owner sets the scope and the comparison rules, decides how each kind of difference is reported ([owner decisions](https://github.com/RConsortium/submissions-pilot7-synthetic-data/blob/main/phmpt/DECISIONS.md)), and reviews and merges every change in Pilot 7 through a pull request. Reviewers check single findings and record their assessment on the [review page](review/index.md). |
 | AI drafting | AI agents (Claude) drafted the specifications, the fetch, verify and define scripts, the recorded reason for each difference and these pages: until 2026-11-27 in a private development repository, now frozen, and since then in Pilot 7. Their output is a draft until a person reviews it. |
-| Engine execution | yamaa, at the commit pinned in `yamaa.lock` (`ac826f0`), executes each specification on the submitted SDTM and composes each define from the specifications and the reproduced-mode layer. |
+| Engine execution | yamaa 0.9.0 (`d8c6947`), the release pinned in `yamaa.lock`, executes each specification on the submitted SDTM and composes each define from the specifications and the reproduced-mode layer. |
 | Automated checks | Scripts compare every output with the submitted dataset or the received define and record the result; the publication gate checks every PHMPT file in Pilot 7; CI reruns part of the reproduction from PHMPT on each change, and all of it weekly. |
 
 ## Tools

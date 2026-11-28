@@ -1,6 +1,6 @@
 # Reproduction findings
 
-yamaa `ac826f0` - collected 2026-11-27 - terms: [glossary](../glossary.md)
+yamaa 0.9.0 (`d8c6947`) - collected 2026-11-28 - terms: [glossary](../glossary.md)
 
 Two questions, answered separately for every cut that has specs:
 
@@ -44,15 +44,15 @@ Each cut's spec is the executable reproduction. A later cut of a study is a **la
 | mRNA-1273-P301 s3 | 25 | 0 | 61,338 |
 | mRNA-1273-P301 s5 | 19 | 3 | 27,620 |
 | mRNA-1273-P301 s80 | 18 | 10 | 14,517 |
-| BNT162-01 27034 | 7 | 0 | 15,377 |
+| BNT162-01 27034 | 7 | 0 | 15,003 |
 | BNT162-01 125742 | 7 | 7 | 9,595 |
-| C4591001 s1 | 11 | 0 | 43,290 |
+| C4591001 s1 | 11 | 0 | 42,763 |
 | C4591001 s211-1mth | 11 | 11 | 879 |
 | C4591001 s135 | 11 | 11 | 962 |
-| C4591001 s211-6mth | 9 | 8 | 3,303 |
+| C4591001 s211-6mth | 9 | 8 | 3,292 |
 | C4591001 s1-supp | 4 | 4 | 1,354 |
 | C4591001 s6 | 2 | 1 | 785 |
-| C4591001 s1-safety-fa-eff | 9 | 9 | 5,042 |
+| C4591001 s1-safety-fa-eff | 9 | 9 | 5,033 |
 | C4591001 s1-ia | 3 | 2 | 952 |
 
 Three tiers of inheritance keep each statement in one place:

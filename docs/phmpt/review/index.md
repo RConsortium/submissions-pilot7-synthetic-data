@@ -49,7 +49,7 @@ Follow
 its header says what you need. From the root of a clone of this repository:
 
 ```sh
-sh phmpt/reproduce.sh setup        # once: build yamaa at yamaa.lock, install the kit
+sh phmpt/reproduce.sh setup        # once: install yamaa (yamaa.lock) and the kit
 sh phmpt/reproduce.sh bnt162-01    # fetch, define, verify, compare with the published results
 ```
 

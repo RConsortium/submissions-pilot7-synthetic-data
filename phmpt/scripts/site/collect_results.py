@@ -188,17 +188,17 @@ def define_row(study: str, cut: str) -> dict:
     return rep
 
 
-def yamaa_commit() -> str:
-    for line in (ROOT / "yamaa.lock").read_text().splitlines():
-        if line.startswith("commit:"):
-            return line.split()[1][:7]
-    return "unknown"
+def yamaa_release() -> dict:
+    """The yamaa release in yamaa.lock: its version and the commit of its tag (7 characters, as the
+    pages show it)."""
+    lock = dict(line.split(":", 1) for line in (ROOT / "yamaa.lock").read_text().splitlines()
+                if line and not line.startswith("#"))
+    return {"version": lock["version"].strip(), "commit": lock["commit"].strip()[:7]}
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--reports", type=Path, default=ROOT / ".local-run/reports")
-    ap.add_argument("--yamaa-commit", default=None, help="default: yamaa.lock")
     ap.add_argument("--allow-missing", action="store_true",
                     help="write even if a spec has no report (it is recorded as not run)")
     args = ap.parse_args()
@@ -227,7 +227,14 @@ def main() -> int:
         print(f"{len(unrun)} specs have no report in {args.reports} (e.g. {unrun[0]}); nothing written. "
               "Collect after running every study, or pass --allow-missing.")
         return 1
-    meta = {"yamaa_commit": args.yamaa_commit or yamaa_commit(), "source_commit": head,
+    import yamaa
+
+    release = yamaa_release()
+    if yamaa.info()["version"] != release["version"]:
+        print(f"yamaa {yamaa.info()['version']} is installed; yamaa.lock pins {release['version']}: "
+              "collect with the release that ran (sh reproduce.sh setup)")
+        return 1
+    meta = {"yamaa_version": release["version"], "yamaa_commit": release["commit"], "source_commit": head,
             "collected": dt.date.today().isoformat()}
     out = ROOT / "data" / "reproduction"
     out.mkdir(parents=True, exist_ok=True)

@@ -1,6 +1,6 @@
 # Results tables
 
-yamaa `ac826f0`, results collected 2026-11-27. The [overview](index.md) shows these results as charts; terms are in the [glossary](glossary.md).
+yamaa 0.9.0 (`d8c6947`), results collected 2026-11-28. The [overview](index.md) shows these results as charts; terms are in the [glossary](glossary.md).
 
 ## Key findings
 
