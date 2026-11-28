@@ -242,7 +242,9 @@ class Received:
                     break
         value = value or flat
         if value != received:
-            self.deviations.append(f"{ar.get('OID')}: {attr} {received!r} written as {value!r}")
+            # The OID only: the received text is the sponsor's, and CI logs are public.
+            how = "with its spaces collapsed" if value == flat else "as a published ARM term"
+            self.deviations.append(f"{ar.get('OID')}: received {attr} written {how}")
         return value
 
     # Received comparators yamaa writes differently, recorded per run.

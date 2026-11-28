@@ -141,6 +141,23 @@ def read_for(name, path, sp, vc):
     return vc.read_input(path, columns=used_columns(sp, name, path), keep_time=name in linked_inputs(sp))
 
 
+def helper_failed(spec: Path, run, dest: Path) -> int:
+    """Say that a helper run failed, by its first rule only, and keep its issues beside its output.
+    A yamaa message can quote a data value, and CI logs are public."""
+    issues = run.issues.to_pylist()
+    where = dest.with_name(f"{spec.stem}-issues.json")
+    where.write_text(json.dumps(issues[:20], indent=2, default=str))
+    print(f"  helper {spec.name}: {run.status}: {(issues or [{}])[0].get('rule', '')} "
+          f"({len(issues)} issue(s) in {where.relative_to(ROOT)})")
+    return 2
+
+
+def say_error(cut, dataset, what, report: Path) -> None:
+    """One console line for a dataset that did not run: what failed (a rule or an exception type),
+    never the message, which can quote a data value (CI logs are public); the report keeps it."""
+    print(f"  {cut}/{dataset}: error: {what}; the reason is in {report.name}")
+
+
 def run_helper(study, cut, spec: Path) -> int:
     """Run one helper spec (whole-table, or in studies.yaml partitions) and save its output in the
     cut's work dir (child process)."""
@@ -176,10 +193,7 @@ def run_helper(study, cut, spec: Path) -> int:
                 run = yamaa.spec(str(spec)).run(inputs=inputs)
                 inputs.clear()
                 if run.status != "succeeded":
-                    first = (run.issues.to_pylist() or [{}])[0]
-                    print(f"  helper {spec.name}: {run.status}: {first.get('rule', '')} "
-                          f"{first.get('message', '')}"[:300])
-                    return 2
+                    return helper_failed(spec, run, dest)
                 out = run.output.to_arrow()
                 del run
                 writer = writer or pq.ParquetWriter(dest, out.schema)
@@ -195,9 +209,7 @@ def run_helper(study, cut, spec: Path) -> int:
     run = yamaa.spec(str(spec)).run(inputs=inputs)
     inputs.clear()
     if run.status != "succeeded":
-        first = (run.issues.to_pylist() or [{}])[0]
-        print(f"  helper {spec.name}: {run.status}: {first.get('rule', '')} {first.get('message', '')}"[:300])
-        return 2
+        return helper_failed(spec, run, dest)
     pq.write_table(run.output.to_arrow(), dest)
     print(f"  helper {spec.name}: {pq.ParquetFile(dest).metadata.num_rows:,} rows in {time.time() - t0:.0f} s "
           f"-> {dest.relative_to(ROOT)}")
@@ -241,7 +253,7 @@ def verify_one(study, cut, spec: Path, report: Path, partitions: int) -> int:
     except Exception as e:  # noqa: BLE001
         rep.update(status="error", reason=str(e)[:500])
         report.write_text(json.dumps(rep, indent=2, default=str))
-        print(f"  {cut}/{dataset}: error: {str(e)[:200]}")
+        say_error(cut, dataset, type(e).__name__, report)
         return 2
     inputs = {}
     for name, v in (sp.get("input") or {}).items():
@@ -263,7 +275,7 @@ def verify_one(study, cut, spec: Path, report: Path, partitions: int) -> int:
         rep.update(status="error", issues=issues[:20],
                    reason=f"{first.get('rule', '')}: {first.get('message', status)}".strip(": "))
         report.write_text(json.dumps(rep, indent=2, default=str))
-        print(f"  {cut}/{dataset}: error: {rep['reason'][:200]}")
+        say_error(cut, dataset, first.get("rule") or status, report)
         return 2
     cols = cmp["columns"].values()
     n_within = sum(c["within_tolerance"] for c in cols)
@@ -299,7 +311,7 @@ def cmd_verify(args):
                 report.write_text(json.dumps({"study": study, "cut": cut, "dataset": spec.stem.upper(),
                                               "spec": str(spec.relative_to(ROOT)), "status": "error",
                                               "reason": str(e)[:500]}, indent=2))
-                print(f"  {cut}/{spec.stem}: error: {str(e)[:200]}")
+                say_error(cut, spec.stem, type(e).__name__, report)
                 summary.append("error")
                 continue
             for h in hs:
