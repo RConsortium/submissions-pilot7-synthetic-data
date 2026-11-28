@@ -21,8 +21,10 @@ conversion, to compare the two in JMP.
 A file already at its repository path is kept, so a rerun reads only what is
 missing. A Parquet is kept when its row and column counts are the ones
 data/sources.csv records; an interrupted conversion has fewer rows or no
-footer and is fetched again. A define is kept when it exists: it is written
-as <name>.part and renamed once complete.
+footer and is fetched again. A define is kept when it parses as XML: it is
+written as <name>.part and renamed once complete, and a copy cut short by an
+older run that wrote in place does not parse. With jmp=True a JMP table is
+kept only when its original <path>.jmp is there too.
 refresh=True (`fetch --refresh`) fetches every file again; --out-data always
 does.
 
@@ -58,12 +60,21 @@ def dest_path(r, out_data=None) -> Path:
     return (Path(out_data) if out_data else ROOT) / r["path"]
 
 
-def present(r, dest) -> bool:
+def present(r, dest, jmp_original=False) -> bool:
     """True when dest already holds this source row's file (see the module docstring)."""
     if not dest.exists():
         return False
+    if r["format"] == "xml":
+        import xml.etree.ElementTree as ET
+        try:
+            ET.parse(dest)
+        except ET.ParseError:
+            return False
+        return True
     if r["format"] not in ("xpt", "jmp"):
         return True
+    if r["format"] == "jmp" and jmp_original and not dest.with_suffix(".jmp").exists():
+        return False
     import pyarrow.parquet as pq
     try:
         m = pq.ParquetFile(dest).metadata
@@ -85,7 +96,7 @@ def write_complete(dest, write):
 def fetch(scope, dataset=None, out_data=None, dry_run=False, jmp_files=False, refresh=False) -> int:
     rows = list(sources(scope, dataset))
     want = [r for r in rows if r["format"] in ("xpt", "jmp", "xml")]
-    keep = set() if refresh or out_data else {r["path"] for r in want if present(r, dest_path(r))}
+    keep = set() if refresh or out_data else {r["path"] for r in want if present(r, dest_path(r), jmp_files)}
     todo = [r for r in want if r["path"] not in keep]
     n = collections.Counter(r["format"] for r in todo)
     print(f"{n['xpt']} SAS transport files, {n['jmp']} JMP tables and {n['xml']} defines to fetch"
