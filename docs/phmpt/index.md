@@ -40,6 +40,18 @@ Each dataset went through the same five steps. AI agents drafted, yamaa executed
 <div class="phmpt-step" role="listitem"><span class="phmpt-role phmpt-role-human">Human review</span><strong>5. Decide and review</strong><span>Each difference gets a recorded reason and a dated owner decision; reviewers assess single findings.</span></div>
 </div>
 
+### What AI drafting was given
+
+For each cut, the AI agents (Claude) worked from what PHMPT released:
+
+- **The released SDTM datasets**: the data each spec runs on.
+- **The received ADaM Define-XML**: the variables, codelists, methods and where clauses to reproduce.
+- **The sponsor's SAS programs**, where released: for mRNA-1273-P201, mRNA-1273-P301 and C4591001; none for BNT162-01. Where a program exists, the spec ports it.
+- **The released study documents**, such as the protocol, statistical analysis plan, clinical study report and ADaM reviewer's guide, and the supporting files released with them.
+- **The submitted ADaM datasets, as the target.** The agents ran each draft with yamaa, compared it with the submitted dataset, and revised it until every difference was fixed or had a recorded cause. Some specs also read a submitted ADaM dataset as input, where the program does or the SDTM cannot supply it.
+
+No input came from outside the release: no licensed dictionary (such as WHODrug), no value FDA redacted, no sponsor file that Module 5 lacks. The agents also drafted the scripts, the recorded reason for each difference and these pages. Their output is a draft until a person reviews it.
+
 ## ADaM datasets: results by cut
 
 In 15 of the 15 cuts every dataset in the analysis set is fully reproduced. 40 of the 158 reproduce only where their input was released: a licensed dictionary, a sponsor file or values FDA redacted are absent, and those columns are outside the analysis set.

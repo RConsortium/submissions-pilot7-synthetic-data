@@ -1709,6 +1709,30 @@ def steps(adam: dict, module5: dict) -> list[str]:
             + ["</div>", ""])
 
 
+def ai_inputs(adam: dict, module5: dict) -> list[str]:
+    """What the AI agents were given to draft each spec: all of it from the public release."""
+    progs = {st["title"]: module5["studies"][M5[k]]["files"].get("program", 0) for k, st in adam["studies"].items()}
+    have = [t for t, n in progs.items() if n]
+    none = [t for t, n in progs.items() if not n]
+    return [
+        "### What AI drafting was given", "",
+        "For each cut, the AI agents (Claude) worked from what PHMPT released:", "",
+        "- **The released SDTM datasets**: the data each spec runs on.",
+        "- **The received ADaM Define-XML**: the variables, codelists, methods and where clauses to reproduce.",
+        "- **The sponsor's SAS programs**, where released: for " + ", ".join(have[:-1]) + " and " * (len(have) > 1)
+        + have[-1] + (f"; none for {' and '.join(none)}" if none else "") + ". Where a program exists, the spec "
+        "ports it.",
+        "- **The released study documents**, such as the protocol, statistical analysis plan, clinical study "
+        "report and ADaM reviewer's guide, and the supporting files released with them.",
+        "- **The submitted ADaM datasets, as the target.** The agents ran each draft with yamaa, compared it with "
+        "the submitted dataset, and revised it until every difference was fixed or had a recorded cause. Some "
+        "specs also read a submitted ADaM dataset as input, where the program does or the SDTM cannot supply it.",
+        "",
+        "No input came from outside the release: no licensed dictionary (such as WHODrug), no value FDA "
+        "redacted, no sponsor file that Module 5 lacks. The agents also drafted the scripts, the recorded reason for each difference "
+        "and these pages. Their output is a draft until a person reviews it.", ""]
+
+
 def cuts_chart(adam: dict) -> list[str]:
     order = list(STATUS)
     present = set()
@@ -1903,6 +1927,7 @@ def index_page(adam: dict, define: dict, module5: dict) -> str:
          "Each dataset went through the same five steps. AI agents drafted, yamaa executed, scripts compared, and "
          "people decided how each difference is reported ([responsibilities](#responsibilities)).", "",
          *steps(adam, module5),
+         *ai_inputs(adam, module5),
          "## ADaM datasets: results by cut", "",
          f"In {len(complete)} of the {ncuts} cuts every dataset in the analysis set is fully reproduced."
          + (" The datasets that are not are in " + ", ".join(f"[{st['title']} {st['cut_titles'][cut]}]"
