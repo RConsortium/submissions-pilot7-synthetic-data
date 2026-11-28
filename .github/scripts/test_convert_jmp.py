@@ -194,6 +194,34 @@ class FetchConversion(unittest.TestCase):
             self.assertFalse(dest.exists())
             self.assertEqual(sorted(p.name for p in dest.parent.iterdir()), [], "no partial file is left")
 
+    def test_a_conversion_is_kept_without_its_original_only_when_the_original_is_not_asked_for(self):
+        fetch = load("fetch_phmpt")
+        with tempfile.TemporaryDirectory() as tmp:
+            original = Path(tmp) / "xx.jmp"
+            original.write_bytes(jmp_table(2, [("A", number([1.0, 2.0]))]))
+            dest = Path(tmp) / "cut/data/sdtm/xx.parquet"
+            row = {"format": "jmp", "rows": "2", "columns": "1"}
+            self.assertIsNone(fetch.convert_jmp_input(original, dest, row))
+            self.assertTrue(fetch.present(row, dest))
+            self.assertFalse(fetch.present(row, dest, jmp_original=True), "fetch --jmp fetches the original")
+            dest.with_suffix(".jmp").write_bytes(original.read_bytes())
+            self.assertTrue(fetch.present(row, dest, jmp_original=True))
+
+
+class FetchKeepsDefines(unittest.TestCase):
+    """fetch_phmpt.present: a define already there is kept only when it parses."""
+
+    def test_a_define_cut_short_is_fetched_again(self):
+        fetch = load("fetch_phmpt")
+        row = {"format": "xml"}
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / "define-adam.xml"
+            self.assertFalse(fetch.present(row, dest))
+            dest.write_text('<?xml version="1.0"?><ODM><Study OID="S"/></ODM>')
+            self.assertTrue(fetch.present(row, dest))
+            dest.write_text('<?xml version="1.0"?><ODM><Study OID="S"><MetaDataVer')
+            self.assertFalse(fetch.present(row, dest))
+
 
 if __name__ == "__main__":
     unittest.main()
