@@ -4,8 +4,9 @@
 | --- | --- | --- |
 | `ci.yml` | One shared check job on every PR (including the PHMPT gate and the check that `docs/phmpt/` matches `phmpt/data/reproduction/`); only affected studies get additional validation jobs. | Layout-preview and validation artifacts only. |
 | `study-check.yml` | Reusable per-study yamaa, R, and/or CORE checks. Multiple checks for one study share one runner; CORE reads committed data before derivations run. | Validation artifacts only. |
-| `phmpt-check.yml` | Reruns the PHMPT reproduction that fits on a runner from phmpt.org with the kit in `phmpt/`: every define, and the mRNA-1273-P201 and BNT162-01 datasets. Each result must equal `docs/phmpt/evidence.json`. The yamaa wheel for `phmpt/yamaa.lock` is built once and cached; `ci.yml` builds it on main pushes that change the kit, so pull requests restore it. | The yamaa wheel to the Actions cache only; fetched data and reports stay on the runner. |
+| `phmpt-check.yml` | Reruns part of the PHMPT reproduction from phmpt.org with the kit in `phmpt/`, on the pull requests that change it: every define, and the mRNA-1273-P201 and BNT162-01 datasets. Each result must equal `docs/phmpt/evidence.json`. The yamaa wheel for `phmpt/yamaa.lock` is built once and cached; `ci.yml` builds it on main pushes that change the kit, so pull requests restore it. | The yamaa wheel to the Actions cache only; fetched data and reports stay on the runner. |
 | `phmpt-gate.yml` | On every PR that changes a file of `phmpt/` or `docs/phmpt/`: fetches every sponsor program, received define and DM from phmpt.org (no yamaa) and runs the PHMPT gate with `--source`, so copied program or define text and subject identifiers are caught in any file, pages and Markdown included. | None; fetched files stay on the runner. |
+| `phmpt-rerun.yml` | Reruns the whole PHMPT reproduction from phmpt.org, one job per cut with specs (15 jobs): every dataset and define of the four studies, the mRNA-1273-P301 and C4591001 datasets included. Each result must equal `docs/phmpt/evidence.json`. Runs weekly (Monday 04:23 UTC), on demand for one study or cut, and on a pull request that changes the workflow; restores the yamaa wheel `phmpt-check.yml` caches. | Nothing; fetched data and reports stay on the runner. |
 | `adam-compare.yml` | Manual generic ADaM comparison using workflow inputs. | None. |
 | `core-validate.yml` | Full CORE checks on relevant main pushes or manual runs. | Validation artifacts only. |
 | `yamaa-site.yml` | Fresh validation of the full publication catalog, then website build. Runs on main or manually. | GitHub Pages on main in the upstream repository. |
@@ -32,6 +33,7 @@ in that same job.
 | A PHMPT kit file that `phmpt-check.yml` reads (`phmpt/` except Markdown and `PHMPT_UNREAD` in `ci_scope.py`), a verdict that `docs/phmpt/evidence.json` publishes, or `phmpt-check.yml` | Rerun every define and the P201 and BNT162-01 datasets from PHMPT; the yamaa wheel comes from the cache. | 3 |
 | PHMPT page builders, the results they collect, or a page-only field of `docs/phmpt/evidence.json` | None beyond the shared job, which checks that `docs/phmpt/` matches `phmpt/data/reproduction/`, and the gate job below. | 1 |
 | Any file of `phmpt/` or `docs/phmpt/` | `phmpt-gate.yml` checks every PHMPT file against the sponsor programs, defines and DMs fetched from PHMPT (selected by its path filter, not by `ci_scope.py`). | +1 |
+| `phmpt-rerun.yml` | Its own run (the `pull_request` paths of the workflow): every PHMPT cut from PHMPT, one job per cut. | 1 + 17 |
 | Shared execution code or the reusable worker | Every affected study; each study still uses one runner. | Depends on scope |
 
 PR site previews use an isolated docs tree with explicit placeholders for study

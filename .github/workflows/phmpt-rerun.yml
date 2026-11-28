@@ -20,9 +20,10 @@
 # (GitHub drops an entry unused for 7 days).
 #
 # Each runner has 4 CPUs, 16 GB of memory and a 6-hour limit. studies.yaml
-# `partitions` keep the largest datasets within the memory; the jobs remove
-# preinstalled toolchains they do not use and keep temporary files on /mnt,
-# so the largest SAS transport file (P301 S3 ADAR, 7.2 GB) fits on disk.
+# `partitions` keep the largest datasets within the memory. The largest SAS
+# transport file (P301 S3 ADAR) unpacks to 7.2 GB in the temporary folder; on
+# a runner with less than 40 GB free, a job first removes preinstalled tool
+# chains it does not use.
 name: PHMPT weekly rerun
 
 on:
@@ -127,11 +128,14 @@ jobs:
     steps:
       - name: Free disk space
         working-directory: /
-        # Toolchains this job does not use (about 30 GB); temporary files go to /mnt.
+        # On a runner with less than 40 GB free, remove tool chains this job does not use (about
+        # 26 GB, two minutes); temporary files go to /mnt, a disk of its own on some runners.
         run: |
           df -h / /mnt || true
-          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup \
-            /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/boost
+          if [ "$(df --output=avail -BG / | tail -1 | tr -dc 0-9)" -lt 40 ]; then
+            sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup \
+              /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/boost
+          fi
           sudo mkdir -p /mnt/phmpt-tmp
           sudo chown "$(id -u):$(id -g)" /mnt/phmpt-tmp
           echo "TMPDIR=/mnt/phmpt-tmp" >> "$GITHUB_ENV"

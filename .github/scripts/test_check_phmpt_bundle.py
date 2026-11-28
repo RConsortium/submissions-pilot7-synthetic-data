@@ -16,7 +16,7 @@ _spec = importlib.util.spec_from_file_location(_name, HERE / f"{_name}.py")
 gate = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(gate)
 
-EVIDENCE = {"schema_version": 2, "meta": {"yamaa_commit": "abc1234", "source_commit": "def5678", "collected": "2026-01-01",
+EVIDENCE = {"schema_version": gate.SCHEMA_VERSION, "meta": {"yamaa_commit": "abc1234", "source_commit": "def5678", "collected": "2026-01-01",
                                          "define": {"source_commit": "0123abc", "collected": "2026-01-01"}},
             "gaps": {}, "studies": {}, "findings": []}
 COLUMNS = {"schema_version": 1, "fields": gate.COLUMN_FIELDS, "statuses": {"reproduced": "Reproduced"},
@@ -57,6 +57,9 @@ class GateRules(unittest.TestCase):
     def test_each_rule_reports_its_violation(self):
         evidence_extra = {**EVIDENCE, "rows": [{"USUBJID": "X"}]}
         evidence_missing = {k: v for k, v in EVIDENCE.items() if k != "findings"}
+        finding = {"id": "phmpt/s/c/ADXX", "kind": "dataset", "study": "s", "cut": "c", "dataset": "ADXX",
+                   "verdict": "exact", "claim": "ADXX reproduces.", "page": "findings/s/#c", "reproduce": []}
+        rerun = lambda ci: json.dumps({**EVIDENCE, "findings": [{**finding, "ci": ci}]})
         cases = [
             ("a clean bundle", {}, []),
             ("a file outside the allowlist", {"phmpt/notes.md": "x\n"},
@@ -90,6 +93,11 @@ class GateRules(unittest.TestCase):
             ("an evidence key missing", {"docs/phmpt/evidence.json": json.dumps(evidence_missing)},
              ["evidence.json.findings: missing"]),
             ("no evidence", {"docs/phmpt/evidence.json": None}, ["docs/phmpt/evidence.json: missing"]),
+            ("a finding rerun weekly", {"docs/phmpt/evidence.json": rerun("weekly")}, []),
+            ("a finding's rerun outside the closed set", {"docs/phmpt/evidence.json": rerun("nightly")},
+             ["evidence.json.findings[0].ci: not one of local, pull-request, weekly"]),
+            ("a schema 1 rerun flag", {"docs/phmpt/evidence.json": rerun(True)},
+             ["evidence.json.findings[0].ci: not one of local, pull-request, weekly"]),
             ("the column table", {"docs/phmpt/columns.json": json.dumps(COLUMNS)}, []),
             ("a column row of the wrong length", {"docs/phmpt/columns.json": json.dumps(
                 {**COLUMNS, "datasets": {"d": {"layers": [], "notes": [], "columns": [["AVAL", "reproduced", 0]]}}})},

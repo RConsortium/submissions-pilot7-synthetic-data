@@ -16,18 +16,27 @@ export const AGREEMENTS = {
 };
 export const KINDS = { dataset: "ADaM dataset", define: "Define-XML", "define-defect": "Defect of the submitted define" };
 const REPO = "https://github.com/RConsortium/submissions-pilot7-synthetic-data";
-/** How a finding is confirmed: CI reruns it from PHMPT (`ci` in evidence.json), or a reviewer reruns it locally. */
-export const CI = { ci: "In CI when its reproduction changes", local: "On your machine only" };
+/** Who reruns a finding from PHMPT (`ci` in evidence.json): CI on each pull request that changes its reproduction
+ * and weekly, CI weekly only, or a reviewer on their machine. */
+export const CI = {
+  "pull-request": "In CI when its reproduction changes, and weekly",
+  weekly: "In CI weekly",
+  local: "On your machine only",
+};
 const BLOB = `${REPO}/blob/main/phmpt/`;
+const WORKFLOWS = `${REPO}/blob/main/.github/workflows/`;
 const DRAFTS = "phmpt-review-drafts";
 
 /** One line saying who reruns a finding from PHMPT. */
 export function confirmation(f) {
-  return f.ci
-    ? `<strong>Rerun in CI.</strong> Every pull request that changes the reproduction fetches this from PHMPT, reruns it
-       and requires this result (<a href="${REPO}/blob/main/.github/workflows/phmpt-check.yml">phmpt-check</a>).`
-    : `<strong>Rerun on your machine.</strong> CI does not rerun this study's datasets, which take hours; the commands
-       under <em>Reproduce it</em> do.`;
+  const rerun = `<a href="${WORKFLOWS}phmpt-rerun.yml">phmpt-rerun</a>`;
+  if (f.ci === "pull-request")
+    return `<strong>Rerun in CI.</strong> Every pull request that changes the reproduction fetches this from PHMPT, reruns
+      it and requires this result (<a href="${WORKFLOWS}phmpt-check.yml">phmpt-check</a>); so does ${rerun}, weekly.`;
+  if (f.ci === "weekly")
+    return `<strong>Rerun in CI weekly.</strong> Once a week, and on demand, ${rerun} fetches this study's cuts from
+      PHMPT, reruns them and requires this result. A pull request does not, since these datasets take longer to run.`;
+  return `<strong>Rerun on your machine.</strong> CI does not rerun this; the commands under <em>Reproduce it</em> do.`;
 }
 
 /** Where a link points: a finding, a column of a dataset finding, or a study or cut prefix to list. */
@@ -69,7 +78,7 @@ export function filterFindings(findings, { study = "", kind = "", verdict = "", 
   const needle = text.trim().toLowerCase();
   return findings.filter((f) =>
     (!study || f.study === study) && (!kind || f.kind === kind) && (!verdict || f.verdict === verdict) &&
-    (!ci || (ci === "ci") === Boolean(f.ci)) &&
+    (!ci || f.ci === ci) &&
     (!needle || [f.id, f.claim, f.verdict].some((s) => s.toLowerCase().includes(needle))));
 }
 
@@ -192,7 +201,8 @@ function render(root, evidence, reviewUrl) {
       <label>Study <select id="phmpt-study">${opt("", "All")}${studies.map(([k, s]) => opt(k, s.title)).join("")}</select></label>
       <label>Kind <select id="phmpt-kind">${opt("", "All")}${Object.entries(KINDS).map(([k, v]) => opt(k, v)).join("")}</select></label>
       <label>Verdict <select id="phmpt-verdict">${opt("", "All")}${verdicts.map((v) => opt(v, v)).join("")}</select></label>
-      <label>Rerun <select id="phmpt-ci">${opt("", "All")}${Object.entries(CI).map(([k, v]) => opt(k, v)).join("")}</select></label>
+      <label>Rerun <select id="phmpt-ci">${opt("", "All")}${Object.entries(CI).filter(([k]) => all.some((f) => f.ci === k))
+        .map(([k, v]) => opt(k, v)).join("")}</select></label>
       <label>Search <input id="phmpt-text" type="search" placeholder="ADSL, define, repeated-order..."></label>
     </div>
     <p id="phmpt-count" aria-live="polite"></p>

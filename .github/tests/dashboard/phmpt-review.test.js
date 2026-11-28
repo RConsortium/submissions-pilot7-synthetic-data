@@ -6,7 +6,7 @@ import { AGREEMENTS, confirmation, columnRows, columnSummary, columnsTable, disc
   findingRecord, resolveRoute, reviewBody } from "../../../docs/assets/phmpt/review.js";
 
 const evidence = {
-  schema_version: 2,
+  schema_version: 3,
   meta: { yamaa_commit: "abc1234", source_commit: "def567890123", collected: "2026-01-01",
     define: { source_commit: "0123456789ab", collected: "2025-12-31" } },
   gaps: { "repeated-order": { title: "Repeated codelist `OrderNumber`", yamaa_issue: 1 } },
@@ -16,10 +16,10 @@ const evidence = {
     define: { verdict: "MATCH", received: 10, identical: 9, gap_only: 1, no_spec: 0 } } } } },
   findings: [
     { id: "phmpt/s/c1/ADXX", kind: "dataset", study: "s", cut: "c1", dataset: "ADXX", verdict: "exact",
-      claim: "ADXX reproduces the submitted dataset cell for cell.", page: "findings/s/#c1", ci: false, reproduce: [] },
+      claim: "ADXX reproduces the submitted dataset cell for cell.", page: "findings/s/#c1", ci: "weekly", reproduce: [] },
     { id: "phmpt/s/c1/define/repeated-order", kind: "define-defect", study: "s", cut: "c1", dataset: null,
       verdict: "submitted-define defect", claim: "1 define difference comes from a defect of the submitted define.",
-      page: "findings/s/#c1", ci: true, reproduce: [] },
+      page: "findings/s/#c1", ci: "pull-request", reproduce: [] },
   ],
 };
 const page = "https://example.org/site/phmpt/review/?x=1#old";
@@ -32,8 +32,9 @@ test("each filter narrows the findings, and text matches id, claim or verdict", 
     [{ kind: "define-defect" }, ["phmpt/s/c1/define/repeated-order"], "kind"],
     [{ verdict: "exact" }, ["phmpt/s/c1/ADXX"], "verdict"],
     [{ study: "other" }, [], "study"],
-    [{ ci: "ci" }, ["phmpt/s/c1/define/repeated-order"], "rerun in CI"],
-    [{ ci: "local" }, ["phmpt/s/c1/ADXX"], "rerun locally only"],
+    [{ ci: "pull-request" }, ["phmpt/s/c1/define/repeated-order"], "rerun in CI on each change"],
+    [{ ci: "weekly" }, ["phmpt/s/c1/ADXX"], "rerun in CI weekly only"],
+    [{ ci: "local" }, [], "rerun locally only"],
     [{ text: " Repeated-ORDER " }, ["phmpt/s/c1/define/repeated-order"], "text in the id, trimmed, any case"],
     [{ text: "CELL FOR CELL" }, ["phmpt/s/c1/ADXX"], "text in the claim"],
   ];
@@ -139,7 +140,9 @@ test("the column table links each column to its spec line and shows its recorded
   assert.match(columnsTable(table, evidence.findings[0], [], {}), /No column matches/);
 });
 
-test("a finding says whether CI reruns it from PHMPT", () => {
-  assert.match(confirmation(evidence.findings[1]), /Rerun in CI\..*phmpt-check/s);
-  assert.match(confirmation(evidence.findings[0]), /Rerun on your machine\./);
+test("a finding says who reruns it from PHMPT", () => {
+  assert.match(confirmation(evidence.findings[1]), /Rerun in CI\..*phmpt-check.*phmpt-rerun/s);
+  assert.match(confirmation(evidence.findings[0]), /Rerun in CI weekly\..*phmpt-rerun/s);
+  assert.doesNotMatch(confirmation(evidence.findings[0]), /phmpt-check/);
+  assert.match(confirmation({ ...evidence.findings[0], ci: "local" }), /Rerun on your machine\./);
 });

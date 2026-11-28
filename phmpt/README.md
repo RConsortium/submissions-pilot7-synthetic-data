@@ -31,6 +31,12 @@ sh phmpt/reproduce.sh setup              # once: build yamaa at yamaa.lock, inst
 sh phmpt/reproduce.sh mrna-1273-p201     # fetch, define, verify, compare with the published results
 ```
 
+CI runs the same steps from PHMPT and requires the published results:
+`phmpt-check` on each pull request that changes the reproduction (every
+define, and the mRNA-1273-P201 and BNT162-01 datasets), and `phmpt-rerun`
+every cut of every study, one job per cut, once a week and on demand
+(Actions, "PHMPT weekly rerun", Run workflow).
+
 40 input files exist on PHMPT only as JMP tables; fetch converts them to
 Parquet with `scripts/convert_jmp.py`, a Python port of the MIT-licensed
 [JMPReader.jl](https://github.com/jaakkor2/JMPReader.jl) ([`NOTICE.md`](NOTICE.md)).
