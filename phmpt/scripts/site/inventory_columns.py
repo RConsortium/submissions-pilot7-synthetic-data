@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Record the column names of every submitted ADaM dataset in data/reproduction/columns.json.
+"""Record the column names of every submitted ADaM dataset in results/columns.json.
 
     python scripts/site/inventory_columns.py                   # after scripts/reproduce.py fetch
     python scripts/site/inventory_columns.py --data-root DIR   # files fetched elsewhere
@@ -28,7 +28,7 @@ def main() -> int:
     args = ap.parse_args()
     import pyarrow.parquet as pq
 
-    adam = json.loads((ROOT / "data/reproduction/adam.json").read_text())
+    adam = json.loads((ROOT / "results/adam.json").read_text())
     out: dict = {}
     errors: list[str] = []
     for study, st in adam["studies"].items():
@@ -52,7 +52,7 @@ def main() -> int:
     if errors:
         print("\n".join(errors) + "\nnothing written", file=sys.stderr)
         return 1
-    dest = ROOT / "data/reproduction/columns.json"
+    dest = ROOT / "results/columns.json"
     dest.write_text(json.dumps({"studies": out}, indent=1) + "\n")
     print(f"wrote {dest}: {sum(len(c) for s in out.values() for d in s.values() for c in d.values()):,} column names")
     return 0

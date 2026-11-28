@@ -81,8 +81,8 @@ class ScopeTests(unittest.TestCase):
     def test_phmpt_files_the_check_never_reads_need_no_phmpt_check(self):
         for path in ('phmpt/scripts/site/build_pages.py', 'phmpt/scripts/site/publish.py',
                      'phmpt/scripts/site/collect_results.py', 'phmpt/scripts/site/inventory_columns.py',
-                     'phmpt/data/reproduction/adam.json', 'phmpt/data/differences.yaml',
-                     'phmpt/data/zips.txt', 'phmpt/scripts/specs/inherit_cut.py',
+                     'phmpt/results/adam.json', 'phmpt/results/differences.yaml',
+                     'phmpt/inputs/zips.txt', 'phmpt/scripts/specs/inherit_cut.py',
                      'phmpt/scripts/define/repro/run.py', 'phmpt/reproduce.sh'):
             with self.subTest(path=path):
                 self.assertFalse(self.scope(path)['phmpt'])
@@ -91,7 +91,7 @@ class ScopeTests(unittest.TestCase):
         for path in ('phmpt/scripts/site/httpzip.py', 'phmpt/scripts/site/check_verdicts.py',
                      'phmpt/scripts/specs/resolve_specs.py',
                      'phmpt/mrna-1273-p201/s3-d57/spec/yamaa/resolved/adsl.yaml',
-                     'phmpt/data/sources.csv', 'phmpt/requirements.txt',
+                     'phmpt/inputs/sources.csv', 'phmpt/requirements.txt',
                      'phmpt/scripts/fetch_phmpt.py', 'phmpt/scripts/define/compare_define.py',
                      'phmpt/scripts/convert_xpt.py'):
             with self.subTest(path=path):

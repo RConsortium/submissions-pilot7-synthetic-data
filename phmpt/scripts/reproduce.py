@@ -27,7 +27,7 @@ scope; without them a step covers every study and cut.
 
 Reports (one JSON per dataset or define) go to --out (default
 .local-run/reports/); scripts/site/collect_results.py turns them into
-data/reproduction/*.json for the site.
+results/*.json for the site.
 """
 from __future__ import annotations
 
@@ -416,12 +416,12 @@ def main() -> int:
             p.add_argument("--dry-run", action="store_true", help="list what would be fetched")
             p.add_argument("--refresh", action="store_true",
                            help="fetch files already present again (by default a Parquet whose row and column "
-                                "counts match data/sources.csv is kept)")
+                                "counts match inputs/sources.csv is kept)")
             p.add_argument("--jmp", action="store_true",
-                           help="also keep each JMP-only file (data/sources.csv `format` jmp) as <path>.jmp beside "
+                           help="also keep each JMP-only file (inputs/sources.csv `format` jmp) as <path>.jmp beside "
                                 "its conversion, to compare the two in JMP")
             p.add_argument("--programs", action="store_true",
-                           help="fetch the sponsor programs of data/programs.csv instead, into "
+                           help="fetch the sponsor programs of inputs/programs.csv instead, into "
                                 "<study>/spec/source/program/, for the publication gate (--source)")
     args = ap.parse_args()
     return {"fetch": cmd_fetch, "verify": cmd_verify, "define": cmd_define, "site": cmd_site}[args.cmd](args) or 0

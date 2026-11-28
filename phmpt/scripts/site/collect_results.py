@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Collect reproduction results into data/reproduction/*.json for the site.
+"""Collect reproduction results into results/*.json for the site.
 
     python scripts/site/collect_results.py --reports .local-run/reports
 
@@ -11,9 +11,9 @@ Reads, for every study and cut in studies.yaml:
     columns it carries from a submitted dataset (inputs named *_VO);
   * each cut's composed define against the received one
     (scripts/define/compare_define.py);
-  * data/differences.yaml: differences from missing input, submitted-file defects, open differences and holds, each
+  * results/differences.yaml: differences from missing input, submitted-file defects, open differences and holds, each
     with its reason.
-Writes data/reproduction/adam.json and define.json. Needs the kit's venv
+Writes results/adam.json and define.json. Needs the kit's venv
 (compare_define.py reads the defines with lxml).
 """
 from __future__ import annotations
@@ -53,13 +53,13 @@ def count_lines(p: Path) -> int:
     return len(p.read_text(encoding="utf-8").splitlines())
 
 
-# The accepted categories of data/differences.yaml: (key, verdict, field naming the cause).
+# The accepted categories of results/differences.yaml: (key, verdict, field naming the cause).
 ACCEPTED = [("missing_input", "matches except missing input", "missing"),
             ("submitted_defect", "matches except a submitted-file defect", "defect")]
 
 
 def apply_differences(study: str, cut: str, row: dict, diffs: dict) -> dict:
-    """data/differences.yaml: missing input, submitted-file defects, open differences (reasons), holds
+    """results/differences.yaml: missing input, submitted-file defects, open differences (reasons), holds
     and notes where the program and the submitted dataset disagree."""
     def match(e):
         return e["study"] == study and e["dataset"] == row["dataset"] and cut in e["cuts"]
@@ -200,7 +200,7 @@ def main() -> int:
                     help="write even if a spec has no report (it is recorded as not run)")
     args = ap.parse_args()
     studies = yaml.safe_load((ROOT / "studies.yaml").read_text())
-    diffs = yaml.safe_load((ROOT / "data/differences.yaml").read_text())
+    diffs = yaml.safe_load((ROOT / "results/differences.yaml").read_text())
     adam, define = {}, {}
     for key, st in studies.items():
         adam[key] = {"title": st["title"], "sponsor": st["sponsor"], "dir": key,
@@ -216,7 +216,7 @@ def main() -> int:
     # docs/phmpt/evidence.json (scripts/site/publish.py) names it.
     head = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True,
                           check=True).stdout.strip()[:12]
-    # The results replace data/reproduction/ as a whole, so a spec with no report would be
+    # The results replace results/ as a whole, so a spec with no report would be
     # recorded as not run: collect after a run of every study (sh phmpt/reproduce.sh all).
     unrun = [f"{k}/{c}/{r['dataset']}" for k, st in adam.items() for c, rows in st["cuts"].items()
              for r in rows if r.get("note") == "not run"]
@@ -233,7 +233,7 @@ def main() -> int:
         return 1
     meta = {"yamaa_version": release["version"], "yamaa_commit": release["commit"], "source_commit": head,
             "collected": dt.date.today().isoformat()}
-    out = ROOT / "data" / "reproduction"
+    out = ROOT / "results"
     out.mkdir(parents=True, exist_ok=True)
     (out / "adam.json").write_text(json.dumps({"meta": meta, "studies": adam}, indent=1) + "\n")
     (out / "define.json").write_text(json.dumps({"meta": meta, "studies": define}, indent=1) + "\n")

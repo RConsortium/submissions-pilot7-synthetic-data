@@ -15,7 +15,7 @@ of phmpt/ or docs/phmpt/, runs it with --source after fetching every sponsor
 program, received define and DM. The pre-push hook (.github/hooks/pre-push)
 runs it before a push, with `--source phmpt` when the kit holds fetched
 inputs (`reproduce.py fetch --programs` fetches the programs that
-phmpt/data/programs.csv cites).
+phmpt/inputs/programs.csv cites).
 
 The rules:
 
@@ -67,8 +67,9 @@ ALLOWED = [re.compile(p) for p in (
     r"phmpt/\.gitignore",
     r"phmpt/(studies\.yaml|yamaa\.lock|requirements\.txt)",
     r"phmpt/DECISIONS\.md",
-    r"phmpt/data/reproduction/[a-z0-9_]+\.json",
-    r"phmpt/data/(sources\.csv|programs\.csv|zips\.txt|differences\.yaml)",
+    r"phmpt/results/[a-z0-9_]+\.json",
+    r"phmpt/inputs/(sources\.csv|programs\.csv|zips\.txt)",
+    r"phmpt/results/differences\.yaml",
     r"phmpt/scripts/[a-z0-9_/]+\.py",
     r"phmpt/scripts/define/repro/[a-z0-9_]+\.yaml",
     rf"phmpt/{_S}/spec/yamaa/base/[a-z0-9_-]+\.yaml",
@@ -138,7 +139,7 @@ _DEFINE = {
 EVIDENCE = {
     "schema_version": _INT,
     # source_commit and collected: the ADaM results; define: the define results, which
-    # data/reproduction/ may hold from another run with the same yamaa.
+    # results/ may hold from another run with the same yamaa.
     "meta": {"yamaa_commit": _STR, "source_commit": _STR, "collected": _STR,
              "define": {"source_commit": _STR, "collected": _STR}},
     "gaps": {"*": {"title": _STR, "yamaa_issue": _INT}},

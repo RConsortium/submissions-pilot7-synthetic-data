@@ -177,7 +177,7 @@ class ReadJmp(unittest.TestCase):
 
 @unittest.skipUnless(HAVE, NEEDS)
 class FetchConversion(unittest.TestCase):
-    """fetch_phmpt.convert_jmp_input: the Parquet is kept only with the counts data/sources.csv records."""
+    """fetch_phmpt.convert_jmp_input: the Parquet is kept only with the counts inputs/sources.csv records."""
 
     def test_conversion_is_checked_against_the_recorded_counts(self):
         fetch = load("fetch_phmpt")
@@ -189,7 +189,7 @@ class FetchConversion(unittest.TestCase):
             self.assertEqual(pq.read_table(dest).to_pydict(), {"A": [1.0, 2.0], "B": ["y", "n"]})
             self.assertEqual(cj.convert_file(original, Path(tmp) / "again.parquet"), (2, 2))
             wrong = fetch.convert_jmp_input(original, dest, {"rows": "3", "columns": "2"})
-            self.assertEqual(wrong, "converted to 2 rows and 2 columns, but data/sources.csv records 3 and 2; "
+            self.assertEqual(wrong, "converted to 2 rows and 2 columns, but inputs/sources.csv records 3 and 2; "
                                     "not kept")
             self.assertFalse(dest.exists())
             self.assertEqual(sorted(p.name for p in dest.parent.iterdir()), [], "no partial file is left")

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the PHMPT pages of the Pilot 7 site from data/reproduction/*.json.
+"""Write the PHMPT pages of the Pilot 7 site from results/*.json.
 
     python scripts/site/build_pages.py [DIR]    # default: ../docs/phmpt
 
@@ -16,9 +16,9 @@ it; run that instead. Generated, never edited by hand (DIR is docs/phmpt/):
     coverage.md                  what Module 5 holds for all 22 studies
 
 The review page (docs/phmpt/review/) is written by hand. Inputs:
-data/reproduction/adam.json and define.json (scripts/site/collect_results.py),
+results/adam.json and define.json (scripts/site/collect_results.py),
 module5.json (scripts/site/inventory_module5.py), define_data.json
-(scripts/define/check_define_data.py) and data/differences.yaml, whose absent
+(scripts/define/check_define_data.py) and results/differences.yaml, whose absent
 inputs fix the analysis set (input_scope). The pages are ASCII (Pilot 7's
 rule) and name no PHMPT file content. How to rerun a study from PHMPT is
 phmpt/reproduce.sh, which the pages link to.
@@ -116,7 +116,7 @@ def adam_summary(rows: list) -> dict:
     exact = [r for r in checked if r["verdict"].startswith("exact")]
     accepted = [r for r in checked if r["verdict"] == "matches except missing input"]
     substituted = [r for r in checked if r["verdict"] == "reproduced on a substitute input"]
-    # A submitted-file defect, alone or beside missing input (data/differences.yaml `submitted_defect`).
+    # A submitted-file defect, alone or beside missing input (results/differences.yaml `submitted_defect`).
     defect = [r for r in checked if r["verdict"].startswith("matches except") and r not in accepted]
     return {
         "specs": len(rows), "checked": len(checked), "exact": len(exact), "accepted": len(accepted),
@@ -144,7 +144,7 @@ def cut_rows(adam: dict):
 # ---------------------------------------------------------------- what each dataset reads
 def engine(meta: dict) -> str:
     """The yamaa that produced the results: its release and the commit of the release tag
-    (`yamaa_version` and `yamaa_commit` of data/reproduction/*.json, from yamaa.lock)."""
+    (`yamaa_version` and `yamaa_commit` of results/*.json, from yamaa.lock)."""
     commit = f"`{meta['yamaa_commit']}`"
     return f"yamaa {meta['yamaa_version']} ({commit})" if meta.get("yamaa_version") else f"yamaa {commit}"
 
@@ -156,8 +156,8 @@ def studies_info() -> dict:
 
 @functools.lru_cache(maxsize=None)
 def sources() -> tuple:
-    """data/sources.csv: every file fetch provides, with its PHMPT zip and member."""
-    with open(ROOT / "data/sources.csv", newline="") as f:
+    """inputs/sources.csv: every file fetch provides, with its PHMPT zip and member."""
+    with open(ROOT / "inputs/sources.csv", newline="") as f:
         return tuple(csv.DictReader(f))
 
 
@@ -458,14 +458,14 @@ def cut_counts(rows: list) -> dict:
 # ---------------------------------------------------------------- analysis set
 @functools.lru_cache(maxsize=None)
 def differences() -> dict:
-    return yaml.safe_load((ROOT / "data/differences.yaml").read_text())
+    return yaml.safe_load((ROOT / "results/differences.yaml").read_text())
 
 
 @functools.lru_cache(maxsize=None)
 def define_data() -> dict:
-    """data/reproduction/define_data.json (scripts/define/check_define_data.py): the received defines
+    """results/define_data.json (scripts/define/check_define_data.py): the received defines
     checked against the submitted datasets."""
-    p = ROOT / "data/reproduction/define_data.json"
+    p = ROOT / "results/define_data.json"
     return json.loads(p.read_text()) if p.exists() else {"meta": {"collected": "never"}, "checks": {}, "cuts": {}}
 
 
@@ -476,7 +476,7 @@ def entries(kind: str, study: str, cut: str, ds: str) -> list[dict]:
 def input_scope(study: str, cut: str, r: dict) -> dict:
     """What of one submitted dataset is in the analysis set: the part the release holds the input for.
 
-    Fixed by the absent inputs recorded in data/differences.yaml, not by the comparison: a dataset whose
+    Fixed by the absent inputs recorded in results/differences.yaml, not by the comparison: a dataset whose
     rows are built from a domain the release lacks (`substitute` with `rows_differ`) is outside; a column
     is outside when its derivation reads an input the release does not hold (`columns`, `cells`) or it is
     carried from the submitted dataset; a submitted row is outside when the absent input decides whether
@@ -550,7 +550,7 @@ COLUMN_STATUS = {  # status -> label, in the order the review page lists them
 @functools.lru_cache(maxsize=None)
 def submitted_columns() -> dict:
     """{study: {cut: {DATASET: [names]}}}: the submitted files' columns (scripts/site/inventory_columns.py)."""
-    p = ROOT / "data/reproduction/columns.json"
+    p = ROOT / "results/columns.json"
     return json.loads(p.read_text())["studies"] if p.exists() else {}
 
 
@@ -936,9 +936,9 @@ def coverage_page(module5: dict, adam: dict) -> str:
 
 def public_profile(docs_dir: Path) -> None:
     """Write every page into docs_dir (docs/phmpt/)."""
-    adam = json.loads((ROOT / "data/reproduction/adam.json").read_text())
-    define = json.loads((ROOT / "data/reproduction/define.json").read_text())
-    module5 = json.loads((ROOT / "data/reproduction/module5.json").read_text())
+    adam = json.loads((ROOT / "results/adam.json").read_text())
+    define = json.loads((ROOT / "results/define.json").read_text())
+    module5 = json.loads((ROOT / "results/module5.json").read_text())
     pages = {"index.md": index_page(adam, define, module5),
              "results.md": results_page(adam, define, module5),
              "glossary.md": glossary_page(),
@@ -1159,7 +1159,7 @@ def analysis_set_section(adam: dict, module5: dict) -> list[str]:
         f"- **Columns.** A column is outside when its derivation reads an input the release does not hold: a "
         "licensed dictionary or a sponsor file that was not submitted, SDTM values FDA redacted, or records the "
         "released SDTM does not carry. Each absent input is recorded, with the owner's decision, in "
-        f"`data/differences.yaml`. The {t['carried']} carried columns are copied from the submitted dataset because "
+        f"`results/differences.yaml`. The {t['carried']} carried columns are copied from the submitted dataset because "
         "their input is absent.",
         f"- **Rows and cells.** Where an absent input decides whether a row exists (the WHODRUG ATC expansion of "
         f"C4591001 ADCM, records the released EUA SDTM lacks), the submitted rows with no derived counterpart are "
@@ -1193,7 +1193,7 @@ def inputs_page(adam: dict) -> str:
          "lacks, columns and rows that read an absent input, columns carried from the submitted dataset, and "
          "submitted cells FDA redacted. It then lists the problems of the submitted files themselves, which stay "
          "in the analysis set. Each absent input is recorded, with the owner's decision and the reason, in "
-         "`data/differences.yaml`; terms: [glossary](../glossary.md).", ""]
+         "`results/differences.yaml`; terms: [glossary](../glossary.md).", ""]
     cat = {k: [0, 0, 0, 0] for k in ("domain", "absent", "carried", "rows", "redacted")}  # datasets, columns, rows, cells
     for key, st, cut, r in items:
         s = input_scope(key, cut, r)
@@ -1383,7 +1383,7 @@ def define_data_page(adam: dict) -> str:
          "Each received define is checked against the ADaM datasets PHMPT released for the same deliverable. Both are "
          "the sponsor's files and yamaa is not involved: a finding is a place where the sponsor's define and its "
          "datasets disagree. `scripts/define/check_define_data.py` writes the findings "
-         f"(`data/reproduction/define_data.json`, collected {dd['meta']['collected']}); terms: "
+         f"(`results/define_data.json`, collected {dd['meta']['collected']}); terms: "
          "[glossary](../glossary.md).", "",
          f"**{len(f):,} findings in {nds} of the {checked} datasets**, in the {len(dd['cuts'])} deliverables "
          "with a define. " + (f"{' and '.join(nodef)} {'was' if len(nodef) == 1 else 'were'} released without a define "
@@ -1459,13 +1459,13 @@ def responsibilities_and_tools(meta: dict) -> list[str]:
         "element by element, attributing each difference to a defect of the submitted define or a dataset "
         "with no spec. |",
         "| `scripts/site/collect_results.py`, `scripts/site/publish.py` | Collect the run reports into "
-        "`data/reproduction/`, then write `evidence.json` and these pages from them. |",
+        "`results/`, then write `evidence.json` and these pages from them. |",
         "| `scripts/site/check_verdicts.py` | Compare a fresh run's reports with the recorded verdicts. |",
         "| Publication gate: `.github/scripts/check_phmpt_bundle.py` | Check every PHMPT file in Pilot 7: an "
         "allowlist, ASCII text, the closed evidence schema, the placeholder for every submission method and "
         "description in a spec, no subject identifier, and, run with the fetched inputs, no 12-word run copied "
         "from them. |",
-        "| GitHub Actions | On each pull request: run the gate, check that the pages match `data/reproduction/`, "
+        "| GitHub Actions | On each pull request: run the gate, check that the pages match `results/`, "
         f"and rerun every define and the {' and '.join(ci_titles())} datasets from PHMPT (`ci` in `studies.yaml`). "
         "Weekly and on demand: rerun every cut from PHMPT, one job per cut (`phmpt-rerun.yml`). |",
         "| GitHub Discussions | Record review assessments. |", ""]
@@ -1947,7 +1947,7 @@ def glossary_terms() -> list:
             ("absent-input", "Absent input",
              "An input a derivation reads that the release does not hold: a licensed dictionary or sponsor file that "
              "was not submitted, SDTM values FDA redacted, or records the released SDTM snapshot does not carry. Each "
-             "one is recorded with the columns and rows it affects and the owner's decision (`data/differences.yaml`)."),
+             "one is recorded with the columns and rows it affects and the owner's decision (`results/differences.yaml`)."),
             ("fully-reproduced", "Fully reproduced",
              "Equal to the submitted value under the study's comparison rules. A dataset is fully reproduced when all "
              "of its analysis-set cells are, and yamaa writes no row the submitted dataset lacks apart from rows an "
@@ -1979,7 +1979,7 @@ def glossary_terms() -> list:
              "Every difference comes from an input the release lacks: a licensed dictionary that was not submitted "
              "(WHODRUG), a sponsor file the program reads, or SDTM values FDA redacted. The spec derives the columns "
              "as the program does. The verdict holds only while the differences stay within the columns and cell "
-             "counts recorded for that input (`data/differences.yaml`), and it is reported apart from exact."),
+             "counts recorded for that input (`results/differences.yaml`), and it is reported apart from exact."),
             ("substitute-input", "Reproduced on a substitute input",
              "The release lacks a domain, so the spec reads another release's snapshot of it. The differences are "
              "everything the two snapshots disagree on, so they are reported apart from missing input, with the "
@@ -1987,14 +1987,14 @@ def glossary_terms() -> list:
             ("submitted-defect", "Matches except a defect of the submitted file",
              "Every difference comes from the submitted file itself: a malformed cell, or rows its released program "
              "writes that the file lacks, so the file was not produced by the program text as released. The spec "
-             "follows the program. Recorded under `submitted_defect` in `data/differences.yaml`, and reported apart "
+             "follows the program. Recorded under `submitted_defect` in `results/differences.yaml`, and reported apart "
              "from exact; a dataset that also lacks an input reads \"matches except missing input and a defect of "
              "the submitted file\"."),
             ("open", "Open (N cells differ)",
              "The dataset still differs and the cause is still to fix. The study page gives the diagnosed cause of "
              "each difference."),
             ("no-reason", "No recorded reason yet",
-             "A differing column that no entry of `data/differences.yaml` covers. It stays open until one does."),
+             "A differing column that no entry of `results/differences.yaml` covers. It stays open until one does."),
             ("not-checked", "Not checked",
              "The spec could not be run or compared (for example, its submitted dataset is not in the release)."),
             ("carried", "Carried column",
@@ -2042,7 +2042,7 @@ def glossary_terms() -> list:
              "A file PHMPT released only as a JMP table, not as a SAS transport file. JMP's file format is not "
              "published; the kit's fetch converts the table to Parquet with "
              f"[`scripts/convert_jmp.py`]({BLOB}/scripts/convert_jmp.py), a Python port of the open-source reader "
-             "JMPReader.jl, and keeps it only with the row and column counts `data/sources.csv` records. Every text "
+             "JMPReader.jl, and keeps it only with the row and column counts `inputs/sources.csv` records. Every text "
              "value is cut at its first NUL byte, as JMP shows it."),
             ("study-lists", "Study-level lists",
              "Spreadsheets the C4591001 programs read (subject lists, term lists, a BMI scale), released as .xlsx. "

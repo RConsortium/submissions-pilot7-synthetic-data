@@ -1,6 +1,6 @@
 # Define-XML against the submitted data
 
-Each received define is checked against the ADaM datasets PHMPT released for the same deliverable. Both are the sponsor's files and yamaa is not involved: a finding is a place where the sponsor's define and its datasets disagree. `scripts/define/check_define_data.py` writes the findings (`data/reproduction/define_data.json`, collected 2026-11-27); terms: [glossary](../glossary.md).
+Each received define is checked against the ADaM datasets PHMPT released for the same deliverable. Both are the sponsor's files and yamaa is not involved: a finding is a place where the sponsor's define and its datasets disagree. `scripts/define/check_define_data.py` writes the findings (`results/define_data.json`, collected 2026-11-27); terms: [glossary](../glossary.md).
 
 **688 findings in 129 of the 159 datasets**, in the 13 deliverables with a define. C4591001 Supplementary datasets (BLA 125742 S1 Supp) and C4591001 EUA interim efficacy analysis (EUA 27034 S1) were released without a define and are not checked. A finding is one variable, or one dataset for the dataset-level checks.
 
