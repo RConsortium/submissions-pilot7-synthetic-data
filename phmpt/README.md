@@ -71,7 +71,10 @@ CI runs the same steps from PHMPT and requires the published results:
 `phmpt-check` on each pull request that changes the reproduction (every
 define, and the mRNA-1273-P201 and BNT162-01 datasets), and `phmpt-rerun`
 every cut of every study, one job per cut, once a week and on demand
-(Actions, "PHMPT weekly rerun", Run workflow).
+(Actions, "PHMPT weekly rerun", Run workflow). On a pull request,
+`phmpt-rerun` also reruns the mRNA-1273-P301 and C4591001 cuts the change
+can move: a changed spec or published result, or kit code every cut
+depends on (`.github/scripts/ci_scope.py`, `phmpt_cuts`).
 
 40 input files exist on PHMPT only as JMP tables; fetch converts them to
 Parquet with `scripts/convert_jmp.py`, a Python port of the MIT-licensed

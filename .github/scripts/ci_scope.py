@@ -7,6 +7,8 @@ import os
 from pathlib import Path
 import subprocess
 
+import yaml
+
 from check_structure import discover_studies
 from discover_core_studies import has_validatable_data
 from study_evidence import catalog, shared_layers
@@ -63,6 +65,15 @@ PHMPT_UNREAD = ('phmpt/scripts/site/', 'phmpt/results/', 'phmpt/scripts/specs/',
                 'phmpt/inputs/zips.txt', 'phmpt/reproduce.sh')
 PHMPT_READ = {'phmpt/scripts/site/httpzip.py', 'phmpt/scripts/site/check_verdicts.py',
               'phmpt/scripts/specs/resolve_specs.py'}
+PHMPT_STUDIES = 'phmpt/studies.yaml'
+# Files every cut's rerun depends on: the yamaa release, the kit's requirements and
+# input list, and the fetch, conversion, verification and comparison code. A change
+# to one reruns every cut that phmpt-check.yml leaves to phmpt-rerun.yml.
+PHMPT_EVERY_CUT = {'phmpt/yamaa.lock', 'phmpt/requirements.txt', 'phmpt/inputs/sources.csv',
+                   'phmpt/scripts/reproduce.py', 'phmpt/scripts/verify_compare.py',
+                   'phmpt/scripts/fetch_phmpt.py', 'phmpt/scripts/convert_xpt.py',
+                   'phmpt/scripts/convert_jmp.py', 'phmpt/scripts/convert_lists.py',
+                   'phmpt/scripts/site/httpzip.py', 'phmpt/scripts/site/check_verdicts.py'}
 
 
 def phmpt_verdicts(text):
@@ -101,6 +112,41 @@ def phmpt_changed(changed, contents=None):
             return True
     return any(path.startswith('phmpt/') and Path(path).suffix != '.md'
                and (path in PHMPT_READ or not path.startswith(PHMPT_UNREAD)) for path in changed)
+
+
+def phmpt_cuts(root, changed, contents=None):
+    """The cuts phmpt-rerun.yml reruns on a pull request, as 'study/cut'.
+
+    phmpt-check.yml reruns every define and the datasets of the studies with
+    `ci: true` in phmpt/studies.yaml. The other studies' cuts take up to an hour
+    each, so a pull request reruns only the ones it can move: a cut whose specs
+    changed (its layers and resolved specs, or the study's base layers), a cut
+    whose verdicts that check_verdicts.py compares changed in evidence.json, and
+    all of them when a file every cut depends on changed (PHMPT_EVERY_CUT).
+    Without the evidence before and after, or when it is unreadable, every such
+    cut is rerun.
+    """
+    path = root / PHMPT_STUDIES
+    if not path.exists():
+        return []
+    weekly = [(study, cut) for study, info in (yaml.safe_load(path.read_text()) or {}).items()
+              if not info.get('ci') for cut in (info.get('cuts') or {})]
+    every = [f'{study}/{cut}' for study, cut in weekly]
+    if changed & PHMPT_EVERY_CUT:
+        return every
+    picked = {(study, cut) for study, cut in weekly for p in changed
+              if p.startswith((f'phmpt/{study}/{cut}/spec/yamaa/', f'phmpt/{study}/spec/yamaa/'))
+              and Path(p).suffix != '.md'}
+    if PHMPT_EVIDENCE in changed:
+        if contents is None:
+            return every
+        try:
+            before, after = (phmpt_verdicts(text) for text in contents(PHMPT_EVIDENCE))
+        except (ValueError, KeyError, TypeError):  # unreadable: rerun rather than skip
+            return every
+        picked |= {(study, cut) for study, cut in weekly
+                   if before.get(study, {}).get(cut) != after.get(study, {}).get(cut)}
+    return [f'{study}/{cut}' for study, cut in weekly if (study, cut) in picked]
 
 
 def select_checks(root, changed, contents=None):
@@ -155,6 +201,7 @@ def select_checks(root, changed, contents=None):
                    or any(path.startswith('submission-pilot5/data/adam/') and path.endswith('.parquet') for path in changed),
         'publication': publication,
         'phmpt': phmpt_changed(changed, contents),
+        'phmpt_cuts': phmpt_cuts(root, changed, contents),
         'website': publication or any(path.startswith('docs/') for path in changed)
                    or bool(changed & {'mkdocs.yml', '.github/scripts/build_study_docs.py',
                                       '.github/scripts/build_index_table.py',

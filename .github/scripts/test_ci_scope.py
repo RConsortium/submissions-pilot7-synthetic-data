@@ -129,6 +129,52 @@ class ScopeTests(unittest.TestCase):
                               lambda path: (json.dumps(EVIDENCE), json.dumps(EVIDENCE)))
         self.assertTrue(scope['phmpt'])
 
+    def write_phmpt_studies(self):
+        path = self.root / 'phmpt/studies.yaml'
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text('mrna-1273-p201:\n  ci: true\n  cuts: {s3-d57: {}}\n'
+                        'c4591001:\n  cuts: {s1: {}, s1-ia: {over: s1}}\n'
+                        'mrna-1273-p301:\n  cuts: {s3: {}}\n')
+
+    def test_a_pull_request_reruns_the_weekly_cuts_it_can_change(self):
+        self.write_phmpt_studies()
+        every = ['c4591001/s1', 'c4591001/s1-ia', 'mrna-1273-p301/s3']
+        cases = {
+            'a layer of one cut': ('phmpt/c4591001/s1-ia/spec/yamaa/adc19ef.yaml', ['c4591001/s1-ia']),
+            'a resolved spec': ('phmpt/c4591001/s1/spec/yamaa/resolved/admh.yaml', ['c4591001/s1']),
+            'a helper layer': ('phmpt/c4591001/s1-ia/spec/yamaa/helper/adc19ef_all.yaml', ['c4591001/s1-ia']),
+            'a base layer of the study': ('phmpt/c4591001/spec/yamaa/base/adam-base.yaml',
+                                          ['c4591001/s1', 'c4591001/s1-ia']),
+            'the comparison': ('phmpt/scripts/verify_compare.py', every),
+            'the yamaa release': ('phmpt/yamaa.lock', every),
+            'a ci study, which phmpt-check reruns': ('phmpt/mrna-1273-p201/s3-d57/spec/yamaa/adsl.yaml', []),
+            'a page builder': ('phmpt/scripts/site/build_pages.py', []),
+            'the results the pages read': ('phmpt/results/adam.json', []),
+            'prose': ('phmpt/c4591001/s1-ia/spec/yamaa/README.md', []),
+        }
+        for name, (path, cuts) in cases.items():
+            with self.subTest(name):
+                self.assertEqual(self.scope(path)['phmpt_cuts'], cuts)
+
+    def test_a_changed_weekly_verdict_reruns_its_cut_only(self):
+        self.write_phmpt_studies()
+        def evidence(verdict='exact', cells=0, note=''):
+            row = {'dataset': 'ADC19EF', 'spec': 'c4591001/s1-ia/spec/yamaa/adc19ef.yaml', 'verdict': verdict,
+                   'mismatched_cells': cells, 'note': note}
+            return json.dumps({'studies': {'c4591001': {'cuts': {
+                's1': {'define': None, 'datasets': []}, 's1-ia': {'define': None, 'datasets': [row]}}}}})
+        cases = {'a verdict': (evidence('mismatch', 3), ['c4591001/s1-ia']),
+                 'a page field': (evidence(note='Reviewed.'), [])}
+        for name, (head, cuts) in cases.items():
+            with self.subTest(name):
+                scope = select_checks(self.root, [PHMPT_EVIDENCE], lambda path, head=head: (evidence(), head))
+                self.assertEqual(scope['phmpt_cuts'], cuts)
+        unreadable = select_checks(self.root, [PHMPT_EVIDENCE], lambda path: (evidence(), '{'))
+        self.assertEqual(unreadable['phmpt_cuts'], ['c4591001/s1', 'c4591001/s1-ia', 'mrna-1273-p301/s3'])
+
+    def test_no_phmpt_kit_no_phmpt_cuts(self):
+        self.assertEqual(self.scope('phmpt/scripts/verify_compare.py')['phmpt_cuts'], [])
+
     def test_evidence_compared_between_the_git_base_and_head(self):
         def git(*args):
             return subprocess.check_output(['git', *args], cwd=self.root, text=True)

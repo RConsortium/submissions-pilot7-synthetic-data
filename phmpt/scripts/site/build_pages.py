@@ -1832,7 +1832,8 @@ def rerun(study: str, kind: str = "dataset") -> str:
 
     "pull-request": a define finding, or a dataset of a study with `ci: true` in studies.yaml. phmpt-check
     reruns it on each pull request that changes the reproduction, and phmpt-rerun weekly.
-    "weekly": any other dataset. phmpt-rerun reruns every cut with specs, once a week and on demand.
+    "weekly": any other dataset. phmpt-rerun reruns every cut with specs, once a week and on demand, and
+    on a pull request the cuts it can change (.github/scripts/ci_scope.py, phmpt_cuts).
     "local" (a reviewer reruns it) would mark a finding phmpt-rerun leaves out; it leaves none out."""
     return "pull-request" if kind != "dataset" or studies_info()[study].get("ci") else "weekly"
 

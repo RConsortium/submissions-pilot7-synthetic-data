@@ -10,7 +10,9 @@
 # reruns everything, the large mRNA-1273-P301 and C4591001 cuts included, once
 # a week (so a change on PHMPT's side shows up within a week) and on demand
 # (Actions > PHMPT weekly rerun > Run workflow, for one study or one cut).
-# A pull request that changes this file runs it too.
+# On a pull request, ci.yml calls it for the cuts of those studies that the
+# pull request can change (.github/scripts/ci_scope.py, `phmpt_cuts`). A pull
+# request that changes this file runs it for every cut.
 #
 # What a job fetches and writes is participant-level data or derived from it,
 # so it stays on the runner: nothing is cached, uploaded or printed beyond
@@ -37,6 +39,12 @@ on:
         description: One cut of that study; empty for all its cuts.
         type: string
         default: ''
+  workflow_call:
+    inputs:
+      cuts:
+        description: The cuts to rerun, a JSON list of "study/cut" (ci.yml passes ci_scope.py `phmpt_cuts`).
+        type: string
+        default: '[]'
   pull_request:
     paths:
       - .github/workflows/phmpt-rerun.yml
@@ -45,7 +53,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: phmpt-rerun-${{ github.ref }}
+  # The workflow name keeps a call from ci.yml apart from this file's own pull_request run.
+  group: phmpt-rerun-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -70,6 +79,7 @@ jobs:
         env:
           STUDY: ${{ inputs.study }}
           CUT: ${{ inputs.cut }}
+          CUTS: ${{ inputs.cuts }}
         # `over`: the cuts whose define layers the cut's define shares, earliest first.
         run: |
           python - <<'PY' >> "$GITHUB_OUTPUT"
@@ -78,10 +88,13 @@ jobs:
           import yaml
           studies = yaml.safe_load(open('phmpt/studies.yaml'))
           want_study, want_cut = os.environ['STUDY'], os.environ['CUT']
+          want_cuts = json.loads(os.environ.get('CUTS') or '[]')
           include = []
           for study, info in studies.items():
               for cut, entry in info['cuts'].items():
                   if want_study and study != want_study or want_cut and cut != want_cut:
+                      continue
+                  if want_cuts and f'{study}/{cut}' not in want_cuts:
                       continue
                   over, c = [], entry.get('over')
                   while c:
