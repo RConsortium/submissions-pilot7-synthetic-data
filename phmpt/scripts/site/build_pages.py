@@ -1460,49 +1460,6 @@ def define_data_page(adam: dict) -> str:
     return "\n".join(L)
 
 
-def responsibilities_and_tools(meta: dict) -> list[str]:
-    return [
-        "## Responsibilities", "",
-        "| Role | Responsibility |", "| --- | --- |",
-        "| Human review | The project owner sets the scope and the comparison rules, decides how each kind of "
-        f"difference is reported ([owner decisions]({BLOB}/DECISIONS.md)), and reviews and merges every change "
-        "in Pilot 7 through a pull request. Reviewers check single findings and record their assessment on the "
-        "[review page](review/index.md). |",
-        "| AI drafting | AI agents (Claude) drafted the specifications, the fetch, verify and define scripts, the "
-        "recorded reason for each difference and these pages: until 2026-11-27 in a private development "
-        "repository, now frozen, and since then in Pilot 7. Their output is a draft until a person reviews it. |",
-        f"| Engine execution | {engine(meta)}, the release pinned in `yamaa.lock`, executes each "
-        "specification on the submitted SDTM and composes each define from the specifications and the "
-        "reproduced-mode layer. |",
-        "| Automated checks | Scripts compare every output with the submitted dataset or the received define and "
-        "record the result; the publication gate checks every PHMPT file in Pilot 7; CI reruns part of the "
-        "reproduction from PHMPT on each change, and all of it weekly. |", "",
-        "## Tools", "",
-        "| Tool | Purpose |", "| --- | --- |",
-        "| [yamaa](https://elong0527.github.io/yamaa/) | Resolve and execute the YAML specifications; compose "
-        "Define-XML in reproduced mode. |",
-        "| `scripts/reproduce.py fetch` | Read only the needed members of the PHMPT zips over HTTP range requests and "
-        "convert SAS transport files to Parquet. |",
-        "| `scripts/reproduce.py verify`, `scripts/verify_compare.py` | Run each spec, in USUBJID partitions where "
-        "a dataset is large, and compare the output with the submitted dataset under the study's comparison "
-        "rules. |",
-        "| `scripts/reproduce.py define`: `transcribe_define.py`, `compose_define.py`, `compare_define.py` | "
-        "Transcribe the received define into the reproduced-mode layer, compose the define, and compare it "
-        "element by element, attributing each difference to a defect of the submitted define or a dataset "
-        "with no spec. |",
-        "| `scripts/site/collect_results.py`, `scripts/site/publish.py` | Collect the run reports into "
-        "`results/`, then write `evidence.json` and these pages from them. |",
-        "| `scripts/site/check_verdicts.py` | Compare a fresh run's reports with the recorded verdicts. |",
-        "| Publication gate: `.github/scripts/check_phmpt_bundle.py` | Check every PHMPT file in Pilot 7: an "
-        "allowlist, ASCII text, the closed evidence schema, the placeholder for every submission method and "
-        "description in a spec, no subject identifier, and, run with the fetched inputs, no 12-word run copied "
-        "from them. |",
-        "| GitHub Actions | On each pull request: run the gate, check that the pages match `results/`, "
-        f"and rerun every define and the {' and '.join(ci_titles())} datasets from PHMPT (`ci` in `studies.yaml`). "
-        "Weekly and on demand: rerun every cut from PHMPT, one job per cut (`phmpt-rerun.yml`). |",
-        "| GitHub Discussions | Record review assessments. |", ""]
-
-
 def what_it_shows(adam: dict) -> list[str]:
     carried = [(st["title"], st["cut_titles"][cut], r["dataset"], len(r["carried_columns"]))
                for key, st, cut, r in all_rows(adam) if r.get("carried_columns")]
@@ -1543,8 +1500,6 @@ def what_it_shows(adam: dict) -> list[str]:
 # themes (palette checked for color-vision deficiency and contrast on each surface). Every chart prints its
 # numbers beside the marks, has a legend, and has its full table on results.md.
 
-REPO_ACTIONS = f"{PILOT7}/blob/main/.github/workflows/phmpt-check.yml"
-REPO_RERUN = f"{PILOT7}/blob/main/.github/workflows/phmpt-rerun.yml"
 STATUS = {  # dataset_status -> (css class, legend label)
     "full": ("phmpt-c-full", "Fully reproduced, every input released"),
     "partial": ("phmpt-c-partial", "Fully reproduced where its input was released"),
@@ -1868,12 +1823,6 @@ def open_items(adam: dict, define: dict) -> list[str]:
     return [f"- {x}" for x in out] + [""]
 
 
-def ci_titles(ci: bool = True) -> list[str]:
-    """The studies whose datasets CI reruns from PHMPT on each pull request (`ci: true` in studies.yaml), or
-    with ci=False the others."""
-    return [v["title"] for v in studies_info().values() if bool(v.get("ci")) == ci]
-
-
 def rerun(study: str, kind: str = "dataset") -> str:
     """Who reruns a finding from PHMPT (evidence.json `ci`, one of check_phmpt_bundle.RERUN).
 
@@ -1886,11 +1835,6 @@ def rerun(study: str, kind: str = "dataset") -> str:
 
 def index_page(adam: dict, define: dict, module5: dict) -> str:
     meta = adam["meta"]
-    ci_all = [rerun(key) for key, st, cut, r in all_rows(adam)] + [
-        rerun(key, "define") for key in adam["studies"] for rep in define["studies"][key].values()
-        for _ in [None, *rep["gaps"]]]
-    ci_n = ci_all.count("pull-request")
-    weekly_n = ci_n + ci_all.count("weekly")
     t = scope_totals(scope_items(adam))
     n_studies = len(module5["studies"])
     with_data = sum(1 for s in module5["studies"].values() if s["files"].get("adam"))
@@ -1925,7 +1869,7 @@ def index_page(adam: dict, define: dict, module5: dict) -> str:
          *scope_chart(adam),
          "## How it was done", "",
          "Each dataset went through the same five steps. AI agents drafted, yamaa executed, scripts compared, and "
-         "people decided how each difference is reported ([responsibilities](#responsibilities)).", "",
+         "people decided how each difference is reported.", "",
          *steps(adam, module5),
          *ai_inputs(adam, module5),
          "## ADaM datasets: results by cut", "",
@@ -1952,24 +1896,8 @@ def index_page(adam: dict, define: dict, module5: dict) -> str:
          *define_data_chart(adam),
          "## Still open", "",
          *open_items(adam, define),
-         "## Confirm a finding", "",
-         '<div class="grid cards" markdown>', "",
-         "-   **Drill down**", "", "    ---", "",
-         "    Open one finding: its counts, every column with its result and recorded reason, the spec line that "
-         "derives it, and the PHMPT file it was compared with. Submit your assessment on GitHub.", "",
-         "    [Review a finding](review/index.md)", "",
-         "-   **Rerun in CI**", "", "    ---", "",
-         f"    Each pull request that changes the reproduction fetches every received define and the "
-         f"{' and '.join(ci_titles())} datasets from PHMPT, reruns them, and requires the published result: "
-         f"{ci_n} of the {len(ci_all)} findings. Once a week, and on demand, a run of one job per cut does the "
-         f"same for every cut, the {' and '.join(ci_titles(False))} datasets included: "
-         + (f"all {weekly_n}" if weekly_n == len(ci_all) else f"{weekly_n} of the {len(ci_all)}")
-         + ". The review page marks which.", "",
-         f"    [`phmpt-check.yml`]({REPO_ACTIONS}) and [`phmpt-rerun.yml`]({REPO_RERUN})", "",
-         "-   **Rerun on your machine**", "", "    ---", "",
-         "    Fetch a study from phmpt.org and rerun it with one script. Its header says what you need.", "",
-         f"    {runner()}", "", "</div>", "",
          "## Go deeper", "",
+         "- [Review a finding](review/index.md): one finding at a time, down to every column, and how to rerun it.",
          "- [Results tables](results.md): the analysis set, and results by study and by cut.",
          "- Results by study, with every dataset and every difference: "
          + ", ".join(f"[{st['title']}](findings/{PAGES[k]}.md)" for k, st in adam["studies"].items()) + ".",
@@ -1980,7 +1908,6 @@ def index_page(adam: dict, define: dict, module5: dict) -> str:
          "- [Glossary](glossary.md): cut, layer, exact, missing input, carried column, submitted-define defect and "
          "the other terms.", ""]
     L += what_it_shows(adam)
-    L += responsibilities_and_tools(meta)
     return "\n".join(L)
 
 
