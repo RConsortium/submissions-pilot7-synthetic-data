@@ -46,6 +46,12 @@ class AsciiTests(unittest.TestCase):
         )
         self.assertEqual(check_files(self.root, source_files(self.root)), [])
 
+    def test_skips_local_claude_state_and_agent_worktrees(self):
+        self.write('.claude/worktrees/agent-1/docs/guide.md', 'Use \u2192 here.\n')
+        self.write('.claude/settings.local.json', '{"note": "\u00e9"}\n')
+        self.write('docs/guide.md', 'ASCII text -> OK\n')
+        self.assertEqual([path.as_posix() for path in source_files(self.root)], ['docs/guide.md'])
+
     def test_preserves_reference_data_archives_and_build_output(self):
         names = (
             '.archieve/old/README.md', '.git/hooks/helper.py',
