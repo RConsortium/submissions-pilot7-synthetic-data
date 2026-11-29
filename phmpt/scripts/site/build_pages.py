@@ -1461,36 +1461,26 @@ def define_data_page(adam: dict) -> str:
 
 
 def what_it_shows(adam: dict) -> list[str]:
-    carried = [(st["title"], st["cut_titles"][cut], r["dataset"], len(r["carried_columns"]))
-               for key, st, cut, r in all_rows(adam) if r.get("carried_columns")]
+    carried: dict = {}
+    for key, st, cut, r in all_rows(adam):
+        if r.get("carried_columns"):
+            where = f"{st['title']} {st['cut_titles'][cut]}"
+            carried[where] = carried.get(where, 0) + len(r["carried_columns"])
     jmp = sum(1 for r in sources() if r["format"] == "jmp")
-    L = ["## What this shows and what it does not", "",
-         "- **Agreement is not validation.** A verdict compares yamaa's output with the dataset the sponsor "
-         "submitted. Agreement shows that the specification reproduces the submitted values from the released "
-         "inputs. It is not regulatory validation, and it does not show that a derivation follows the analysis "
-         "plan.",
-         "- **Not every match is exact.** *Matches except missing input*, *reproduced on a substitute input* and "
-         "*matches except a defect of the submitted file* are reported apart from exact, with the absent input "
-         "or the defect named and every differing cell counted.",
-         "- **Carried columns are not derived.** "
-         + (" ".join(f"In {t} {c}, " + " and ".join(f"{n} {d} columns" for t2, c2, d, n in carried
-                                                       if (t2, c2) == (t, c)) + " are copied from the submitted "
-                     "datasets, because the input they are derived from is not in the release."
-                     for t, c in dict.fromkeys((t, c) for t, c, d, n in carried)) + " " if carried else "")
-         + "Some specs also read another submitted ADaM dataset as input where the program does; the dataset's "
-         "notes name it.",
-         "- **The define text was transcribed, not authored.** The labels, methods, comments and origins in the "
-         "composed defines come from the received defines through the reproduced-mode layer. Define agreement "
-         "shows that yamaa can express and write every element of those documents, apart from the named defects "
-         "of the submitted define, which yamaa does not copy; it does not show that yamaa authored that text."]
-    L.append(f"- **Some inputs are not in an open format.** {jmp} input files are on PHMPT only as JMP tables, "
-             "whose file format is not published. The kit converts them itself with "
-             f"[`phmpt/scripts/convert_jmp.py`]({BLOB}/scripts/convert_jmp.py), a Python port of the open-source "
-             "reader [JMPReader.jl](https://github.com/jaakkor2/JMPReader.jl), and checks each conversion's row and "
-             "column counts. The conversion rests on that reader, not on a published specification; it was checked "
-             f"against the reviewed conversions the published results used ([decision]({BLOB}/DECISIONS.md#data)).")
-    L += ["- **A successful run is not a review.** Every result is a draft until a person reviews it.", ""]
-    return L
+    copied = " and ".join(f"{n} columns of {where}" for where, n in carried.items())
+    return [
+        "## What this shows and what it does not", "",
+        "- **Agreement shows** that a spec, run on the released SDTM, reproduces the values the sponsor "
+        "submitted.",
+        "- **It is not validation.** It does not show that a derivation follows the analysis plan. Every result is "
+        "a draft until a person reviews it.",
+        "- **Not every match is exact.** Matches except missing input, on a substitute input or except a defect of "
+        "the submitted file are reported apart, each with its cause.",
+        "- **Some content is copied, not derived:** "
+        + (f"{copied}, whose input is not in the release, and " if copied else "")
+        + "the define text (labels, methods, comments and origins), transcribed from the received define.",
+        f"- **{jmp} inputs exist only as JMP tables.** The kit converts them with a port of the open-source "
+        f"[JMPReader.jl](https://github.com/jaakkor2/JMPReader.jl) ([decision]({BLOB}/DECISIONS.md#data)).", ""]
 
 
 # ---------------------------------------------------------------- the overview: a story told in charts
