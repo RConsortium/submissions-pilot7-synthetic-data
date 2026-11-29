@@ -17,7 +17,10 @@ SOURCE_NAMES = {
     '.editorconfig', '.gitattributes', '.gitignore', 'DESCRIPTION',
     'LICENSE', 'Makefile', 'NAMESPACE',
 }
-SKIPPED_ROOTS = {'.archieve', '.build', '.git', '.venv', 'site'}
+# .claude holds Claude Code's local state and agent worktrees (full copies of the
+# repository, with their own fetched data and virtual environments). .gitignore
+# keeps it out of git and nothing in it is tracked, so it is not checked here.
+SKIPPED_ROOTS = {'.archieve', '.build', '.claude', '.git', '.venv', 'site'}
 SKIPPED_DIRECTORY_NAMES = {'__pycache__', 'node_modules'}
 REFERENCE_FILES = {
     'cdiscpilot01/spec/define/define-adam.xml',
