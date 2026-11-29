@@ -1572,6 +1572,17 @@ def figure(title: str, body: list[str], note: str = "") -> list[str]:
             *([f'<p class="phmpt-viz-note">{note}</p>'] if note else []), "</div>", ""]
 
 
+def fitted(adam: dict) -> list[tuple[str, dict, str, str]]:
+    """The datasets whose spec departs from the released program to match the submitted file
+    (`spec_follows: file` in results/differences.yaml program_notes), as (study, its info, cut, dataset)."""
+    out = []
+    for e in differences().get("program_notes") or []:
+        if e.get("spec_follows") == "file":
+            st = adam["studies"][e["study"]]
+            out += [(e["study"], st, cut, e["dataset"]) for cut in e["cuts"] if cut in st["cuts"]]
+    return out
+
+
 def not_reproduced(t: dict) -> str:
     """Why the datasets in the analysis set that are not fully reproduced are not, from scope_totals."""
     why = [f"{t['defect']} at a defect of the submitted file" if t["defect"] else "",
@@ -1586,9 +1597,12 @@ def tiles(adam: dict, define: dict) -> list[str]:
     f, _, checked = dd_summary(adam)
     nds = len({(x["cut"], x["dataset"]) for x in f})
     left = t["in"] - t["reproduced"]
+    fit = fitted(adam)
     cards = [
         (f"{t['reproduced']}<small> / {t['in']}</small>", "ADaM datasets fully reproduced",
-         f"{pct(t['cells_rep'], t['cells_in'])} of the {millions(t['cells_in'])} cells in the analysis set"),
+         f"{pct(t['cells_rep'], t['cells_in'])} of the {millions(t['cells_in'])} cells in the analysis set"
+         + (f"; {plural(len(fit), 'spec')} follow{'s' * (len(fit) == 1)} {'its' if len(fit) == 1 else 'their'} "
+            f"file{'s' * (len(fit) != 1)} over the released program" if fit else "")),
         (f"{d['reproduced']:,}<small> / {d['scoped']:,}</small>", "Define-XML elements reproduced",
          f"{d['unexplained']} unexplained; {d['gap_only']} differ only by a defect of the submitted define"),
         (f"{left}", f"dataset{'s' if left != 1 else ''} not fully reproduced", not_reproduced(t)),
@@ -1863,7 +1877,10 @@ def index_page(adam: dict, define: dict, module5: dict) -> str:
          *steps(adam, module5),
          *ai_inputs(adam, module5),
          "## ADaM datasets: results by cut", "",
-         f"In {len(complete)} of the {ncuts} cuts every dataset in the analysis set is fully reproduced."
+         ("In all" if len(complete) == ncuts else f"In {len(complete)} of the")
+         + f" {ncuts} cuts every dataset in the analysis set is fully reproduced."
+         + "".join(f" The {st['title']} {st['cut_titles'][cut]} {ds} spec follows its file over the released "
+                   f"program ([program note](findings/{PAGES[k]}.md#{cut}))." for k, st, cut, ds in fitted(adam))
          + (" The datasets that are not are in " + ", ".join(f"[{st['title']} {st['cut_titles'][cut]}]"
                                                              f"(findings/{PAGES[k]}.md#{cut})" for k, st, cut in rest)
             + "." if rest else "")

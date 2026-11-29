@@ -4,7 +4,7 @@ FDA released the submitted SDTM, ADaM and Define-XML of 4 COVID-19 vaccine trial
 
 <!-- phmpt-headline:begin -->
 <div class="phmpt-tiles">
-<div class="phmpt-tile"><p class="phmpt-tile-value">158<small> / 158</small></p><p class="phmpt-tile-label">ADaM datasets fully reproduced</p><p class="phmpt-tile-note">100% of the 5,472.17M cells in the analysis set</p></div>
+<div class="phmpt-tile"><p class="phmpt-tile-value">158<small> / 158</small></p><p class="phmpt-tile-label">ADaM datasets fully reproduced</p><p class="phmpt-tile-note">100% of the 5,472.17M cells in the analysis set; 1 spec follows its file over the released program</p></div>
 <div class="phmpt-tile"><p class="phmpt-tile-value">25,210<small> / 25,210</small></p><p class="phmpt-tile-label">Define-XML elements reproduced</p><p class="phmpt-tile-note">0 unexplained; 25 differ only by a defect of the submitted define</p></div>
 <div class="phmpt-tile"><p class="phmpt-tile-value">0</p><p class="phmpt-tile-label">datasets not fully reproduced</p><p class="phmpt-tile-note">none</p></div>
 <div class="phmpt-tile"><p class="phmpt-tile-value">688</p><p class="phmpt-tile-label">places a sponsor&#x27;s define and data disagree</p><p class="phmpt-tile-note">in 129 of the 159 datasets with a define</p></div>
@@ -54,7 +54,7 @@ No input came from outside the release: no licensed dictionary (such as WHODrug)
 
 ## ADaM datasets: results by cut
 
-In 15 of the 15 cuts every dataset in the analysis set is fully reproduced. 40 of the 158 reproduce only where their input was released: a licensed dictionary, a sponsor file or values FDA redacted are absent, and those columns are outside the analysis set.
+In all 15 cuts every dataset in the analysis set is fully reproduced. The C4591001 EUA interim efficacy analysis (EUA 27034 S1) ADC19EF spec follows its file over the released program ([program note](findings/c4591001.md#s1-ia)). 40 of the 158 reproduce only where their input was released: a licensed dictionary, a sponsor file or values FDA redacted are absent, and those columns are outside the analysis set.
 
 <div class="phmpt-viz" role="figure" aria-label="ADaM datasets by cut: fully reproduced of those in the analysis set">
 <p class="phmpt-viz-title">ADaM datasets by cut: fully reproduced of those in the analysis set</p>
