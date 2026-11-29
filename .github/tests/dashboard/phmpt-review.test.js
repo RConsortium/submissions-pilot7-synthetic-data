@@ -142,7 +142,7 @@ test("the column table links each column to its spec line and shows its recorded
 
 test("a finding says who reruns it from PHMPT", () => {
   assert.match(confirmation(evidence.findings[1]), /Rerun in CI\..*phmpt-check.*phmpt-rerun/s);
-  assert.match(confirmation(evidence.findings[0]), /Rerun in CI weekly\..*phmpt-rerun/s);
+  assert.match(confirmation(evidence.findings[0]), /Rerun in CI weekly, and when its cut changes\..*pull\s+request.*phmpt-rerun/s);
   assert.doesNotMatch(confirmation(evidence.findings[0]), /phmpt-check/);
   assert.match(confirmation({ ...evidence.findings[0], ci: "local" }), /Rerun on your machine\./);
 });

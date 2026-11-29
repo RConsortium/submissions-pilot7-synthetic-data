@@ -20,7 +20,7 @@ const REPO = "https://github.com/RConsortium/submissions-pilot7-synthetic-data";
  * and weekly, CI weekly only, or a reviewer on their machine. */
 export const CI = {
   "pull-request": "In CI when its reproduction changes, and weekly",
-  weekly: "In CI weekly",
+  weekly: "In CI weekly, and when its cut changes",
   local: "On your machine only",
 };
 const BLOB = `${REPO}/blob/main/phmpt/`;
@@ -34,8 +34,9 @@ export function confirmation(f) {
     return `<strong>Rerun in CI.</strong> Every pull request that changes the reproduction fetches this from PHMPT, reruns
       it and requires this result (<a href="${WORKFLOWS}phmpt-check.yml">phmpt-check</a>); so does ${rerun}, weekly.`;
   if (f.ci === "weekly")
-    return `<strong>Rerun in CI weekly.</strong> Once a week, and on demand, ${rerun} fetches this study's cuts from
-      PHMPT, reruns them and requires this result. A pull request does not, since these datasets take longer to run.`;
+    return `<strong>Rerun in CI weekly, and when its cut changes.</strong> Once a week, on demand, and on each pull
+      request that changes this cut (its specs, its published result, or the kit code every cut depends on),
+      ${rerun} fetches the cut from PHMPT, reruns it and requires this result.`;
   return `<strong>Rerun on your machine.</strong> CI does not rerun this; the commands under <em>Reproduce it</em> do.`;
 }
 

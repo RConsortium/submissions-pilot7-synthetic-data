@@ -21,6 +21,7 @@ jobs:
       studies: ${{ steps.scope.outputs.studies }}
       publication: ${{ steps.scope.outputs.publication }}
       phmpt: ${{ steps.scope.outputs.phmpt }}
+      phmpt_cuts: ${{ steps.scope.outputs.phmpt_cuts }}
       synthetic: ${{ steps.synthetic.outputs.studies }}
     steps:
       - uses: actions/checkout@v5
@@ -116,6 +117,15 @@ jobs:
     if: github.event_name == 'pull_request' && needs.structure-check.outputs.phmpt == 'true'
     needs: structure-check
     uses: ./.github/workflows/phmpt-check.yml
+
+  # Reruns, from PHMPT, the cuts of the other studies that the pull request can
+  # change (ci_scope.py `phmpt_cuts`), one job per cut, as the weekly run does.
+  phmpt-rerun:
+    if: github.event_name == 'pull_request' && needs.structure-check.outputs.phmpt_cuts != '[]'
+    needs: structure-check
+    uses: ./.github/workflows/phmpt-rerun.yml
+    with:
+      cuts: ${{ needs.structure-check.outputs.phmpt_cuts }}
 
   synthetic-check:
     if: github.event_name == 'pull_request' && needs.structure-check.outputs.publication == 'true'

@@ -28,9 +28,9 @@ contribution.
    columns carried from the submitted dataset are not derived at all.
 3. **Rerun it if you want rows.** Each finding says how CI reruns it from
    PHMPT: on each pull request that changes its reproduction and weekly
-   (every define, and the mRNA-1273-P201 and BNT162-01 datasets), or weekly
-   and on demand only (the mRNA-1273-P301 and C4591001 datasets, which take
-   longer). This site
+   (every define, and the mRNA-1273-P201 and BNT162-01 datasets), or weekly,
+   on demand, and on a pull request that changes its cut (the
+   mRNA-1273-P301 and C4591001 datasets, which take longer). This site
    publishes no PHMPT file and no participant-level value. The commands
    under **Reproduce it** fetch the inputs from [phmpt.org](https://phmpt.org/)
    and print the differences on your machine.
