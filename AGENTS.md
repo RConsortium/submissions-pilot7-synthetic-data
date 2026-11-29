@@ -65,8 +65,11 @@ Keep explanations short, concrete, and easy to follow.
   browser modules are `docs/assets/dashboard/`, with `docs/stylesheets/dashboard.css`.
   Read the package README for study extension, artifact integrity, and tests.
   Add study-specific review questions under `<study>/spec/review/`, not shared code.
-- Keep Responsibilities and Tools as separate sections. Describe human review,
-  AI drafting, engine execution, and automated checks clearly.
+- On the study pages, keep Responsibilities and Tools as separate sections.
+  Describe human review, AI drafting, engine execution, and automated checks
+  clearly. The PHMPT overview has neither section by the owner's choice
+  (2026-11-28): it names these roles in its step cards and says what AI
+  drafting was given; keep them there.
 
 ## Checks before a push
 
