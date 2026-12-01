@@ -124,7 +124,11 @@ def evidence() -> dict:
                     "collected": meta["collected"],
                     "define": {"source_commit": dmeta["source_commit"], "collected": dmeta["collected"]}},
            # Schema 1 keeps the key `gaps`; it holds the defects of the submitted define.
-           "gaps": {g: {"title": f"{label}. {text}", "yamaa_issue": n} for g, (label, text, n) in pages.DEFECTS.items()},
+           "gaps": {g: {"label": label, "title": f"{label}. {text}", "yamaa_issue": n}
+                    for g, (label, text, n) in pages.DEFECTS.items()},
+           # A finding's `status`, in the overview's words and colors: a dataset's, then a define's.
+           "statuses": {k: {"label": label, "color": css.removeprefix("phmpt-c-")}
+                        for k, (css, label) in {**pages.STATUS, **pages.DEFINE_STATUS}.items()},
            "studies": {}, "findings": []}
     for study, st in adam["studies"].items():
         si = info[study]
@@ -141,8 +145,8 @@ def evidence() -> dict:
                 fetch = [" ".join(c.split()) for c in pages.fetch_plan(study, cut, [r])]
                 out["findings"].append({
                     "id": f"phmpt/{study}/{cut}/{r['dataset']}", "kind": "dataset", "study": study, "cut": cut,
-                    "dataset": r["dataset"], "verdict": r["verdict"], "claim": claim(r), "page": page,
-                    "ci": pages.rerun(study),
+                    "dataset": r["dataset"], "verdict": r["verdict"], "status": pages.dataset_status(study, cut, r),
+                    "claim": claim(r), "page": page, "ci": pages.rerun(study),
                     "reproduce": fetch + [f"python scripts/reproduce.py verify --study {study} --cut {cut} "
                                           f"--dataset {Path(r['spec']).stem}"]})
             if d:
@@ -152,7 +156,7 @@ def evidence() -> dict:
                                f"python scripts/reproduce.py define --study {study} --transcribe"]
                 out["findings"].append({
                     "id": f"phmpt/{study}/{cut}/define", "kind": "define", "study": study, "cut": cut,
-                    "dataset": None, "verdict": rec["verdict"],
+                    "dataset": None, "verdict": rec["verdict"], "status": pages.define_status(d),
                     "claim": (f"The define yamaa composes reproduces {rec['identical'] + rec['gap_only']:,} of the "
                               f"{scoped:,} received elements of datasets with a spec, {rec['identical']:,} of them "
                               f"byte for byte; {rec['unexplained']} differ for a reason other than a named defect "
@@ -162,6 +166,7 @@ def evidence() -> dict:
                     out["findings"].append({
                         "id": f"phmpt/{study}/{cut}/define/{g}", "kind": "define-defect", "study": study,
                         "cut": cut, "dataset": None, "verdict": "submitted-define defect",
+                        "status": "submitted-define defect",
                         "claim": (f"{n:,} define differences come from a defect of the submitted define, which "
                                   f"yamaa does not copy: {pages.DEFECTS[g][1]}"),
                         "page": page, "ci": pages.rerun(study, "define"), "reproduce": define_cmds})

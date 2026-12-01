@@ -1514,6 +1514,12 @@ MEANING = {  # dataset_status -> what it means, for the tooltip of the chart by 
                "analysis set.",
     "not checked": "The spec could not be checked; the dataset's note says why.",
 }
+DEFINE_STATUS = {  # define_status -> (css class, legend label); the last is a define-defect finding's
+    "define full": ("phmpt-c-full", "Reproduced byte for byte"),
+    "define defect": ("phmpt-c-defect", "Reproduced except a defect of the submitted define"),
+    "define open": ("phmpt-c-open", "Not reproduced: differs otherwise"),
+    "submitted-define defect": ("phmpt-c-defect", "A defect of the submitted define, which yamaa does not copy"),
+}
 DD_SHORT = {"dataset": "Dataset in one only", "variable": "Variable in one only", "dataset label": "Dataset label",
             "label": "Variable label", "type": "Data type"}
 HEAT = ((1, 4, 1), (5, 19, 2), (20, 99, 3), (100, None, 4))  # (from, to, step) for the define-vs-data heatmap
@@ -1534,6 +1540,12 @@ def dataset_status(key: str, cut: str, r: dict) -> str:
     if s["status"] == "reproduced":
         return "partial" if s["lack_cols"] or s["lack_rows"] else "full"
     return s["status"]
+
+
+def define_status(d: dict) -> str:
+    """How much of a cut's received define is reproduced, as the define chart counts it."""
+    s = define_summary(d)
+    return "define open" if s["unexplained"] else "define defect" if s["gap_only"] else "define full"
 
 
 def share(n: float, total: float) -> str:
@@ -1764,9 +1776,8 @@ def define_chart(define: dict) -> list[str]:
                                   "defect of the submitted define" + f", {other:,} differ otherwise" * bool(other),
                                   n / biggest, title=label, total=f"{n:,} received elements"),
                               f"<strong>{n:,}</strong>" + "".join(f"<br><small>{x}</small>" for x in notes)))
-    keys = [("phmpt-c-full", "Reproduced byte for byte"),
-            ("phmpt-c-defect", "Reproduced except a defect of the submitted define")]
-    keys += [("phmpt-c-open", "Not reproduced: differs otherwise")] * bool(missed)
+    keys = [DEFINE_STATUS["define full"], DEFINE_STATUS["define defect"]]
+    keys += [DEFINE_STATUS["define open"]] * bool(missed)
     title = ("Received Define-XML elements by class, all reproduced" if not missed else
              f"Received Define-XML elements by class, {missed:,} not reproduced")
     return figure(title, [legend(keys), '<div class="phmpt-rows">', *rows, "</div>"],
