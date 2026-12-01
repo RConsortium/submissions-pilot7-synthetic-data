@@ -6,16 +6,18 @@
 scripts/site/publish.py runs this and writes docs/phmpt/evidence.json with
 it; run that instead. Generated, never edited by hand (DIR is docs/phmpt/):
 
-    index.md                     the overview: what was done and found, in charts
-    results.md                   key findings, the analysis set, results by study and by cut
-    glossary.md                  the terms the pages use
-    findings/index.md            how the reproduction is organised
-    findings/<study>.md          one page per study with specs
-    findings/inputs.md           what the analysis set leaves out: absent and problem inputs
-    findings/define-data.md      the received defines checked against the submitted datasets
-    coverage.md                  what Module 5 holds for all 22 studies
+    index.md                     Overview: what was done and found, in charts, with a link to every page
+    analysis-set.md              Analysis set: what the results are counted on, from the 22 studies down to
+                                 cells, and every input outside it
+    results.md                   Results: the numbers by study and by cut
+    findings/<study>.md          one page per study with specs: every dataset and every difference
+    findings/define-data.md      Define consistency: the received defines checked against the submitted data
+    methods.md                   Methods: how datasets and defines are compared, how the specs are organised
+    glossary.md                  Glossary: the terms the pages use
 
-The review page (docs/phmpt/review/) is written by hand. Inputs:
+Each page has one job, so no table is printed twice. RETIRED pages are short
+redirects to where their content went. The review page (docs/phmpt/review/)
+is written by hand. Inputs:
 results/adam.json and define.json (scripts/site/collect_results.py),
 module5.json (scripts/site/inventory_module5.py), define_data.json
 (scripts/define/check_define_data.py) and results/differences.yaml, whose absent
@@ -292,9 +294,9 @@ def scope_row(items: list, reps: list, findings: list, link_prefix: str, anchor:
     if not reps:
         return f"{ds} | {cols} | {cells} | No define | No define"
     d = define_totals(reps)
-    defects = ", ".join(f"{defect_label(g)} ({d['gaps'][g]:,})" for g in DEFECTS if g in d["gaps"])
-    dfn = (f"**{d['reproduced']:,} / {d['scoped']:,}** ({pct(d['reproduced'], d['scoped'])}), "
-           f"{d['unexplained']} unexplained" + (f"<br>submitted-define defects: {defects}" if defects else ""))
+    dfn = (f"**{d['reproduced']:,} / {d['scoped']:,}** ({pct(d['reproduced'], d['scoped'])})<br>"
+           f"{d['unexplained']} unexplained" + (f"<br>{d['gap_only']:,} by a submitted-define defect"
+                                                 if d["gap_only"] else ""))
     nds = len({(f["cut"], f["dataset"]) for f in findings})
     dd = (f"[{len(findings):,} in {nds} dataset{'s' if nds != 1 else ''}]({link_prefix}define-data.md{anchor})"
           if findings else "0")
@@ -731,7 +733,7 @@ def study_page(key: str, st: dict, define: dict, meta: dict) -> str:
     L += [f"**How datasets are compared.** yamaa's output is matched to the submitted dataset row by row on the "
           f"dataset's keys and compared cell by cell. In this study {rules_text(info['compare'])} "
           f"({glossary_link(g, 'comparison-rules', 'comparison rules')}).", "",
-          "## Results at a glance", "",
+          "## Summary", "",
           "| Cut | Datasets with specs | Exact | Match except missing input | "
           + ("On a substitute input | " if subst else "") + ("Submitted-file defect | " if defect else "")
           + "Open | Define-XML |",
@@ -794,7 +796,7 @@ def study_page(key: str, st: dict, define: dict, meta: dict) -> str:
         seen = [v for v in LEGEND if any(r["verdict"] == v for r in rows)]
         L += ["", "Result: " + "; ".join(
             f"{glossary_link(g, TERM[v], RESULT.get(v, 'N cells differ'))}, {LEGEND[v]}" for v in seen) + ".", "",
-              "### Differences and their reasons", ""]
+              "### Differences", ""]
         groups = difference_groups(rows)
         if not groups:
             L += ["None. Every dataset of this cut reproduces the submitted dataset, and no column is carried "
@@ -841,42 +843,50 @@ def study_page(key: str, st: dict, define: dict, meta: dict) -> str:
     return "\n".join(L)
 
 
-def findings_index(adam: dict, define: dict) -> str:
+def strict_studies(adam: dict) -> list[str]:
+    """The studies compared strictly: no numeric tolerance and spaces kept."""
+    info = studies_info()
+    return [info[k]["title"] for k in adam["studies"]
+            if not float(info[k]["compare"].get("numeric_tolerance", 0))
+            and not info[k]["compare"].get("string_remove_spaces")]
+
+
+def methods_page(adam: dict) -> str:
+    """methods.md: how datasets and defines are compared, and how the specs are organised."""
     meta = adam["meta"]
-    L = ["# Reproduction findings", "",
-         f"{engine(meta)} - collected {meta['collected']} - terms: [glossary](../glossary.md)", "",
-         "Two questions, answered separately for every cut that has specs:", "",
-         "- **ADaM datasets.** Does the yamaa spec, run on the submitted SDTM, reproduce the submitted "
-         "ADaM dataset cell for cell? (`scripts/reproduce.py verify`, with `scripts/verify_compare.py`: rows keyed, "
-         "numeric tolerance 1e-10, strings compared after removing spaces, and submitted cells FDA "
-         "redacted to `(b)(6)` under FOIA exemption 6, or holding more than one value, not compared but counted.)",
-         "- **Define-XML.** Does the define yamaa composes from those same specs, with a reproduced-mode "
-         "metadata layer, match the received define element by element? "
-         "(`scripts/define/compare_define.py`)", ""]
-    L += metrics_table(adam, define, "")
-    disagree = [(st, cut, r) for key, st, cut, rows in cut_rows(adam) for r in rows if r.get("program_notes")]
-    if disagree:
-        L += ["", "## Where the program and the submitted file disagree", "",
-              "Each released program was ported as written. In these datasets the program's text and the "
-              "submitted file disagree, which means the file was not produced by the program as released, "
-              "or the program's code contradicts its own stated intent (the spec follows the intent):", "",
-              "| Study and cut | Dataset | What disagrees |", "| --- | --- | --- |"]
-        for st, cut, r in disagree:
-            for n in r["program_notes"]:
-                L.append(f"| {st['title']} {st['cut_titles'][cut]} | {r['dataset']} | {n} |")
-    L += ["", "## How the specs are organised", "",
-          "Each cut's spec is the executable reproduction. A later cut of a study is a **layer** over the "
-          "earlier cut's spec (`parent:`) holding only what that cut changes; "
-          "`scripts/specs/inherit_cut.py` writes a layer only when yamaa resolves it to the same "
-          "specification as the standalone file it replaces. Beside the layers, `spec/yamaa/resolved/` holds "
-          "each spec as yamaa composes it from its layers, one file per dataset or helper "
-          "(`scripts/specs/resolve_specs.py`); read that file to review a dataset's whole spec, and "
-          "the layers to see where each statement is written. These pages read the resolved specs.", "",
-          "| Cut | Specs | Layers over another cut | Spec lines |", "| --- | ---: | ---: | ---: |"]
+    strict = strict_studies(adam)
+    L = ["# Methods", "",
+         "How each result is checked, and how the specs that produce it are organised. The five steps, and what AI "
+         "drafting was given, are on the [overview](index.md#workflow); what the results are counted on is the "
+         f"[analysis set](analysis-set.md). {engine(meta)}; terms: [glossary](glossary.md).", "",
+         "## Comparison", "",
+         "Three checks, each answered for every cut that has specs:", "",
+         "- **ADaM datasets.** Does the yamaa spec, run on the submitted SDTM, reproduce the submitted ADaM dataset "
+         "cell for cell? `scripts/reproduce.py verify`, with `scripts/verify_compare.py`, matches rows on the "
+         "dataset's keys and compares every cell under the study's "
+         "[comparison rules](glossary.md#comparison-rules): numbers within 1e-10 and strings with spaces removed"
+         + (f", except {' and '.join(strict)}, compared strictly" if strict else "") + ". Submitted cells FDA "
+         "redacted to `(b)(6)` under FOIA exemption 6, or holding more than one value, have no value to compare "
+         "with and are outside the analysis set.",
+         "- **Define-XML.** Does the define yamaa composes from those same specs, with a reproduced-mode metadata "
+         "layer, match the received define element by element? (`scripts/define/compare_define.py`)",
+         "- **Define consistency.** Do the sponsor's received define and its submitted datasets agree? This check "
+         "reads only the sponsor's files; yamaa plays no part (`scripts/define/check_define_data.py`, "
+         "[define consistency](findings/define-data.md)).", "",
+         "## Specs", "",
+         "Each cut's spec is the executable reproduction. A later cut of a study is a **layer** over the "
+         "earlier cut's spec (`parent:`) holding only what that cut changes; "
+         "`scripts/specs/inherit_cut.py` writes a layer only when yamaa resolves it to the same "
+         "specification as the standalone file it replaces. Beside the layers, `spec/yamaa/resolved/` holds "
+         "each spec as yamaa composes it from its layers, one file per dataset or helper "
+         "(`scripts/specs/resolve_specs.py`); read that file to review a dataset's whole spec, and "
+         "the layers to see where each statement is written. These pages read the resolved specs.", "",
+         "| Cut | Specs | Layers over another cut | Spec lines |", "| --- | ---: | ---: | ---: |"]
     for key, st, cut, rows in cut_rows(adam):
         n_layer = sum(1 for r in rows if any("/spec/yamaa/" in l and "/base/" not in l and f"/{cut}/" not in l
                                              for l in r.get("layers", [])[:-1]))
-        L.append(f"| {st['title']} {cut} | {len(rows)} | {n_layer} | {sum(r['spec_lines'] for r in rows):,} |")
+        L.append(f"| [{st['title']} {cut}](findings/{PAGES[key]}.md#{cut}) | {len(rows)} | {n_layer} | "
+                 f"{sum(r['spec_lines'] for r in rows):,} |")
     L += ["", "Three tiers of inheritance keep each statement in one place:", "",
           "1. **Study base** (`<study>/spec/yamaa/base/`): the project settings, submission metadata and "
           "the columns every dataset of the study carries; every spec's chain starts there.",
@@ -884,6 +894,7 @@ def findings_index(adam: dict, define: dict) -> str:
           "states only what the cut changes.",
           "3. **Define layer** (`<cut>/spec/define/`): reproduced-mode metadata over the cut's spec; a "
           "later cut whose wrapper or codelists are identical points to the earlier cut's file.", "",
+          "## Standalone specs", "",
           "A yamaa layer can add or replace members but cannot remove a column or intermediate its "
           "parent declares, so a later spec that drops one stays standalone over the study base. "
           "These are recorded, with the reason, in `studies.yaml` (`standalone`):", "",
@@ -893,15 +904,17 @@ def findings_index(adam: dict, define: dict) -> str:
         for cut, c in st["cuts"].items():
             for ds, why in (c.get("standalone") or {}).items():
                 L.append(f"| {st['title']} {cut} | {ds.upper()} | {why} |")
-    L += ["", "**Helper specs.** Where the sponsor's program builds an intermediate table in several "
+    L += ["", "## Helper specs", "",
+          "Where the sponsor's program builds an intermediate table in several "
           "passes, a helper spec in `spec/yamaa/helper/` builds it and the dataset spec reads its output "
           "through a schema link (`<work-dir>/<file>`, `schema:`); `scripts/reproduce.py verify` runs the "
           "helper first. C4591001 ADSYMPT reads the visit-collapse walk "
           "(`adsympt_visits.yaml`, a calculated-history group over its own rows, and `adsympt_vismap.yaml`), "
           "and C4591001 ADSL reads the infection-evidence events behind EV1MD2FL (`adsl_ev1.yaml`). A "
           "later cut's spec that inherits the dataset spec inherits its helpers too: they run on that "
-          "cut's data.", ""]
-    L += ["", "Each cut's `spec/define/` folder holds the define layer: one reproduced-mode wrapper per dataset "
+          "cut's data.", "",
+          "## Define layer", "",
+          "Each cut's `spec/define/` folder holds the define layer: one reproduced-mode wrapper per dataset "
           "whose `parent` is the cut's spec, stating only the metadata the received define declares "
           "differently or that the spec does not carry (codelists, value-level metadata, received OIDs "
           "and orders, define-only columns). `scripts/define/transcribe_define.py` writes it from the "
@@ -909,10 +922,10 @@ def findings_index(adam: dict, define: dict) -> str:
     return "\n".join(L)
 
 
-def coverage_page(module5: dict, adam: dict) -> str:
-    worked = {"mrna1273-p201": "mrna-1273-p201", "mrna1273-p301": "mrna-1273-p301", "bnt162-01": "bnt162-01",
-              "c4591001": "c4591001"}
-    L = ["# Module 5 coverage", "",
+def studies_section(module5: dict, adam: dict) -> list[str]:
+    """The analysis set's first level: what Module 5 holds for every study PHMPT released."""
+    worked = {M5[k]: k for k in adam["studies"]}
+    L = ["## Studies {#studies}", "",
          f"What PHMPT's Full Productions release for each study, read from the {module5['zips']} zip "
          "archives' directories (`scripts/site/inventory_module5.py`, collected "
          f"{module5['collected']}), and what this repo reproduces.", "",
@@ -923,8 +936,7 @@ def coverage_page(module5: dict, adam: dict) -> str:
         docs = f.get("pdf", 0) + f.get("other", 0)
         if sid in worked:
             st = adam["studies"][worked[sid]]
-            cuts = ", ".join(st["cuts"])
-            status = f"[Specs for {cuts}](findings/{PAGES[worked[sid]]}.md)"
+            status = f"[Specs for {', '.join(st['cuts'])}](findings/{PAGES[worked[sid]]}.md)"
         elif f.get("adam") or f.get("sdtm"):
             status = "Data released, no specs yet"
         else:
@@ -932,21 +944,37 @@ def coverage_page(module5: dict, adam: dict) -> str:
         name = f"[{sid}]({TREE}/{worked[sid]})" if sid in worked else sid
         parts = [(f.get("adam", 0), "ADaM"), (f.get("sdtm", 0), "SDTM"), (f.get("define", 0), "defines"),
                  (f.get("program", 0), "programs"), (docs, "documents")]
-        held = " - ".join(f"{n:,} {k}" for n, k in parts if n) or "nothing"
+        held = " - ".join(f"{n:,} {k[:-1] if n == 1 and k.endswith('s') else k}" for n, k in parts if n) or "nothing"
         L.append(f"| {name} | {s['sponsor']} | {held} | {status} |")
-    L += ["", "Only four studies have analysis data in Module 5. For the other eighteen, PHMPT released "
-          "protocols, consent forms and report sections, with no SDTM or ADaM datasets and no "
-          "define.xml, so there is nothing for a specification to reproduce.", "",
-          "## Cuts with data but no specs", ""]
+    with_data = sum(1 for s in module5["studies"].values() if s["files"].get("adam"))
+    L += ["", f"Only {with_data} studies have analysis data in Module 5. For the other "
+          f"{len(module5['studies']) - with_data}, PHMPT released protocols, consent forms and report sections, "
+          "with no SDTM or ADaM datasets and no define.xml, so there is nothing for a spec to reproduce."]
     info = studies_info()
     data_only = [(info[k]["title"], c, sum(1 for r in sources() if r["study"] == k and r["cut"] == c))
                  for k in adam["studies"] for c in info[k].get("data_cuts", [])]
     if data_only:
-        L += ["These released folders hold submitted data but no specs yet: "
-              + "; ".join(f"{t} `{c}` ({n} files)" for t, c, n in data_only) + ".", ""]
-    else:
-        L += ["Every released folder with data has specs.", ""]
-    return "\n".join(L)
+        L[-1] += (f" The same holds for {plural(len(data_only), 'released folder')} of the studies with specs, "
+                  f"which hold{'s' * (len(data_only) == 1)} SDTM but no ADaM datasets: "
+                  + "; ".join(f"{t} `{c}` ({n} files)" for t, c, n in data_only) + ".")
+    return L + [""]
+
+
+# Pages that moved, so an old link still lands: old path -> (old title, new title, link from the old page, the
+# same as a URL from where MkDocs serves the old page, for the browser's redirect).
+RETIRED = {
+    "coverage.md": ("Module 5 coverage", "Analysis set", "analysis-set.md#studies", "../analysis-set/#studies"),
+    "findings/index.md": ("Reproduction findings", "Results", "../results.md", "../results/"),
+    "findings/inputs.md": ("Inputs outside the analysis set", "Analysis set", "../analysis-set.md",
+                           "../../analysis-set/"),
+}
+
+
+def retired_page(old: str, new: str, link: str, url: str) -> str:
+    """A short page, out of the navigation and the search, that sends an old link to the new page."""
+    return "\n".join(["---", f"title: {old}", "hide:", "  - navigation", "  - toc", "search:", "  exclude: true",
+                      "---", "", f'<meta http-equiv="refresh" content="0; url={url}">', "", f"# {old}", "",
+                      f"This page moved to [{new}]({link}).", ""])
 
 
 def public_profile(docs_dir: Path) -> None:
@@ -955,14 +983,14 @@ def public_profile(docs_dir: Path) -> None:
     define = json.loads((ROOT / "results/define.json").read_text())
     module5 = json.loads((ROOT / "results/module5.json").read_text())
     pages = {"index.md": index_page(adam, define, module5),
+             "analysis-set.md": analysis_set_page(adam, module5),
              "results.md": results_page(adam, define, module5),
-             "glossary.md": glossary_page(),
-             "findings/index.md": findings_index(adam, define),
-             "findings/inputs.md": inputs_page(adam),
              "findings/define-data.md": define_data_page(adam),
-             "coverage.md": coverage_page(module5, adam)}
+             "methods.md": methods_page(adam),
+             "glossary.md": glossary_page()}
     for key, st in adam["studies"].items():
         pages[f"findings/{PAGES[key]}.md"] = study_page(key, st, define, adam["meta"])
+    pages.update({path: retired_page(*v) for path, v in RETIRED.items()})
     (docs_dir / "findings").mkdir(parents=True, exist_ok=True)
     for old in (docs_dir / "findings").glob("*.md"):
         old.unlink()
@@ -1010,112 +1038,19 @@ def dd_summary(adam: dict) -> tuple[list, list, int]:
     return f, art, checked
 
 
-def key_findings(adam: dict, define: dict, module5: dict) -> list[str]:
-    items = scope_items(adam)
-    t = scope_totals(items)
-    with_data = sum(1 for s in module5["studies"].values() if s["files"].get("adam"))
-    info = studies_info()
-    strict_studies = [info[k]["title"] for k in adam["studies"]
-                      if not float(info[k]["compare"].get("numeric_tolerance", 0))
-                      and not info[k]["compare"].get("string_remove_spaces")]
-    L = [f"- **Analysis set: {t['in']} of {t['datasets']} ADaM datasets, {t['cols_in']:,} of {t['cols']:,} columns and "
-         f"{big_number(t['cells_in'])} of {big_number(t['cells'])} cells**, in the {with_data} of the "
-         f"{len(module5['studies'])} PHMPT studies that released ADaM datasets. The analysis set is the part of the "
-         "release that holds every input its values are derived from; it is fixed from the release, before any "
-         "comparison ([analysis set](#analysis-set)). What it leaves out is listed with the absent input "
-         "([inputs outside the analysis set](findings/inputs.md)).",
-         f"- **Fully reproduced: {t['reproduced']} of {t['in']} datasets, {t['cols_rep']:,} of {t['cols_in']:,} columns "
-         f"and {big_number(t['cells_rep'])} of {big_number(t['cells_in'])} cells**, equal to the submitted values under the "
-         "comparison rules (numbers within 1e-10, spaces ignored"
-         + (f"; {', '.join(strict_studies)} is compared strictly" if strict_studies else "") + "). "
-         f"{t['reproduced_complete']} of these datasets hold every input; the other "
-         f"{t['reproduced'] - t['reproduced_complete']} reproduce every value that has one. Of the rest, "
-         f"{t['cells_diff']:,} cell{'s differ' if t['cells_diff'] != 1 else ' differs'}"
-         + (f", and {t['cols_nc']:,} columns and {big_number(t['cells_nc'])} cells were not fully compared (next point)"
-            if t["cols_nc"] or t["cells_nc"] else "") + "."]
-    rows = all_rows(adam)
-    uncompared = [(key, st, cut, r) for key, st, cut, r in rows if input_scope(key, cut, r)["status"] == "not compared"]
-    defects = [(key, st, cut, r) for key, st, cut, r in rows if input_scope(key, cut, r)["status"] == "defect"]
-    opened = [(key, st, cut, r) for key, st, cut, r in rows if input_scope(key, cut, r)["status"] == "open"]
-    link = lambda key, st, cut, r: f"[{st['title']} `{cut}` {r['dataset']}](findings/{PAGES[key]}.md#{cut})"
-    if uncompared or defects or opened:
-        parts = []
-        if uncompared:
-            parts.append(f"{len(uncompared)} not compared cell by cell, because the release cannot supply some of "
-                         "their columns and `scripts/verify_compare.py` stops when the column sets differ ("
-                         + ", ".join(link(*x) for x in uncompared) + ")")
-        if defects:
-            parts.append(f"{len(defects)} only where the submitted file is defective ("
-                         + ", ".join(link(*x) for x in defects) + ")")
-        if opened:
-            noreason = [f"`{c}` ({st['title']} `{cut}` {r['dataset']})" for key, st, cut, r in opened
-                        for c in r.get("unexplained_columns") or ([] if r.get("reasons") else r["mismatched_columns"])]
-            parts.append(f"{len(opened)} with a diagnosed cause still to fix (" + ", ".join(link(*x) for x in opened)
-                         + ")" + (f"; {len(noreason)} differing column{'s have' if len(noreason) > 1 else ' has'} "
-                                  f"no recorded reason yet: {', '.join(noreason)}" if noreason else ""))
-        k = len(uncompared) + len(defects) + len(opened)
-        L.append(f"- **{plural(k, 'dataset')} in the analysis set {'is' if k == 1 else 'are'} not counted as "
-                 "fully reproduced:** " + "; ".join(parts) + "."
-                 + (" The datasets that still differ were compared on keys, which did not record the rows on one "
-                    "side only, so none of their cells is counted as reproduced either."
-                    if any(not input_scope(key, cut, r)["compared"] for key, st, cut, r in opened) else ""))
-    reps = [rep for key in adam["studies"] for rep in define["studies"][key].values()]
-    d = define_totals(reps)
-    gaps = ", ".join(f"{d['gaps'][g]:,} {defect_label(g)}" for g in DEFECTS if g in d["gaps"]) or "none"
-    nospec = [f"{st['title']} `{cut}` {ds}" for key, st in adam["studies"].items()
-              for cut, rep in define["studies"][key].items() for ds in rep.get("datasets_without_spec", [])]
-    L.append(f"- **Define-XML: {d['reproduced']:,} of {d['scoped']:,} received elements reproduced** in the "
-             f"{len(reps)} deliverables with a define, {d['identical']:,} of them byte for byte; the other "
-             f"{d['gap_only']:,} differ only by "
-             f"[defects of the submitted define](glossary.md#define-defect), which yamaa does not copy "
-             f"(differences: {gaps}). "
-             f"**{d['unexplained']} differences are unexplained.**"
-             + (f" {d['nospec']:,} more elements describe {len(nospec)} datasets with no spec yet "
-                f"({', '.join(nospec)})." if d["nospec"] else ""))
-    f, art, checked = dd_summary(adam)
-    if define_data()["cuts"]:
-        by = {}
-        for x in f:
-            by[x["check"]] = by.get(x["check"], 0) + 1
-        nds = len({(x["cut"], x["dataset"]) for x in f})
-        L.append(f"- **Define-XML against the data: {len(f):,} findings in {nds} of the {checked} datasets** in the "
-                 f"{len(define_data()['cuts'])} deliverables with a define, where the sponsor's received define and "
-                 "its submitted datasets disagree: " + ", ".join(f"{n:,} {DD_LABEL[k]}" for k, n in
-                                                                 sorted(by.items(), key=lambda kv: -kv[1]))
-                 + f". {len(art):,} more, types and labels in files FDA redacted or released as JMP tables, may come from the "
-                 "release and are set apart ([define vs data](findings/define-data.md)).")
-    data_cuts = [f"{info[k]['title']} `{c}`" for k in adam["studies"] for c in info[k].get("data_cuts", [])]
-    work = [f"the {len(opened)} datasets that still differ with a cause to fix"] if opened else []
-    if uncompared:
-        work.append(f"a cell-by-cell comparison of the {len(uncompared)} datasets whose column sets differ")
-    if nospec:
-        work.append(f"{len(nospec)} received datasets with no spec yet ({', '.join(nospec)})")
-    if data_cuts:
-        work.append(f"{len(data_cuts)} released folders with SDTM but no ADaM datasets and no specs "
-                    f"({', '.join(data_cuts)})")
-    if work:
-        L.append("- **Still open:** " + "; ".join(work) + ".")
-    return L
-
-
-def studies_table(adam: dict, define: dict, module5: dict) -> list[str]:
-    """One row per study and a total: the analysis-set results (scope_row)."""
-    L = [f"| Study | Sponsor | Program files released | Deliverables | {SCOPE_HEAD} |",
-         "| --- | --- | ---: | ---: | --- | --- | --- | --- | --- |"]
-    items_all, reps_all, f_all, progs_all = [], [], [], 0
+def studies_table(adam: dict, define: dict) -> list[str]:
+    """One row per study and a total: the analysis-set results (scope_row), in the columns of the table by cut."""
+    L = [f"| Study | {SCOPE_HEAD} |", "| --- | --- | --- | --- | --- | --- |"]
+    items_all, reps_all, f_all = [], [], []
     for key, st in adam["studies"].items():
         items = [(key, cut, r) for cut, rows in st["cuts"].items() for r in rows]
         reps = list(define["studies"][key].values())
         f = dd_findings(key)
-        progs = module5["studies"][M5[key]]["files"].get("program", 0)
-        L.append(f"| [{st['title']}](findings/{PAGES[key]}.md) | {st['sponsor']} | {progs or 'none'} | "
-                 f"{len(st['cuts'])} | " + scope_row(items, reps, f, "findings/") + " |")
+        L.append(f"| [{st['title']}](findings/{PAGES[key]}.md) | " + scope_row(items, reps, f, "findings/") + " |")
         items_all += items
         reps_all += reps
         f_all += f
-        progs_all += progs
-    L.append(f"| **All** | | {progs_all} | {sum(len(st['cuts']) for st in adam['studies'].values())} | "
-             + scope_row(items_all, reps_all, f_all, "findings/") + " |")
+    L.append("| **All** | " + scope_row(items_all, reps_all, f_all, "findings/") + " |")
     return L
 
 
@@ -1132,7 +1067,8 @@ def outside_datasets(adam: dict) -> list[tuple[str, list[str], list[str], str]]:
     return [(title, g["cuts"], g["datasets"], missing) for (title, missing), g in by.items()]
 
 
-def analysis_set_section(adam: dict, module5: dict) -> list[str]:
+def analysis_set_summary(adam: dict, module5: dict) -> list[str]:
+    """The level table (studies, datasets, columns, cells) and what puts each level outside."""
     t = scope_totals(scope_items(adam))
     n = len(module5["studies"])
     data = [k for k, s in module5["studies"].items() if s["files"].get("adam")]
@@ -1143,17 +1079,16 @@ def analysis_set_section(adam: dict, module5: dict) -> list[str]:
     out_txt = "; ".join(f"{title} {' and '.join(cuts)}: {', '.join(ds)}" for title, cuts, ds, _ in out)
     absent = " ".join(f"For {title} {' and '.join(cuts)} it is {missing}." for title, cuts, _, missing in out)
     cols_absent = t["cols_lack"] - t["carried"]
+    rest = [p for p in (f"{t['not compared']} were not compared cell by cell" if t["not compared"] else "",
+                        f"{t['defect']} differ only where the submitted file is defective" if t["defect"] else "",
+                        f"{t['open']} still differ" if t["open"] else "") if p]
     return [
-        "## Analysis set", "",
-        "Results are counted on an analysis set fixed from the release before any comparison: a value is in it "
-        "when the release holds every input the value is derived from and a submitted value to compare it with. "
-        "Whether a value reproduces plays no part. Everything outside the set is listed with its absent input on "
-        "[Inputs outside the analysis set](findings/inputs.md).", "",
-        '<div class="pilot-metrics" markdown="1" role="region" aria-label="Analysis set" tabindex="0">', "",
+        "## Summary", "",
+        '<div class="phmpt-table" markdown="1" role="region" aria-label="Analysis set" tabindex="0">', "",
         "| Level | Released | Outside the analysis set | Analysis set | Fully reproduced |",
         "| --- | --- | --- | --- | --- |",
         f"| Studies | {n} on PHMPT | {n - len(data)} released documents only, no ADaM datasets "
-        f"([coverage](coverage.md)) | **{len(data)}**, {len(progs)} of them with the sponsor's ADaM programs | - |",
+        f"([studies](#studies)) | **{len(data)}**, {len(progs)} of them with the sponsor's ADaM programs | - |",
         f"| ADaM datasets | {t['datasets']} in {ncuts} deliverables, all with a spec | {t['out']} built from a domain "
         f"the release lacks ({out_txt}) | **{t['in']}** ({pct(t['in'], t['datasets'])}) | "
         f"**{t['reproduced']}** ({pct(t['reproduced'], t['in'])}) |",
@@ -1192,28 +1127,24 @@ def analysis_set_section(adam: dict, module5: dict) -> list[str]:
         f"columns both datasets have, and a comparison on keys records the rows on one side only."
         + (f" {t['not_compared_any']} datasets were verified before it did, and none of their {t['cols_nc']:,} "
            f"columns and {big_number(t['cells_nc'])} cells is counted as reproduced." if t["not_compared_any"] else "")
-        + f" {t['reproduced_complete']} of the {t['reproduced']} hold every input. "
-        f"Of the other {t['in'] - t['reproduced']}, "
-        + " and ".join(p for p in (f"{t['not compared']} were not compared cell by cell" if t["not compared"] else "",
-                                   f"{t['defect']} differ only where the submitted file is defective"
-                                   if t["defect"] else "",
-                                   f"{t['open']} still differ" if t["open"] else "") if p)
-        + " ([key findings](#key-findings)).", ""]
+        + f" {t['reproduced_complete']} of the {t['reproduced']} hold every input; the other "
+        f"{t['reproduced'] - t['reproduced_complete']} reproduce every value that has one."
+        + (f" Of the {t['in'] - t['reproduced']} not fully reproduced, {' and '.join(rest)}." if rest else ""), ""]
 
 
-def inputs_page(adam: dict) -> str:
-    """findings/inputs.md: what the analysis set leaves out, and the problems of the submitted files."""
+def analysis_set_page(adam: dict, module5: dict) -> str:
+    """analysis-set.md: what the results are counted on, level by level, and every input outside it."""
     items = all_rows(adam)
     t = scope_totals(scope_items(adam))
-    g = "../"
-    L = ["# Inputs outside the analysis set", "",
-         f"The [analysis set]({g}results.md#analysis-set) holds the part of the release that has every input its values "
-         "are derived from. This page lists what it leaves out and why: datasets built from a domain the release "
-         "lacks, columns and rows that read an absent input, columns carried from the submitted dataset, and "
-         "submitted cells FDA redacted or holding more than one value. It then lists the problems of the submitted "
-         "files themselves, which stay "
-         "in the analysis set. Each absent input is recorded, with the owner's decision and the reason, in "
-         "`results/differences.yaml`; terms: [glossary](../glossary.md).", ""]
+    L = ["# Analysis set", "",
+         "Every result is counted on an analysis set fixed from the release before any comparison, like an analysis "
+         "population: a value is in it when the release holds every input the value is derived from and a submitted "
+         "value to compare it with. Whether a value reproduces plays no part. This page gives the set level by level, "
+         "from the studies PHMPT released down to cells, then lists what it leaves out and why, and the problems of "
+         "the submitted files, which stay in it. Each absent input is recorded, with the owner's decision and the "
+         f"reason, in `results/differences.yaml`. {engine(adam['meta'])}, results collected "
+         f"{adam['meta']['collected']}; terms: [glossary](glossary.md).", "",
+         *analysis_set_summary(adam, module5)]
     cat = {k: [0, 0, 0, 0] for k in ("domain", "absent", "carried", "rows", "redacted", "malformed")}
     # each [datasets, columns, rows, cells]
     for key, st, cut, r in items:
@@ -1247,15 +1178,16 @@ def inputs_page(adam: dict) -> str:
              "rows": "[Rows an absent input decides](#absent)",
              "redacted": "[Submitted cells FDA redacted](#redacted)",
              "malformed": "[Submitted cells holding more than one value](#malformed)"}
-    L += ["## Summary", "",
+    L += ["What is outside, by reason:", "",
           "| Outside the analysis set | Datasets | Columns | Rows | Cells |", "| --- | ---: | ---: | ---: | ---: |"]
     for k, (nd, nc, nr, ncell) in cat.items():
         L.append(f"| {label[k]} | {nd} | {nc:,} | {nr:,} | {ncell:,} |")
     L += ["", f"A dataset can appear in more than one row. Together they leave {t['cols_out'] + t['cols_lack']:,} of "
           f"{t['cols']:,} columns and {big_number(t['cells'] - t['cells_in'])} of {big_number(t['cells'])} cells outside "
           "the analysis set.", ""]
+    L += studies_section(module5, adam)
 
-    L += ["## Datasets built from a domain the release lacks {#domain}", "",
+    L += ["## Datasets {#domain}", "",
           "The release lacks the domain these datasets' rows are built from, so the spec reads another release's "
           "snapshot of it. The study page reports how far that reproduces; none of it is counted in the analysis set.",
           "", "| Study and cut | Dataset | Rows x columns | Absent input | Read instead | Subjects reproduced exactly |",
@@ -1265,11 +1197,11 @@ def inputs_page(adam: dict) -> str:
             continue
         mi = next(e for e in entries("missing_input", key, cut, r["dataset"]) if e.get("substitute"))
         sub = mi.get("subjects")
-        L.append(f"| [{st['title']} {st['cut_titles'][cut]}]({PAGES[key]}.md#{cut}) | {r['dataset']} | "
+        L.append(f"| [{st['title']} {st['cut_titles'][cut]}](findings/{PAGES[key]}.md#{cut}) | {r['dataset']} | "
                  f"{r['rows']:,} x {r['cols']} | {mi['missing']} | {mi['substitute']} | "
                  + (f"{sub['exact']:,} of {sub['of']:,} ({pct(sub['exact'], sub['of'])})" if sub else "-") + " |")
 
-    L += ["", "## Columns and rows without input {#absent}", "",
+    L += ["", "## Absent inputs {#absent}", "",
           "Each row names the absent input and what of the dataset it leaves out: the columns whose derivation reads "
           "it and, where it decides whether a row exists, the submitted rows with no derived counterpart. The rest of "
           "the dataset is in the analysis set.", ""]
@@ -1284,14 +1216,14 @@ def inputs_page(adam: dict) -> str:
                     continue
                 miss = "; ".join(dict.fromkeys(" ".join(e["missing"].split())
                                                for e in entries("missing_input", key, cut, r["dataset"])))
-                rows.append(f"| [{st['cut_titles'][cut]}]({PAGES[key]}.md#{cut}) | {r['dataset']} | {miss} | "
+                rows.append(f"| [{st['cut_titles'][cut]}](findings/{PAGES[key]}.md#{cut}) | {r['dataset']} | {miss} | "
                             + (", ".join(f"`{c}`" for c in absent) or "-") + " | "
                             + (f"{s['lack_rows']:,} of {s['rows']:,}" if s["lack_rows"] else "-") + " |")
         if rows:
             L += [f"### {st['title']}", "", "| Cut | Dataset | Absent input | Columns outside | Rows outside |",
                   "| --- | --- | --- | --- | --- |", *rows, ""]
 
-    L += ["## Columns carried from the submitted dataset {#carried}", ""]
+    L += ["## Carried columns {#carried}", ""]
     carried = [(st, cut, r) for key, st, cut, r in items if r.get("carried_columns")]
     if carried:
         L += ["These columns are copied from the submitted dataset, not derived, because the input they are derived "
@@ -1302,7 +1234,7 @@ def inputs_page(adam: dict) -> str:
     else:
         L.append("None.")
 
-    L += ["", "## Submitted cells FDA redacted {#redacted}", "",
+    L += ["", "## Redacted cells {#redacted}", "",
           "FDA replaced these submitted ADaM values with `(b)(6)` (FOIA exemption 6) before release, so there is no "
           "value to compare the derived one with. They are left out of the analysis-set cells. (Redacted SDTM values "
           "are absent inputs, above.)", "",
@@ -1314,7 +1246,7 @@ def inputs_page(adam: dict) -> str:
                      + ", ".join(f"`{c}` {n:,}" for c, n in r["redacted_columns"].items() if c not in s["lack_cols"])
                      + " |")
 
-    L += ["", "## Submitted cells holding more than one value {#malformed}", "",
+    L += ["", "## Multi-value cells {#malformed}", "",
           "These submitted cells hold a line break in a column the received define declares integer or float, so "
           "they hold more than one value and there is no single value to compare the derived one with. The check "
           "reads only the submitted file and the define, before any comparison; like redacted cells, they are left "
@@ -1326,9 +1258,9 @@ def inputs_page(adam: dict) -> str:
           + ", ".join(f"`{c}` {n:,}" for c, n in r["malformed_columns"].items() if c not in s["lack_cols"]) + " |"
           for st, cut, r, s in malformed] or ["| None | | | |"]
 
-    L += ["", "## Problems of the submitted files", "",
+    L += ["", "## File problems", "",
           "These stay in the analysis set: the inputs are there, but the submitted files disagree with each other or "
-          "with themselves.", "", "### Defects of the submitted files", ""]
+          "with themselves.", "", "### Defects", ""]
     defects = differences().get("submitted_defect") or []
     if defects:
         L += ["The submitted dataset was not produced by its released program; the spec follows "
@@ -1338,7 +1270,7 @@ def inputs_page(adam: dict) -> str:
               f"{' '.join(e['defect'].split())} |" for e in defects]
     else:
         L.append("None recorded.")
-    L += ["", "### Program and submitted file disagree", ""]
+    L += ["", "### Program notes {#program-notes}", ""]
     notes = differences().get("program_notes") or []
     if notes:
         L += ["The released program's text and the submitted dataset disagree. The note does not change the result.",
@@ -1348,9 +1280,9 @@ def inputs_page(adam: dict) -> str:
     else:
         L.append("None recorded.")
     f, art, checked = dd_summary(adam)
-    L += ["", "### Define-XML and data disagree", "",
+    L += ["", "### Define and data", "",
           f"{len(f):,} findings where a received define and its submitted datasets disagree: see "
-          "[Define-XML against the data](define-data.md).", ""]
+          "[define consistency](findings/define-data.md).", ""]
     return "\n".join(L)
 
 
@@ -1414,7 +1346,7 @@ def define_data_page(adam: dict) -> str:
     nds = len({(x["cut"], x["dataset"]) for x in f})
     nodef = [f"{st['title']} {st['cut_titles'][cut]}" for key, st, cut, _ in cut_rows(adam)
              if f"{key}/{cut}" not in dd["cuts"]]
-    L = ["# Define-XML against the submitted data", "",
+    L = ["# Define consistency", "",
          "Each received define is checked against the ADaM datasets PHMPT released for the same deliverable. Both are "
          "the sponsor's files and yamaa is not involved: a finding is a place where the sponsor's define and its "
          "datasets disagree. `scripts/define/check_define_data.py` writes the findings "
@@ -1424,7 +1356,7 @@ def define_data_page(adam: dict) -> str:
          "with a define. " + (f"{' and '.join(nodef)} {'was' if len(nodef) == 1 else 'were'} released without a define "
                               "and are not checked. " if nodef else "")
          + "A finding is one variable, or one dataset for the dataset-level checks.", "",
-         "## Findings by check", "",
+         "## By check", "",
          "| Check | What it finds | Findings | Datasets |", "| --- | --- | ---: | ---: |"]
     for check, (head, what) in DD_TEXT.items():
         xs = [x for x in f if x["check"] == check]
@@ -1472,7 +1404,7 @@ def what_it_shows(adam: dict) -> list[str]:
     jmp = sum(1 for r in sources() if r["format"] == "jmp")
     copied = " and ".join(f"{n} columns of {where}" for where, n in carried.items())
     return [
-        "## What this shows and what it does not", "",
+        "## Limits", "",
         "- **Agreement shows** that a spec, run on the released SDTM, reproduces the values the sponsor "
         "submitted.",
         "- **It is not validation.** It does not show that a derivation follows the analysis plan. Every result is "
@@ -1491,7 +1423,7 @@ def what_it_shows(adam: dict) -> list[str]:
 # grow with their counts, and the heatmap is a table. docs/assets/phmpt/charts.js adds one thing: hover or
 # focus a bar to read every segment's number and meaning (`bar` writes them as data- attributes). docs/stylesheets/phmpt.css colors them in both
 # themes (palette checked for color-vision deficiency and contrast on each surface). Every chart prints its
-# numbers beside the marks, has a legend, and has its full table on results.md.
+# numbers beside the marks, has a legend, and links to its full table.
 
 STATUS = {  # dataset_status -> (css class, legend label)
     "full": ("phmpt-c-full", "Fully reproduced, every input released"),
@@ -1658,8 +1590,7 @@ def scope_chart(adam: dict) -> list[str]:
                   [legend([("phmpt-c-full", "Fully reproduced"), ("phmpt-c-open", "In the set, not fully reproduced"),
                            ("phmpt-c-out", "Outside the analysis set")]), '<div class="phmpt-rows phmpt-rows--short">',
                    *rows, "</div>"],
-                  'Full table: <a href="results/#analysis-set">analysis set</a>. What is outside, and why: '
-                  '<a href="findings/inputs/">inputs outside the analysis set</a>.')
+                  'The full table, and what is outside and why: <a href="analysis-set/">analysis set</a>.')
 
 
 def steps(adam: dict, module5: dict) -> list[str]:
@@ -1693,7 +1624,7 @@ def ai_inputs(adam: dict, module5: dict) -> list[str]:
     have = [t for t, n in progs.items() if n]
     none = [t for t, n in progs.items() if not n]
     return [
-        "### What AI drafting was given", "",
+        "### AI inputs", "",
         "For each cut, the AI agents (Claude) worked from what PHMPT released:", "",
         "- **The released SDTM datasets**: the data each spec runs on.",
         "- **The received ADaM Define-XML**: the variables, codelists, methods and where clauses to reproduce.",
@@ -1741,7 +1672,7 @@ def cuts_chart(adam: dict) -> list[str]:
                   [legend([STATUS[k] for k in order if k in present]), '<div class="phmpt-rows">', *groups, "</div>"],
                   "Bar length is the number of datasets in the cut. A cut's name opens its datasets and the reason "
                   "recorded for every difference; its bar opens its findings on the review page, down to every "
-                  'column. The numbers are in the <a href="results/#results-by-cut">table by cut</a>.')
+                  'column. The numbers are in the <a href="results/#by-cut">results by cut</a>.')
 
 
 def define_chart(define: dict) -> list[str]:
@@ -1809,7 +1740,7 @@ def define_data_chart(adam: dict) -> list[str]:
                    f'<thead><tr><th scope="col">Deliverable</th>{head}<th scope="col">All</th></tr></thead>',
                    "<tbody>", *body, "</tbody>", "</table>", "</div>"],
                   'Each deliverable links to its findings. Checks with no finding are left out; '
-                  '<a href="findings/define-data/">define vs data</a> lists them all.')
+                  '<a href="findings/define-data/">define consistency</a> lists them all.')
 
 
 def plural(n: int, noun: str) -> str:
@@ -1817,13 +1748,13 @@ def plural(n: int, noun: str) -> str:
 
 
 def open_items(adam: dict, define: dict) -> list[str]:
-    info = studies_info()
+    """What is left to do, or [] when nothing is. A released folder with no ADaM datasets has nothing to reproduce:
+    the analysis set's studies section names it."""
     rows = all_rows(adam)
     link = lambda key, st, cut, r: f"[{st['title']} `{cut}` {r['dataset']}](findings/{PAGES[key]}.md#{cut})"
     status = {s: [x for x in rows if dataset_status(x[0], x[2], x[3]) == s] for s in ("open", "defect", "not compared")}
     nospec = [f"{st['title']} `{cut}` {ds}" for key, st in adam["studies"].items()
               for cut, rep in define["studies"][key].items() for ds in rep.get("datasets_without_spec", [])]
-    data_cuts = [f"{info[k]['title']} `{c}`" for k in adam["studies"] for c in info[k].get("data_cuts", [])]
     out = []
     if status["open"]:
         out.append(f"**{plural(len(status['open']), 'dataset')} still differ"
@@ -1839,10 +1770,7 @@ def open_items(adam: dict, define: dict) -> list[str]:
                    + ", ".join(link(*x) for x in status["not compared"]) + ".")
     if nospec:
         out.append(f"**{len(nospec)} received datasets have no spec yet**: {', '.join(nospec)}.")
-    if data_cuts:
-        out.append(f"**{len(data_cuts)} released folders have SDTM but no ADaM datasets**, so nothing to reproduce: "
-                   f"{', '.join(data_cuts)}.")
-    return [f"- {x}" for x in out] + [""]
+    return [f"- {x}" for x in out] + [""] if out else []
 
 
 def rerun(study: str, kind: str = "dataset") -> str:
@@ -1879,10 +1807,11 @@ def index_page(adam: dict, define: dict, module5: dict) -> str:
          "[phmpt.org](https://phmpt.org/). AI agents wrote a [yamaa](https://elong0527.github.io/yamaa/) "
          "specification for each submitted ADaM dataset, yamaa ran it on the submitted SDTM, and scripts compared the "
          "result with what the sponsor submitted. This page tells what was done and what was found; each chart links "
-         "to the evidence behind it. Every result is a draft pending human review.", "",
+         "to the evidence behind it, and [Pages](#pages) lists every page of this section. Every result is a draft "
+         "pending human review.", "",
          *tiles(adam, define),
          f"{engine(meta)}, results collected {meta['collected']}.", "",
-         "## What was attempted", "",
+         "## Scope", "",
          f"Of the {n_studies} studies FDA released on PHMPT, {with_data} include ADaM datasets: {t['datasets']} datasets "
          f"in {ncuts} deliverables, each given a yamaa spec. Before any comparison, an "
          "[analysis set](glossary.md#analysis-set) fixes what the release can support: the datasets, columns and "
@@ -1890,12 +1819,12 @@ def index_page(adam: dict, define: dict, module5: dict) -> str:
          f"**{t['reproduced']} of {t['in']} datasets, {t['cols_rep']:,} of {t['cols_in']:,} columns and "
          f"{big_number(t['cells_rep'])} of {big_number(t['cells_in'])} cells are fully reproduced**.", "",
          *scope_chart(adam),
-         "## How it was done", "",
+         "## Workflow", "",
          "Each dataset went through the same five steps. AI agents drafted, yamaa executed, scripts compared, and "
          "people decided how each difference is reported.", "",
          *steps(adam, module5),
          *ai_inputs(adam, module5),
-         "## ADaM datasets: results by cut", "",
+         "## ADaM datasets", "",
          ("In all" if len(complete) == ncuts else f"In {len(complete)} of the")
          + f" {ncuts} cuts every dataset in the analysis set is fully reproduced."
          + "".join(f" The {st['title']} {st['cut_titles'][cut]} {ds} spec follows its file over the released "
@@ -1911,65 +1840,70 @@ def index_page(adam: dict, define: dict, module5: dict) -> str:
          f"{len(reps)} defines, {d['identical']:,} of them byte for byte. The other {d['gap_only']} differ only by "
          "[defects of the submitted define](glossary.md#define-defect), which yamaa does not copy "
          f"(differences: {defects}). **{d['unexplained']} differences are unexplained.** The define text itself was transcribed "
-         "from the received define, not authored ([what this shows](#what-this-shows-and-what-it-does-not)).", "",
+         "from the received define, not authored ([limits](#limits)).", "",
          *define_chart(define),
-         "## Where the sponsor's own define and data disagree", "",
+         "## Define consistency", "",
          f"Apart from yamaa, each received define was checked against the datasets released with it: "
          f"**{len(f):,} findings in {len({(x['cut'], x['dataset']) for x in f})} of the {checked} datasets**."
          + (f" {by[top]:,} of them are {DD_LABEL[top]}." if top else "")
          + f" {len(art):,} more may come from the release itself (FDA redaction, JMP conversion) and are set apart "
-         "([define vs data](findings/define-data.md)).", "",
-         *define_data_chart(adam),
-         "## Still open", "",
-         *open_items(adam, define),
-         "## Go deeper", "",
-         "- [Review a finding](review/index.md): one finding at a time, down to every column, and how to rerun it.",
-         "- [Results tables](results.md): the analysis set, and results by study and by cut.",
-         "- Results by study, with every dataset and every difference: "
-         + ", ".join(f"[{st['title']}](findings/{PAGES[k]}.md)" for k, st in adam["studies"].items()) + ".",
-         "- [Inputs outside the analysis set](findings/inputs.md): every absent or problem input and what it leaves "
-         "out.",
-         "- [Define-XML against the data](findings/define-data.md): every finding, by check and by deliverable.",
-         f"- [Module 5 coverage](coverage.md): all {n_studies} studies and what PHMPT released for each.",
-         "- [Glossary](glossary.md): cut, layer, exact, missing input, carried column, submitted-define defect and "
-         "the other terms.", ""]
+         "([define consistency](findings/define-data.md)).", "",
+         *define_data_chart(adam)]
+    still = open_items(adam, define)
+    if still:
+        L += ["## Still open", "", *still]
     L += what_it_shows(adam)
+    L += pages_list(adam, n_studies)
     return "\n".join(L)
 
 
+def pages_list(adam: dict, n_studies: int) -> list[str]:
+    """Every page of the section, in the navigation's order, so none is missed by a reader who skips the menu."""
+    return ["## Pages", "",
+            f"- [Analysis set](analysis-set.md): what the results are counted on, from the {n_studies} studies PHMPT "
+            "released down to cells, and every input outside it.",
+            "- [Results](results.md): the numbers by study and by cut.",
+            "- Study pages, with every dataset, its result and the reason recorded for each difference: "
+            + ", ".join(f"[{st['title']}](findings/{PAGES[k]}.md)" for k, st in adam["studies"].items()) + ".",
+            "- [Define consistency](findings/define-data.md): where each sponsor's define and data disagree, by check "
+            "and by deliverable.",
+            "- [Methods](methods.md): how datasets and defines are compared, and how the specs are organised.",
+            "- [Review](review/index.md): one finding at a time, down to every column, and how to rerun it.",
+            "- [Glossary](glossary.md): the terms these pages use.", ""]
+
+
 def results_page(adam: dict, define: dict, module5: dict) -> str:
-    """results.md: the overview's numbers as tables."""
+    """results.md: the numbers, by study and by cut; the overview draws them, the study pages break them down."""
     meta = adam["meta"]
-    L = ["# Results tables", "",
-         f"{engine(meta)}, results collected {meta['collected']}. The [overview](index.md) shows "
-         "these results as charts; terms are in the [glossary](glossary.md).", "",
-         "## Key findings", "",
-         *key_findings(adam, define, module5), "",
-         *analysis_set_section(adam, module5),
-         "## Results by study", "",
-         '<div class="pilot-metrics" markdown="1" role="region" aria-label="Results by study" tabindex="0">', "",
-         *studies_table(adam, define, module5), "", "</div>", "",
-         "**Datasets**, **columns** and **cells reproduced** are counted within the [analysis set](#analysis-set): "
+    L = ["# Results", "",
+         "The results in numbers, by study and by cut, counted on the [analysis set](analysis-set.md). The "
+         "[overview](index.md) draws them as charts; each study page lists every dataset, its result and the reason "
+         f"recorded for each difference. {engine(meta)}, results collected {meta['collected']}; terms: "
+         "[glossary](glossary.md).", "",
+         "## By study", "",
+         '<div class="phmpt-table" markdown="1" role="region" aria-label="Results by study" tabindex="0">', "",
+         *studies_table(adam, define), "", "</div>", "",
+         "**Datasets**, **columns** and **cells reproduced** are counted within the analysis set: "
          "those equal to the submitted values under the comparison rules, of those in the set. A dataset counts "
          "when all of its analysis-set cells do. *Without input* counts the columns outside the set. The two "
          "define columns cover every dataset of a deliverable with a define. **Define-XML elements reproduced** "
          "counts the received elements of datasets with a spec that yamaa's composed define reproduces, exactly or "
-         "apart from a [defect of the submitted define](glossary.md#define-defect). **Define vs data findings** counts "
-         "where the sponsor's received define and submitted datasets disagree, release artifacts apart.", "",
-         "## Results by cut", "",
-         '<div class="pilot-metrics" markdown="1" role="region" aria-label="Results by cut" tabindex="0">', ""]
+         "apart from a [defect of the submitted define](glossary.md#define-defect); a define's elements are its "
+         "OID-bearing parts: datasets, variables, methods, comments, codelists, value lists, where clauses, "
+         "documents and result displays. Each study page names the defects of the submitted define. "
+         "**Define vs data findings** counts where the sponsor's received define and "
+         "submitted datasets disagree, release artifacts apart ([define consistency](findings/define-data.md)).", "",
+         "## By cut {#by-cut}", "",
+         '<div class="phmpt-table" markdown="1" role="region" aria-label="Results by cut" tabindex="0">', ""]
     L += metrics_table(adam, define, "findings/")
-    L += ["", "</div>", "",
-          "The columns mean what they mean in the table by study. A define's elements are its OID-bearing parts: "
-          "datasets, variables, methods, comments, codelists, value lists, where clauses, documents and result "
-          "displays.", ""]
+    L += ["", "</div>", "", "The columns mean what they mean in the table by study.", ""]
     return "\n".join(L)
 
 
 def glossary_terms() -> list:
     """(group, [(anchor, term, text)]), built when the profile is known."""
     return [
-        ("Studies, cuts and specs", [
+        ("Structure", [
             ("cut", "Cut",
              "One analysis deliverable of a study as PHMPT released it: the SDTM, the ADaM datasets and usually the "
              "define.xml of one eCTD application and sequence, such as *Day 57 analysis (BLA 125752 S3)*. Each cut "
@@ -2005,7 +1939,7 @@ def glossary_terms() -> list:
              "column when its derivation reads an absent input or it is carried; a row when an absent input decides "
              "whether it exists; a cell when FDA redacted the submitted value or the submitted cell holds more than "
              "one value. Whether a value reproduces plays no "
-             "part ([inputs outside the analysis set](findings/inputs.md))."),
+             "part ([analysis set](analysis-set.md))."),
             ("absent-input", "Absent input",
              "An input a derivation reads that the release does not hold: a licensed dictionary or sponsor file that "
              "was not submitted, SDTM values FDA redacted, or records the released SDTM snapshot does not carry. Each "
@@ -2017,13 +1951,13 @@ def glossary_terms() -> list:
             ("define-data", "Define vs data finding",
              "A place where a received define and the submitted datasets it describes disagree: a dataset or variable "
              "in only one of them, a data type, a length, a codelist, a mandatory variable with missing values, keys "
-             "that repeat, or a label. Both files are the sponsor's ([define vs data](findings/define-data.md))."),
+             "that repeat, or a label. Both files are the sponsor's ([define consistency](findings/define-data.md))."),
             ("release-artifact", "Possible release artifact",
              "A define-vs-data difference the release may have made: a column type or label, or the dataset label, in "
              "a file FDA redacted and rewrote (it holds `(b)(6)` values), a redacted variable FDA renamed, or the type, "
              "length or label of a file PHMPT released only as a JMP table. Listed, not counted."),
         ]),
-        ("Dataset results", [
+        ("Results", [
             ("comparison-rules", "Comparison rules",
              "How a study's datasets are compared (`compare` in `studies.yaml`): rows are matched on the dataset's "
              "keys; numbers are equal within 1e-10 and strings are compared with spaces removed (every study but "

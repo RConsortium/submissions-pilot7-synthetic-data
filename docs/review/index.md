@@ -5,13 +5,13 @@ reproduced yamaa specification and the ADaM data. No installation is needed;
 one evidence-backed recommendation is a complete contribution. Results are
 drafts pending human review.
 
-## 1. Choose a finding
+## 1. Finding
 
 Open the [Pilot 5 consistency findings](../studies/submission-pilot5.md#submission-pilot5/overview/ADSL?findingSearch=ADSL)
 and select **Start review** on a finding. Start with **Critical finding:
 Yes** or **Needs review**. Use **By dataset** to choose another dataset.
 
-## 2. Check the evidence
+## 2. Evidence
 
 Read **The finding**. Compare the cited Define-XML item with the reproduced yamaa specification, then check **Subject examples**
 for the reported difference. Use **View source** to inspect a citation.
@@ -20,7 +20,7 @@ Decide whether the evidence supports the finding and its criticality. A
 100% reproduced ADaM dataset agreement does not resolve a disagreement
 between the data and Define-XML.
 
-## 3. Submit your assessment
+## 3. Assessment
 
 Under **Human Review**, choose **Agree**, **Disagree** or **Need
 clarification**, then **Critical**, **Not critical** or **Unsure**, and
@@ -31,3 +31,4 @@ check the prefilled assessment, then select **Start discussion** to publish
 it. Opening the GitHub form does not submit your review.
 
 [Open the pilot study report](../studies/index.md) to review another pilot study.
+To review a PHMPT finding, use the [PHMPT review page](../phmpt/review/index.md).

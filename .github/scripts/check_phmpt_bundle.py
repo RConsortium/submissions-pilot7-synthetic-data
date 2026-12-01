@@ -77,7 +77,7 @@ ALLOWED = [re.compile(p) for p in (
     # A resolved spec's record (phmpt/scripts/specs/resolve_specs.py): digests, layers, lines.
     rf"phmpt/{_S}/{_CUT}/spec/yamaa/resolved/(helper/)?[a-z0-9_-]+\.inspection\.json",
     r"docs/phmpt/(evidence|columns)\.json",
-    r"docs/phmpt/(index|results|coverage|glossary)\.md",
+    r"docs/phmpt/(index|analysis-set|results|methods|glossary|coverage)\.md",
     r"docs/phmpt/findings/[a-z0-9-]+\.md",
     r"docs/phmpt/review/index\.md",
 )]

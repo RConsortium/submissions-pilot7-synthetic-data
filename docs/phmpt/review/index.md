@@ -9,7 +9,7 @@ The [Findings](#findings) table below lists every claim the PHMPT
 reproduction makes, one row per claim. Every claim is a draft pending human
 review; one evidence-backed assessment is a complete contribution.
 
-## How to review
+## Steps
 
 1. **Choose a finding.** Filter the table by study, kind, result or who
    reruns it, or search for a dataset (`ADSL`) or a defect of the submitted
@@ -39,7 +39,7 @@ review; one evidence-backed assessment is a complete contribution.
 Do not paste rows, subject identifiers or program text from PHMPT files into
 a discussion; describe the difference and cite the finding instead.
 
-## Reproduce a result
+## Rerun
 
 Follow
 [`phmpt/reproduce.sh`](https://github.com/RConsortium/submissions-pilot7-synthetic-data/blob/main/phmpt/reproduce.sh):

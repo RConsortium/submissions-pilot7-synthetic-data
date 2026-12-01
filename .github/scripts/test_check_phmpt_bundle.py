@@ -67,7 +67,8 @@ class GateRules(unittest.TestCase):
             ("a file outside the allowlist", {"phmpt/notes.md": "x\n"},
              ["phmpt/notes.md: not in the publication allowlist"]),
             ("the site pages", {f"docs/phmpt/{p}.md": "# Page\n" for p in
-                                ("index", "coverage", "glossary", "findings/bnt162-01")}, []),
+                                ("index", "analysis-set", "results", "methods", "glossary",
+                                 "coverage", "findings/bnt162-01")}, []),
             ("the kit's runner", {"phmpt/reproduce.sh": "#!/bin/sh\n"}, []),
             ("the decisions and the results", {"phmpt/DECISIONS.md": "# Owner decisions\n",
                                                "phmpt/results/adam.json": "{}\n"}, []),
