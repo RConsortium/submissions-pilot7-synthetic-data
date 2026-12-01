@@ -40,11 +40,11 @@ def prepare_preview(root, work):
         f'- [{entry["title"]}]({name}.md)' for name, entry in entries.items()) + '\n')
     config = work / 'mkdocs.yml'
     # The layout preview omits the hooks that require fresh validation reports; the PHMPT
-    # headline reads only the committed PHMPT overview.
+    # headline reads only the committed PHMPT overview, and the section overviews only the nav.
     import yaml
     source_config = yaml.safe_load((root / "mkdocs.yml").read_text())
     nav = populate(source_config.get("nav", []), root)
-    hooks = [str(root / ".github/scripts/phmpt_headline.py")]
+    hooks = [str(root / ".github/scripts" / name) for name in ("phmpt_headline.py", "section_overview.py")]
     config.write_text(f'INHERIT: {root / "mkdocs.yml"}\ndocs_dir: {docs}\n'
                       f'site_dir: {work / "site"}\nhooks: {json.dumps(hooks)}\n' +
                       (yaml.safe_dump({"nav": nav}, sort_keys=False) if nav else ""))

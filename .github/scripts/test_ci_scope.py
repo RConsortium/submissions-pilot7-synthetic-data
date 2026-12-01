@@ -396,9 +396,10 @@ class ScopeTests(unittest.TestCase):
         self.assertNotIn('old numeric snapshot', preview_index)
         self.assertNotIn('<!-- pilot-metrics:begin -->', preview_index)
         self.assertEqual((self.root / 'docs/index.md').read_text(), source_index)
-        # Only the PHMPT headline hook, which reads committed pages; none that needs validation reports.
+        # Only the hooks that read committed pages or the nav; none that needs validation reports.
         hooks = next(line for line in config.read_text().splitlines() if line.startswith('hooks:'))
-        self.assertTrue(hooks.endswith('/.github/scripts/phmpt_headline.py"]'), hooks)
+        self.assertTrue(hooks.endswith('/.github/scripts/phmpt_headline.py", '
+                                       f'"{self.root}/.github/scripts/section_overview.py"]'), hooks)
         self.assertNotIn('build_index_table', hooks)
         self.assertNotIn('dashboard_nav', hooks)
 

@@ -1,6 +1,6 @@
 # PHMPT reproduction with yamaa
 
-FDA released the submitted SDTM, ADaM and Define-XML of 4 COVID-19 vaccine trials on [phmpt.org](https://phmpt.org/). AI agents wrote a [yamaa](https://elong0527.github.io/yamaa/) specification for each submitted ADaM dataset, yamaa ran it on the submitted SDTM, and scripts compared the result with what the sponsor submitted. This page tells what was done and what was found; each chart links to the evidence behind it. Every result is a draft pending human review.
+FDA released the submitted SDTM, ADaM and Define-XML of 4 COVID-19 vaccine trials on [phmpt.org](https://phmpt.org/). AI agents wrote a [yamaa](https://elong0527.github.io/yamaa/) specification for each submitted ADaM dataset, yamaa ran it on the submitted SDTM, and scripts compared the result with what the sponsor submitted. This page tells what was done and what was found; each chart links to the evidence behind it, and [Pages](#pages) lists every page of this section. Every result is a draft pending human review.
 
 <!-- phmpt-headline:begin -->
 <div class="phmpt-tiles">
@@ -13,7 +13,7 @@ FDA released the submitted SDTM, ADaM and Define-XML of 4 COVID-19 vaccine trial
 
 yamaa 0.9.0 (`d8c6947`), results collected 2026-11-28.
 
-## What was attempted
+## Scope
 
 Of the 22 studies FDA released on PHMPT, 4 include ADaM datasets: 166 datasets in 15 deliverables, each given a yamaa spec. Before any comparison, an [analysis set](glossary.md#analysis-set) fixes what the release can support: the datasets, columns and cells whose every input was released. Within it, **158 of 158 datasets, 16,119 of 16,119 columns and 5.47B of 5.47B cells are fully reproduced**.
 
@@ -25,10 +25,10 @@ Of the 22 studies FDA released on PHMPT, 4 include ADaM datasets: 166 datasets i
 <div class="phmpt-row"><span class="phmpt-row-label">Columns</span><span class="phmpt-track"><span class="phmpt-bar" role="img" aria-label="Columns: 16,119 fully reproduced of 16,119 in the analysis set; 17,089 released" data-title="Columns of the submitted ADaM datasets" data-total="17,089 released" tabindex="0" style="width:100.00%"><span class="phmpt-seg phmpt-c-full" style="flex-grow:0.943238" data-name="Fully reproduced" data-value="16,119" data-share="94.3%" data-meaning="In the analysis set, and every one of these columns matches the submitted dataset."></span><span class="phmpt-seg phmpt-c-out" style="flex-grow:0.056762" data-name="Outside the analysis set" data-value="970" data-share="5.7%" data-meaning="An input they need is not in the release (a licensed dictionary, a sponsor file, values FDA redacted or a domain only another release holds), so they are not counted."></span></span></span><span class="phmpt-row-value"><strong>16,119</strong> of 16,119<br><small>in the set; 17,089 released</small></span></div>
 <div class="phmpt-row"><span class="phmpt-row-label">Cells</span><span class="phmpt-track"><span class="phmpt-bar" role="img" aria-label="Cells: 5.47B fully reproduced of 5.47B in the analysis set; 7.35B released" data-title="Cells of the submitted ADaM datasets" data-total="7.35B released" tabindex="0" style="width:100.00%"><span class="phmpt-seg phmpt-c-full" style="flex-grow:0.744481" data-name="Fully reproduced" data-value="5.47B" data-share="74.4%" data-meaning="In the analysis set, and every one of these cells matches the submitted dataset."></span><span class="phmpt-seg phmpt-c-out" style="flex-grow:0.255519" data-name="Outside the analysis set" data-value="1.88B" data-share="25.6%" data-meaning="An input they need is not in the release (a licensed dictionary, a sponsor file, values FDA redacted or a domain only another release holds), so they are not counted."></span></span></span><span class="phmpt-row-value"><strong>5.47B</strong> of 5.47B<br><small>in the set; 7.35B released</small></span></div>
 </div>
-<p class="phmpt-viz-note">Full table: <a href="results/#analysis-set">analysis set</a>. What is outside, and why: <a href="findings/inputs/">inputs outside the analysis set</a>.</p>
+<p class="phmpt-viz-note">The full table, and what is outside and why: <a href="analysis-set/">analysis set</a>.</p>
 </div>
 
-## How it was done
+## Workflow
 
 Each dataset went through the same five steps. AI agents drafted, yamaa executed, scripts compared, and people decided how each difference is reported.
 
@@ -40,7 +40,7 @@ Each dataset went through the same five steps. AI agents drafted, yamaa executed
 <div class="phmpt-step" role="listitem"><span class="phmpt-role phmpt-role-human">Human review</span><strong>5. Decide and review</strong><span class="phmpt-io"><b>Input</b>Each difference</span><span class="phmpt-io"><b>Output</b>A recorded reason and a dated owner decision; reviewers&#x27; assessments of single findings</span></div>
 </div>
 
-### What AI drafting was given
+### AI inputs
 
 For each cut, the AI agents (Claude) worked from what PHMPT released:
 
@@ -52,7 +52,7 @@ For each cut, the AI agents (Claude) worked from what PHMPT released:
 
 No input came from outside the release: no licensed dictionary (such as WHODrug), no value FDA redacted, no sponsor file that Module 5 lacks. The agents also drafted the scripts, the recorded reason for each difference and these pages. Their output is a draft until a person reviews it.
 
-## ADaM datasets: results by cut
+## ADaM datasets
 
 In all 15 cuts every dataset in the analysis set is fully reproduced. The C4591001 EUA interim efficacy analysis (EUA 27034 S1) ADC19EF spec follows its file over the released program ([program note](findings/c4591001.md#s1-ia)). 40 of the 158 reproduce only where their input was released: a licensed dictionary, a sponsor file or values FDA redacted are absent, and those columns are outside the analysis set.
 
@@ -80,12 +80,12 @@ In all 15 cuts every dataset in the analysis set is fully reproduced. The C45910
 <div class="phmpt-row"><span class="phmpt-row-label"><a href="findings/c4591001/#s1-safety-fa-eff">EUA safety and final efficacy (EUA 27034 S1)</a></span><span class="phmpt-track"><a class="phmpt-bar-link" href="review/#phmpt/c4591001/s1-safety-fa-eff/" aria-label="Review the findings of C4591001 EUA safety and final efficacy (EUA 27034 S1)"><span class="phmpt-bar" role="img" aria-label="C4591001 EUA safety and final efficacy (EUA 27034 S1): 2 fully reproduced, every input released, 7 fully reproduced where its input was released" data-title="C4591001 EUA safety and final efficacy (EUA 27034 S1)" data-total="9 datasets; click to review them" style="width:36.00%"><span class="phmpt-seg phmpt-c-full" style="flex-grow:0.222222" data-name="Fully reproduced, every input released" data-value="2 datasets" data-share="22.2%" data-meaning="Every cell matches the submitted dataset, and the release holds every input it needs."></span><span class="phmpt-seg phmpt-c-partial" style="flex-grow:0.777778" data-name="Fully reproduced where its input was released" data-value="7 datasets" data-share="77.8%" data-meaning="Every cell in the analysis set matches. Columns whose input is not in the release (a licensed dictionary, a sponsor file or values FDA redacted) are outside the set."></span></span></a></span><span class="phmpt-row-value"><strong>9</strong> / 9</span></div>
 <div class="phmpt-row"><span class="phmpt-row-label"><a href="findings/c4591001/#s1-ia">EUA interim efficacy analysis (EUA 27034 S1)</a></span><span class="phmpt-track"><a class="phmpt-bar-link" href="review/#phmpt/c4591001/s1-ia/" aria-label="Review the findings of C4591001 EUA interim efficacy analysis (EUA 27034 S1)"><span class="phmpt-bar" role="img" aria-label="C4591001 EUA interim efficacy analysis (EUA 27034 S1): 2 fully reproduced, every input released, 1 fully reproduced where its input was released" data-title="C4591001 EUA interim efficacy analysis (EUA 27034 S1)" data-total="3 datasets; click to review them" style="width:12.00%"><span class="phmpt-seg phmpt-c-full" style="flex-grow:0.666667" data-name="Fully reproduced, every input released" data-value="2 datasets" data-share="66.7%" data-meaning="Every cell matches the submitted dataset, and the release holds every input it needs."></span><span class="phmpt-seg phmpt-c-partial" style="flex-grow:0.333333" data-name="Fully reproduced where its input was released" data-value="1 dataset" data-share="33.3%" data-meaning="Every cell in the analysis set matches. Columns whose input is not in the release (a licensed dictionary, a sponsor file or values FDA redacted) are outside the set."></span></span></a></span><span class="phmpt-row-value"><strong>3</strong> / 3</span></div>
 </div>
-<p class="phmpt-viz-note">Bar length is the number of datasets in the cut. A cut's name opens its datasets and the reason recorded for every difference; its bar opens its findings on the review page, down to every column. The numbers are in the <a href="results/#results-by-cut">table by cut</a>.</p>
+<p class="phmpt-viz-note">Bar length is the number of datasets in the cut. A cut's name opens its datasets and the reason recorded for every difference; its bar opens its findings on the review page, down to every column. The numbers are in the <a href="results/#by-cut">results by cut</a>.</p>
 </div>
 
 ## Define-XML
 
-The defines yamaa composes from the same specs reproduce **all 25,210 received elements** of the 13 defines, 25,185 of them byte for byte. The other 25 differ only by [defects of the submitted define](glossary.md#define-defect), which yamaa does not copy (differences: 152 repeated codelist `OrderNumber`, 14 nonstandard analysis-results metadata, 8 method OID with a non-breaking space). **0 differences are unexplained.** The define text itself was transcribed from the received define, not authored ([what this shows](#what-this-shows-and-what-it-does-not)).
+The defines yamaa composes from the same specs reproduce **all 25,210 received elements** of the 13 defines, 25,185 of them byte for byte. The other 25 differ only by [defects of the submitted define](glossary.md#define-defect), which yamaa does not copy (differences: 152 repeated codelist `OrderNumber`, 14 nonstandard analysis-results metadata, 8 method OID with a non-breaking space). **0 differences are unexplained.** The define text itself was transcribed from the received define, not authored ([limits](#limits)).
 
 <div class="phmpt-viz" role="figure" aria-label="Received Define-XML elements by class, all reproduced">
 <p class="phmpt-viz-title">Received Define-XML elements by class, all reproduced</p>
@@ -105,9 +105,9 @@ The defines yamaa composes from the same specs reproduce **all 25,210 received e
 <p class="phmpt-viz-note">Bar length is the number of received elements of datasets with a spec, over every define.</p>
 </div>
 
-## Where the sponsor's own define and data disagree
+## Define consistency
 
-Apart from yamaa, each received define was checked against the datasets released with it: **688 findings in 129 of the 159 datasets**. 538 of them are mandatory variables with missing values. 228 more may come from the release itself (FDA redaction, JMP conversion) and are set apart ([define vs data](findings/define-data.md)).
+Apart from yamaa, each received define was checked against the datasets released with it: **688 findings in 129 of the 159 datasets**. 538 of them are mandatory variables with missing values. 228 more may come from the release itself (FDA redaction, JMP conversion) and are set apart ([define consistency](findings/define-data.md)).
 
 <div class="phmpt-viz" role="figure" aria-label="Where the sponsor&#x27;s define and data disagree: findings by deliverable and check">
 <p class="phmpt-viz-title">Where the sponsor&#x27;s define and data disagree: findings by deliverable and check</p>
@@ -132,27 +132,23 @@ Apart from yamaa, each received define was checked against the datasets released
 </tbody>
 </table>
 </div>
-<p class="phmpt-viz-note">Each deliverable links to its findings. Checks with no finding are left out; <a href="findings/define-data/">define vs data</a> lists them all.</p>
+<p class="phmpt-viz-note">Each deliverable links to its findings. Checks with no finding are left out; <a href="findings/define-data/">define consistency</a> lists them all.</p>
 </div>
 
-## Still open
-
-- **2 released folders have SDTM but no ADaM datasets**, so nothing to reproduce: mRNA-1273-P301 `s27`, C4591001 `s9-safety-fa-eff`.
-
-## Go deeper
-
-- [Review a finding](review/index.md): one finding at a time, down to every column, and how to rerun it.
-- [Results tables](results.md): the analysis set, and results by study and by cut.
-- Results by study, with every dataset and every difference: [mRNA-1273-P201](findings/mrna-1273-p201.md), [mRNA-1273-P301](findings/mrna-1273-p301.md), [BNT162-01](findings/bnt162-01.md), [C4591001](findings/c4591001.md).
-- [Inputs outside the analysis set](findings/inputs.md): every absent or problem input and what it leaves out.
-- [Define-XML against the data](findings/define-data.md): every finding, by check and by deliverable.
-- [Module 5 coverage](coverage.md): all 22 studies and what PHMPT released for each.
-- [Glossary](glossary.md): cut, layer, exact, missing input, carried column, submitted-define defect and the other terms.
-
-## What this shows and what it does not
+## Limits
 
 - **Agreement shows** that a spec, run on the released SDTM, reproduces the values the sponsor submitted.
 - **It is not validation.** It does not show that a derivation follows the analysis plan. Every result is a draft until a person reviews it.
 - **Not every match is exact.** Matches except missing input, on a substitute input or except a defect of the submitted file are reported apart, each with its cause.
 - **Some content is copied, not derived:** 31 columns of mRNA-1273-P201 Addendum 1 (BLA 125752 S3), whose input is not in the release, and the define text (labels, methods, comments and origins), transcribed from the received define.
 - **40 inputs exist only as JMP tables.** The kit converts them with a port of the open-source [JMPReader.jl](https://github.com/jaakkor2/JMPReader.jl) ([decision](https://github.com/RConsortium/submissions-pilot7-synthetic-data/blob/main/phmpt/DECISIONS.md#data)).
+
+## Pages
+
+- [Analysis set](analysis-set.md): what the results are counted on, from the 22 studies PHMPT released down to cells, and every input outside it.
+- [Results](results.md): the numbers by study and by cut.
+- Study pages, with every dataset, its result and the reason recorded for each difference: [mRNA-1273-P201](findings/mrna-1273-p201.md), [mRNA-1273-P301](findings/mrna-1273-p301.md), [BNT162-01](findings/bnt162-01.md), [C4591001](findings/c4591001.md).
+- [Define consistency](findings/define-data.md): where each sponsor's define and data disagree, by check and by deliverable.
+- [Methods](methods.md): how datasets and defines are compared, and how the specs are organised.
+- [Review](review/index.md): one finding at a time, down to every column, and how to rerun it.
+- [Glossary](glossary.md): the terms these pages use.

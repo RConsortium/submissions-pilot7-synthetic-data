@@ -15,7 +15,7 @@ recommendation is a complete contribution.
 
 <div class="grid cards" markdown>
 
--   **Results**
+-   **Pilot studies**
 
     ---
 
@@ -51,10 +51,6 @@ recommendation is a complete contribution.
     - [Submission Pilot 5](studies/submission-pilot5.md)
 
 </div>
-
-**PHMPT reproduction at a glance** ([what was done and found](phmpt/index.md)):
-
-<!-- phmpt-headline -->
 
 ## Pilot studies
 
@@ -100,7 +96,21 @@ preparation; they do not establish reference agreement.
 The [synthetic data report](synthetic/index.md) inventories the staged
 sources and workflow readiness of all three studies.
 
-## Agentic SDLC workflow
+## PHMPT reproduction
+
+AI agents wrote a yamaa specification for each ADaM dataset FDA released on
+[phmpt.org](https://phmpt.org/) for COVID-19 vaccine trials, yamaa ran it on
+the submitted SDTM, and scripts compared the result with the submitted
+datasets and Define-XML. Results are counted on an analysis set fixed from
+the release before any comparison.
+
+<!-- phmpt-headline -->
+
+The [overview](phmpt/index.md) tells what was done and found and links every
+PHMPT page; [review a finding](phmpt/review/index.md) to check one claim
+against its evidence.
+
+## Workflow
 
 We use [yamaa](https://elong0527.github.io/yamaa/) within four stages of the
 software development lifecycle (SDLC):
