@@ -97,7 +97,10 @@ def pct(a: int, b: int) -> str:
     return f"{v:.0f}%" if a in (0, b) else f"{min(v, 99.9):.1f}%"
 
 
-def millions(n: int) -> str:
+def big_number(n: int) -> str:
+    """A count of cells: billions or millions to two decimals once it is large, else in full."""
+    if n >= 999_995_000:  # what would round to 1,000.00M reads as 1.00B
+        return f"{n / 1e9:,.2f}B"
     return f"{n / 1e6:,.2f}M" if n >= 1e5 else f"{n:,}"
 
 
@@ -281,11 +284,11 @@ def scope_row(items: list, reps: list, findings: list, link_prefix: str, anchor:
         cols += f"<br>{t['cols_nc']:,} not fully compared"
     if t["cols_lack"] + t["cols_out"]:
         cols += f"<br>{t['cols_lack'] + t['cols_out']:,} without input"
-    cells = f"**{millions(t['cells_rep'])} / {millions(t['cells_in'])}** ({pct(t['cells_rep'], t['cells_in'])})"
+    cells = f"**{big_number(t['cells_rep'])} / {big_number(t['cells_in'])}** ({pct(t['cells_rep'], t['cells_in'])})"
     if t["cells_diff"]:
         cells += f"<br>{t['cells_diff']:,} differ"
     if t["cells_nc"]:
-        cells += f"<br>{millions(t['cells_nc'])} not fully compared"
+        cells += f"<br>{big_number(t['cells_nc'])} not fully compared"
     if not reps:
         return f"{ds} | {cols} | {cells} | No define | No define"
     d = define_totals(reps)
@@ -752,7 +755,7 @@ def study_page(key: str, st: dict, define: dict, meta: dict) -> str:
         d = define["studies"][key].get(cut)
         ds = define_summary(d) if d else None
         lead = (f"{a['exact']} of {a['checked']} datasets reproduce the submitted dataset "
-                f"({millions(a['cells_exact'])} of {millions(a['cells'])} cells)")
+                f"({big_number(a['cells_exact'])} of {big_number(a['cells'])} cells)")
         more = []
         if a["accepted"]:
             more.append(f"{a['accepted']} more match except missing input")
@@ -1016,19 +1019,19 @@ def key_findings(adam: dict, define: dict, module5: dict) -> list[str]:
                       if not float(info[k]["compare"].get("numeric_tolerance", 0))
                       and not info[k]["compare"].get("string_remove_spaces")]
     L = [f"- **Analysis set: {t['in']} of {t['datasets']} ADaM datasets, {t['cols_in']:,} of {t['cols']:,} columns and "
-         f"{millions(t['cells_in'])} of {millions(t['cells'])} cells**, in the {with_data} of the "
+         f"{big_number(t['cells_in'])} of {big_number(t['cells'])} cells**, in the {with_data} of the "
          f"{len(module5['studies'])} PHMPT studies that released ADaM datasets. The analysis set is the part of the "
          "release that holds every input its values are derived from; it is fixed from the release, before any "
          "comparison ([analysis set](#analysis-set)). What it leaves out is listed with the absent input "
          "([inputs outside the analysis set](findings/inputs.md)).",
          f"- **Fully reproduced: {t['reproduced']} of {t['in']} datasets, {t['cols_rep']:,} of {t['cols_in']:,} columns "
-         f"and {millions(t['cells_rep'])} of {millions(t['cells_in'])} cells**, equal to the submitted values under the "
+         f"and {big_number(t['cells_rep'])} of {big_number(t['cells_in'])} cells**, equal to the submitted values under the "
          "comparison rules (numbers within 1e-10, spaces ignored"
          + (f"; {', '.join(strict_studies)} is compared strictly" if strict_studies else "") + "). "
          f"{t['reproduced_complete']} of these datasets hold every input; the other "
          f"{t['reproduced'] - t['reproduced_complete']} reproduce every value that has one. Of the rest, "
          f"{t['cells_diff']:,} cell{'s differ' if t['cells_diff'] != 1 else ' differs'}"
-         + (f", and {t['cols_nc']:,} columns and {millions(t['cells_nc'])} cells were not fully compared (next point)"
+         + (f", and {t['cols_nc']:,} columns and {big_number(t['cells_nc'])} cells were not fully compared (next point)"
             if t["cols_nc"] or t["cells_nc"] else "") + "."]
     rows = all_rows(adam)
     uncompared = [(key, st, cut, r) for key, st, cut, r in rows if input_scope(key, cut, r)["status"] == "not compared"]
@@ -1157,12 +1160,12 @@ def analysis_set_section(adam: dict, module5: dict) -> list[str]:
         f"| Columns | {t['cols']:,} | {t['cols_out'] + t['cols_lack']:,}: {t['cols_out']:,} in those {t['out']} "
         f"datasets, {cols_absent:,} that read an absent input, {t['carried']:,} carried from the submitted dataset | "
         f"**{t['cols_in']:,}** ({pct(t['cols_in'], t['cols'])}) | **{t['cols_rep']:,}** ({pct(t['cols_rep'], t['cols_in'])}) |",
-        f"| Cells | {millions(t['cells'])} | {millions(t['cells'] - t['cells_in'])}: {millions(t['cells_out'])} in "
-        f"those {t['out']} datasets, {millions(t['cells_lack'])} in columns and rows without input, "
+        f"| Cells | {big_number(t['cells'])} | {big_number(t['cells'] - t['cells_in'])}: {big_number(t['cells_out'])} in "
+        f"those {t['out']} datasets, {big_number(t['cells_lack'])} in columns and rows without input, "
         f"{t['redacted']:,} submitted cells FDA redacted to `(b)(6)`"
         + (f", {t['malformed']:,} holding more than one value" if t["malformed"] else "")
-        + f" | **{millions(t['cells_in'])}** "
-        f"({pct(t['cells_in'], t['cells'])}) | **{millions(t['cells_rep'])}** ({pct(t['cells_rep'], t['cells_in'])}) |",
+        + f" | **{big_number(t['cells_in'])}** "
+        f"({pct(t['cells_in'], t['cells'])}) | **{big_number(t['cells_rep'])}** ({pct(t['cells_rep'], t['cells_in'])}) |",
         "", "</div>", "",
         f"- **Studies.** Only {len(data)} of the {n} studies released ADaM datasets in Module 5. "
         + (f"{', '.join(no_prog)} released datasets and defines but no programs; its specs follow the define and "
@@ -1188,7 +1191,7 @@ def analysis_set_section(adam: dict, module5: dict) -> list[str]:
         f"comparison accounted for counts: where the column sets differ, `scripts/verify_compare.py` compares the "
         f"columns both datasets have, and a comparison on keys records the rows on one side only."
         + (f" {t['not_compared_any']} datasets were verified before it did, and none of their {t['cols_nc']:,} "
-           f"columns and {millions(t['cells_nc'])} cells is counted as reproduced." if t["not_compared_any"] else "")
+           f"columns and {big_number(t['cells_nc'])} cells is counted as reproduced." if t["not_compared_any"] else "")
         + f" {t['reproduced_complete']} of the {t['reproduced']} hold every input. "
         f"Of the other {t['in'] - t['reproduced']}, "
         + " and ".join(p for p in (f"{t['not compared']} were not compared cell by cell" if t["not compared"] else "",
@@ -1249,7 +1252,7 @@ def inputs_page(adam: dict) -> str:
     for k, (nd, nc, nr, ncell) in cat.items():
         L.append(f"| {label[k]} | {nd} | {nc:,} | {nr:,} | {ncell:,} |")
     L += ["", f"A dataset can appear in more than one row. Together they leave {t['cols_out'] + t['cols_lack']:,} of "
-          f"{t['cols']:,} columns and {millions(t['cells'] - t['cells_in'])} of {millions(t['cells'])} cells outside "
+          f"{t['cols']:,} columns and {big_number(t['cells'] - t['cells_in'])} of {big_number(t['cells'])} cells outside "
           "the analysis set.", ""]
 
     L += ["## Datasets built from a domain the release lacks {#domain}", "",
@@ -1596,16 +1599,17 @@ def tiles(adam: dict, define: dict) -> list[str]:
     d = define_totals([rep for key in adam["studies"] for rep in define["studies"][key].values()])
     f, _, checked = dd_summary(adam)
     nds = len({(x["cut"], x["dataset"]) for x in f})
-    left = t["in"] - t["reproduced"]
     fit = fitted(adam)
     cards = [
         (f"{t['reproduced']}<small> / {t['in']}</small>", "ADaM datasets fully reproduced",
-         f"{pct(t['cells_rep'], t['cells_in'])} of the {millions(t['cells_in'])} cells in the analysis set"
+         f"{pct(t['cells_rep'], t['cells_in'])} of the {big_number(t['cells_in'])} cells in the analysis set"
          + (f"; {plural(len(fit), 'spec')} follow{'s' * (len(fit) == 1)} {'its' if len(fit) == 1 else 'their'} "
             f"file{'s' * (len(fit) != 1)} over the released program" if fit else "")),
+        (f"{t['cols_rep']:,}<small> / {t['cols_in']:,}</small>", "ADaM columns fully reproduced",
+         f"{pct(t['cols_rep'], t['cols_in'])} of the columns in the analysis set; "
+         f"{t['cols'] - t['cols_in']:,} of the {t['cols']:,} released lack an input"),
         (f"{d['reproduced']:,}<small> / {d['scoped']:,}</small>", "Define-XML elements reproduced",
          f"{d['unexplained']} unexplained; {d['gap_only']} differ only by a defect of the submitted define"),
-        (f"{left}", f"dataset{'s' if left != 1 else ''} not fully reproduced", not_reproduced(t)),
         (f"{len(f):,}", "places a sponsor's define and data disagree", f"in {nds} of the {checked} datasets with a define"),
     ]
     # The landing page shows these tiles too (.github/scripts/phmpt_headline.py reads between the markers).
@@ -1620,7 +1624,7 @@ def scope_chart(adam: dict) -> list[str]:
     t = scope_totals(scope_items(adam))
     levels = [("Datasets", t["datasets"], t["in"], t["reproduced"], str),
               ("Columns", t["cols"], t["cols_in"], t["cols_rep"], lambda n: f"{n:,}"),
-              ("Cells", t["cells"], t["cells_in"], t["cells_rep"], millions)]
+              ("Cells", t["cells"], t["cells_in"], t["cells_rep"], big_number)]
     rows = []
     for name, total, inn, rep, fmt in levels:
         unit = name.lower()
@@ -1647,24 +1651,27 @@ def scope_chart(adam: dict) -> list[str]:
 
 
 def steps(adam: dict, module5: dict) -> list[str]:
+    """The five steps as cards, each with what goes in and what comes out."""
     with_progs = sum(1 for k in adam["studies"] if module5["studies"][M5[k]]["files"].get("program"))
-    progs = sum(module5["studies"][M5[k]]["files"].get("program", 0) for k in adam["studies"])
     items = [
-        ("auto", "Script", "Fetch", "Read the released SDTM, ADaM datasets and Define-XML from the PHMPT zips, "
-         "only the members needed."),
-        ("ai", "AI drafting", "Specify", f"Write a yamaa spec for each ADaM dataset, porting the sponsor's SAS where "
-         f"it was released ({progs} program files in {with_progs} of the {len(adam['studies'])} studies)."),
-        ("engine", "Engine execution", "Execute", "yamaa runs each spec on the submitted SDTM and composes the "
-         "define from the same specs."),
-        ("auto", "Automated check", "Compare", "Cell by cell with the submitted dataset; element by element with the "
-         "received define."),
-        ("human", "Human review", "Decide and review", "Each difference gets a recorded reason and a dated owner "
-         "decision; reviewers assess single findings."),
+        ("auto", "Script", "Fetch", "The PHMPT zips (only the members needed)",
+         "The submitted SDTM and ADaM datasets and the received ADaM Define-XML"),
+        ("ai", "AI drafting", "Specify", "The submitted SDTM, the received define, the study documents and the "
+         f"sponsor's programs (released for {with_progs} of the {len(adam['studies'])} studies)",
+         "A yamaa spec for each ADaM dataset"),
+        ("engine", "Engine execution", "Execute", "The specs and the submitted SDTM",
+         "The reproduced ADaM datasets and a define composed from the same specs"),
+        ("auto", "Automated check", "Compare", "The reproduced and submitted datasets; the composed and received "
+         "defines", "Every difference, cell by cell and element by element"),
+        ("human", "Human review", "Decide and review", "Each difference",
+         "A recorded reason and a dated owner decision; reviewers' assessments of single findings"),
     ]
     return (['<div class="phmpt-steps" role="list" aria-label="How each dataset was reproduced">']
             + [f'<div class="phmpt-step" role="listitem"><span class="phmpt-role phmpt-role-{k}">{esc(role)}</span>'
-               f"<strong>{i}. {esc(name)}</strong><span>{esc(text)}</span></div>"
-               for i, (k, role, name, text) in enumerate(items, 1)]
+               f"<strong>{i}. {esc(name)}</strong>"
+               f'<span class="phmpt-io"><b>Input</b>{esc(given)}</span>'
+               f'<span class="phmpt-io"><b>Output</b>{esc(made)}</span></div>'
+               for i, (k, role, name, given, made) in enumerate(items, 1)]
             + ["</div>", ""])
 
 
@@ -1678,7 +1685,7 @@ def ai_inputs(adam: dict, module5: dict) -> list[str]:
         "For each cut, the AI agents (Claude) worked from what PHMPT released:", "",
         "- **The released SDTM datasets**: the data each spec runs on.",
         "- **The received ADaM Define-XML**: the variables, codelists, methods and where clauses to reproduce.",
-        "- **The sponsor's SAS programs**, where released: for " + ", ".join(have[:-1]) + " and " * (len(have) > 1)
+        "- **The sponsor's analysis programs**, where released: for " + ", ".join(have[:-1]) + " and " * (len(have) > 1)
         + have[-1] + (f"; none for {' and '.join(none)}" if none else "") + ". Where a program exists, the spec "
         "ports it.",
         "- **The released study documents**, such as the protocol, statistical analysis plan, clinical study "
@@ -1863,14 +1870,14 @@ def index_page(adam: dict, define: dict, module5: dict) -> str:
          "result with what the sponsor submitted. This page tells what was done and what was found; each chart links "
          "to the evidence behind it. Every result is a draft pending human review.", "",
          *tiles(adam, define),
-         f"{engine(meta)}, results collected {meta['collected']}. Terms: [glossary](glossary.md).", "",
+         f"{engine(meta)}, results collected {meta['collected']}.", "",
          "## What was attempted", "",
          f"Of the {n_studies} studies FDA released on PHMPT, {with_data} include ADaM datasets: {t['datasets']} datasets "
          f"in {ncuts} deliverables, each given a yamaa spec. Before any comparison, an "
          "[analysis set](glossary.md#analysis-set) fixes what the release can support: the datasets, columns and "
          "cells whose every input was released. Within it, "
          f"**{t['reproduced']} of {t['in']} datasets, {t['cols_rep']:,} of {t['cols_in']:,} columns and "
-         f"{millions(t['cells_rep'])} of {millions(t['cells_in'])} cells are fully reproduced**.", "",
+         f"{big_number(t['cells_rep'])} of {big_number(t['cells_in'])} cells are fully reproduced**.", "",
          *scope_chart(adam),
          "## How it was done", "",
          "Each dataset went through the same five steps. AI agents drafted, yamaa executed, scripts compared, and "

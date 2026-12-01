@@ -13,7 +13,7 @@ The [analysis set](../results.md#analysis-set) holds the part of the release tha
 | [Submitted cells FDA redacted](#redacted) | 13 | 0 | 0 | 3,298 |
 | [Submitted cells holding more than one value](#malformed) | 1 | 0 | 0 | 1 |
 
-A dataset can appear in more than one row. Together they leave 970 of 17,089 columns and 1,878.15M of 7,350.32M cells outside the analysis set.
+A dataset can appear in more than one row. Together they leave 970 of 17,089 columns and 1.88B of 7.35B cells outside the analysis set.
 
 ## Datasets built from a domain the release lacks {#domain}
 
