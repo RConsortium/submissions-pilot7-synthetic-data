@@ -5,19 +5,16 @@ hide:
 
 # Review a PHMPT finding
 
-Each finding below is one claim about one cut of a study: an ADaM dataset
-reproduces the submitted one, the define reproduces the received one, or a
-define difference comes from a named defect of the submitted define, which
-yamaa does not copy. Every claim is a draft
-pending human review; one evidence-backed assessment is a complete
-contribution.
+The [Findings](#findings) table below lists every claim the PHMPT
+reproduction makes, one row per claim. Every claim is a draft pending human
+review; one evidence-backed assessment is a complete contribution.
 
 ## How to review
 
-1. **Choose a finding.** Filter by study, kind, verdict or who reruns it, or
-   search for a dataset (`ADSL`) or a defect of the submitted define
-   (`repeated-order`). Findings that are not exact, and define defects, are
-   the most useful to check.
+1. **Choose a finding.** Filter the table by study, kind, result or who
+   reruns it, or search for a dataset (`ADSL`) or a defect of the submitted
+   define (`OrderNumber`). Findings that are not fully reproduced with every
+   input released, and define defects, are the most useful to check.
 2. **Check the evidence.** It gives the counts behind the claim, the reason
    recorded for every difference, the specification, and where the
    submitted file is on PHMPT. A dataset also lists every submitted column
@@ -58,5 +55,11 @@ after `. .local-run/venv/bin/activate`. Keep what you fetch and the
 differences you find on your machine.
 
 ## Findings
+
+Each row is one claim this site makes about a cut of a study: that an ADaM
+dataset or the cut's define reproduces the submitted one, or that some define
+differences come from a defect of the submitted define. **Result** uses the
+words and colors of the [overview](../index.md). Select a row to open its
+evidence, the commands that rerun it, and the review form.
 
 <div id="phmpt-review" class="phmpt-review" data-review-url="https://github.com/RConsortium/submissions-pilot7-synthetic-data/discussions/new?category=general"></div>

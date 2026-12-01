@@ -112,6 +112,8 @@ _INT, _STR, _BOOL = int, str, bool
 # Who reruns a finding from PHMPT: phmpt-check on each pull request that changes its reproduction (and
 # phmpt-rerun weekly), phmpt-rerun weekly and on demand only, or nobody but a reviewer.
 RERUN = frozenset({"pull-request", "weekly", "local"})
+# The colors of the overview's charts (docs/stylesheets/phmpt.css, phmpt-c-<color>).
+COLOR = frozenset({"full", "partial", "defect", "open", "nc", "out"})
 _COUNTS = {"*": _INT}
 _DATASET = {
     "dataset": _STR, "verdict": _STR, "spec": _STR, "spec_lines": _INT, "layers": [_STR],
@@ -143,19 +145,24 @@ EVIDENCE = {
     # results/ may hold from another run with the same yamaa.
     "meta": {"yamaa_commit": _STR, "source_commit": _STR, "collected": _STR,
              "define": {"source_commit": _STR, "collected": _STR}},
-    "gaps": {"*": {"title": _STR, "yamaa_issue": _INT}},
+    "gaps": {"*": {"label": _STR, "title": _STR, "yamaa_issue": _INT}},
+    # A finding's result as the overview words and colors it, by the finding's `status`.
+    "statuses": {"*": {"label": _STR, "color": COLOR}},
     "studies": {"*": {
         "title": _STR, "sponsor": _STR, "product": _STR,
         "cuts": {"*": {"title": _STR, "application": _STR, "sequence": _STR, "over": (_STR, None),
                        "datasets": [_DATASET], "define": (_DEFINE, None)}},
     }},
     "findings": [{"id": _STR, "kind": _STR, "study": _STR, "cut": _STR, "dataset": (_STR, None),
-                  "verdict": _STR, "claim": _STR, "page": _STR, "ci": RERUN, "reproduce": [_STR]}],
+                  "verdict": _STR, "status": _STR, "claim": _STR, "page": _STR, "ci": RERUN,
+                  "reproduce": [_STR]}],
 }
-SCHEMA_VERSION = 4  # 2 (2026-11-28): meta.define, the provenance of the define results;
+SCHEMA_VERSION = 5  # 2 (2026-11-28): meta.define, the provenance of the define results;
 # 3 (2026-11-28): a finding's `ci` names who reruns it (RERUN), no longer whether CI does (a bool);
 # 4 (2026-11-28): a dataset's `malformed_cells` and `malformed_columns`, submitted cells holding more than
-# one value, not compared (phmpt/scripts/verify_compare.py, MALFORMED)
+# one value, not compared (phmpt/scripts/verify_compare.py, MALFORMED);
+# 5 (2026-11-30): a finding's `status` and the `statuses` that label it, and a defect's short `label`,
+# so the review page's table of findings speaks the overview's words
 
 
 class Row:

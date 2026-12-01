@@ -1,5 +1,6 @@
-/** PHMPT review page: one finding at a time, its evidence, every column of a dataset, how to rerun it, and a
- * GitHub discussion for the verdict.
+/** PHMPT review page: a table of every finding, then one finding at a time with its evidence, every column of a
+ * dataset, how to rerun it, and a GitHub discussion for the assessment. The table words and colors each result
+ * as the overview does (evidence.json `statuses`).
  *
  * Reads ../evidence.json and, when a dataset finding opens, ../columns.json (both written by
  * phmpt/scripts/site/publish.py). Shows names, counts and reasons only; the bundle holds no participant-level
@@ -75,10 +76,10 @@ export function filterColumns(rows, { status = "", text = "" } = {}) {
 }
 
 /** Findings that pass every filter; text matches id, claim or verdict, case-insensitively. */
-export function filterFindings(findings, { study = "", kind = "", verdict = "", ci = "", text = "" } = {}) {
+export function filterFindings(findings, { study = "", kind = "", status = "", ci = "", text = "" } = {}) {
   const needle = text.trim().toLowerCase();
   return findings.filter((f) =>
-    (!study || f.study === study) && (!kind || f.kind === kind) && (!verdict || f.verdict === verdict) &&
+    (!study || f.study === study) && (!kind || f.kind === kind) && (!status || f.status === status) &&
     (!ci || f.ci === ci) &&
     (!needle || [f.id, f.claim, f.verdict].some((s) => s.toLowerCase().includes(needle))));
 }
@@ -89,6 +90,32 @@ export function findingRecord(evidence, finding) {
   if (!cut) return null;
   if (finding.kind === "dataset") return cut.datasets.find((d) => d.dataset === finding.dataset) || null;
   return cut.define;
+}
+
+/** A finding's result in the overview's words and color ({label, color}); its verdict when unlabelled. */
+export function statusOf(evidence, f) {
+  return evidence.statuses?.[f.status] || { label: f.verdict, color: "nc" };
+}
+
+/** What a finding is about: its dataset, the cut's define, or one defect of the submitted define (markdown). */
+export function itemLabel(evidence, f) {
+  if (f.kind === "dataset") return f.dataset;
+  if (f.kind === "define") return "Define-XML";
+  const defect = f.id.split("/").pop();
+  return `Define defect: ${evidence.gaps[defect]?.label || defect}`;
+}
+
+/** The table of findings: one row per claim, linking to it. */
+export function findingsTable(evidence, shown) {
+  const body = shown.map((f) => {
+    const st = evidence.studies[f.study], s = statusOf(evidence, f);
+    return `<tr data-id="${esc(f.id)}"><td>${esc(st?.title || f.study)}</td><td>${esc(st?.cuts[f.cut]?.title || f.cut)}</td>
+      <td><a href="#${esc(f.id)}">${md(itemLabel(evidence, f))}</a></td>
+      <td><span class="phmpt-key phmpt-c-${esc(s.color)}"></span> ${esc(s.label)}</td></tr>`;
+  }).join("");
+  return `<table><thead><tr><th scope="col">Study</th><th scope="col">Cut</th><th scope="col">Dataset or define</th>
+    <th scope="col">Result</th></tr></thead>
+    <tbody>${body || '<tr><td colspan="4">No finding matches.</td></tr>'}</tbody></table>`;
 }
 
 /** The assessment as markdown for the discussion body. */
@@ -107,7 +134,7 @@ export function reviewBody(evidence, finding, review, pageUrl) {
     review.comment.trim() || "No additional comments.",
     "",
     `**Claim:** ${finding.claim}`,
-    `**Verdict reported:** ${finding.verdict}`,
+    `**Result reported:** ${statusOf(evidence, finding).label} (verdict \`${finding.verdict}\`)`,
     `**Evidence:** yamaa \`${evidence.meta.yamaa_commit}\`, results at \`${run.source_commit}\`, collected ${run.collected}`,
     `[Open the finding](${url.href})`,
     "",
@@ -196,44 +223,51 @@ function mount() {
 function render(root, evidence, reviewUrl) {
   const all = evidence.findings;
   const studies = Object.entries(evidence.studies);
-  const verdicts = [...new Set(all.map((f) => f.verdict))].sort();
+  const statuses = Object.entries(evidence.statuses || {}).filter(([k]) => all.some((f) => f.status === k));
   const opt = (v, label) => `<option value="${esc(v)}">${esc(label)}</option>`;
   root.innerHTML = `
-    <div class="phmpt-filters" role="search">
-      <label>Study <select id="phmpt-study">${opt("", "All")}${studies.map(([k, s]) => opt(k, s.title)).join("")}</select></label>
-      <label>Kind <select id="phmpt-kind">${opt("", "All")}${Object.entries(KINDS).map(([k, v]) => opt(k, v)).join("")}</select></label>
-      <label>Verdict <select id="phmpt-verdict">${opt("", "All")}${verdicts.map((v) => opt(v, v)).join("")}</select></label>
-      <label>Rerun <select id="phmpt-ci">${opt("", "All")}${Object.entries(CI).filter(([k]) => all.some((f) => f.ci === k))
-        .map(([k, v]) => opt(k, v)).join("")}</select></label>
-      <label>Search <input id="phmpt-text" type="search" placeholder="ADSL, define, repeated-order..."></label>
+    <div id="phmpt-browse">
+      <div class="phmpt-filters" role="search">
+        <label>Study <select id="phmpt-study">${opt("", "All")}${studies.map(([k, s]) => opt(k, s.title)).join("")}</select></label>
+        <label>Kind <select id="phmpt-kind">${opt("", "All")}${Object.entries(KINDS).map(([k, v]) => opt(k, v)).join("")}</select></label>
+        <label>Result <select id="phmpt-status">${opt("", "All")}${statuses.map(([k, v]) => opt(k, v.label)).join("")}</select></label>
+        <label>Rerun <select id="phmpt-ci">${opt("", "All")}${Object.entries(CI).filter(([k]) => all.some((f) => f.ci === k))
+          .map(([k, v]) => opt(k, v)).join("")}</select></label>
+        <label>Search <input id="phmpt-text" type="search" placeholder="ADSL, define, OrderNumber..."></label>
+      </div>
+      <p id="phmpt-count" aria-live="polite"></p>
+      <div id="phmpt-table" class="phmpt-findings"></div>
     </div>
-    <p id="phmpt-count" aria-live="polite"></p>
-    <div class="phmpt-layout">
-      <ul id="phmpt-list" class="phmpt-list" aria-label="Findings"></ul>
-      <section id="phmpt-detail" class="phmpt-detail" aria-live="polite"></section>
-    </div>`;
+    <section id="phmpt-detail" class="phmpt-detail" aria-live="polite" hidden></section>`;
   const $ = (id) => root.querySelector(`#${id}`);
   const filters = () => ({ study: $("phmpt-study").value, kind: $("phmpt-kind").value,
-                           verdict: $("phmpt-verdict").value, ci: $("phmpt-ci").value, text: $("phmpt-text").value });
+                           status: $("phmpt-status").value, ci: $("phmpt-ci").value, text: $("phmpt-text").value });
   const list = () => {
     const shown = filterFindings(all, filters());
     $("phmpt-count").textContent = `${shown.length} of ${all.length} findings`;
-    $("phmpt-list").innerHTML = shown.map((f) =>
-      `<li><a href="#${esc(f.id)}" data-id="${esc(f.id)}"><code>${esc(f.id.replace(/^phmpt\//, ""))}</code><br>` +
-      `<span class="phmpt-verdict">${esc(f.verdict)}</span></a></li>`).join("");
+    $("phmpt-table").innerHTML = findingsTable(evidence, shown);
   };
+  // A click anywhere on a row opens its finding; the link in the row serves the keyboard.
+  $("phmpt-table").addEventListener("click", (e) => {
+    const row = e.target.closest("tr[data-id]");
+    if (row && !e.target.closest("a")) location.hash = row.dataset.id;
+  });
   const show = (f, column = "") => {
+    $("phmpt-browse").hidden = Boolean(f);
+    $("phmpt-detail").hidden = !f;
     if (!f) {
-      $("phmpt-detail").innerHTML = "<p>Select a finding to review it.</p>";
+      $("phmpt-detail").innerHTML = "";
       $("phmpt-detail").oninput = null;
       return;
     }
-    const st = evidence.studies[f.study], cut = st.cuts[f.cut];
+    const st = evidence.studies[f.study], cut = st.cuts[f.cut], result = statusOf(evidence, f);
     const draft = readDrafts()[f.id] || { agreement: "", comment: "" };
     $("phmpt-detail").innerHTML = `
-      <p class="phmpt-crumbs"><a href="../findings/${esc(f.study)}/">${esc(st.title)}</a> /
-        <a href="../${esc(f.page)}">${esc(cut.title)}</a>${f.dataset ? " / " + esc(f.dataset) : ""}</p>
-      <h2>${esc(st.title)} ${esc(cut.title)}${f.dataset ? " - " + esc(f.dataset) : ""}</h2>
+      <p class="phmpt-crumbs"><a href="#findings">All findings</a> /
+        <a href="../findings/${esc(f.study)}/">${esc(st.title)}</a> /
+        <a href="../${esc(f.page)}">${esc(cut.title)}</a></p>
+      <h2>${esc(st.title)} ${esc(cut.title)} - ${md(itemLabel(evidence, f))}</h2>
+      <p class="phmpt-result"><span class="phmpt-key phmpt-c-${esc(result.color)}"></span> ${esc(result.label)}</p>
       <p class="phmpt-claim">${md(f.claim)}</p>
       <p class="phmpt-ci">${confirmation(f)}</p>
       <h3>Evidence</h3>${evidenceRows(evidence, f, findingRecord(evidence, f))}
@@ -275,7 +309,7 @@ function render(root, evidence, reviewUrl) {
       });
     }
   };
-  for (const id of ["phmpt-study", "phmpt-kind", "phmpt-verdict", "phmpt-ci", "phmpt-text"]) $(id).addEventListener("input", list);
+  for (const id of ["phmpt-study", "phmpt-kind", "phmpt-status", "phmpt-ci", "phmpt-text"]) $(id).addEventListener("input", list);
   const route = () => {
     const r = resolveRoute(all, location.hash);
     if (r.kind === "prefix") {
@@ -285,6 +319,7 @@ function render(root, evidence, reviewUrl) {
       return;
     }
     show(r.finding, r.column);
+    if (r.finding && !r.column) root.scrollIntoView({ block: "start" });
   };
   window.addEventListener("hashchange", route);
   list();

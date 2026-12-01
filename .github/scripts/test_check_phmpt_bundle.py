@@ -18,7 +18,7 @@ _spec.loader.exec_module(gate)
 
 EVIDENCE = {"schema_version": gate.SCHEMA_VERSION, "meta": {"yamaa_commit": "abc1234", "source_commit": "def5678", "collected": "2026-01-01",
                                          "define": {"source_commit": "0123abc", "collected": "2026-01-01"}},
-            "gaps": {}, "studies": {}, "findings": []}
+            "gaps": {}, "statuses": {}, "studies": {}, "findings": []}
 COLUMNS = {"schema_version": 1, "fields": gate.COLUMN_FIELDS, "statuses": {"reproduced": "Reproduced"},
            "datasets": {"phmpt/bnt162-01/27034/ADXX": {"layers": ["bnt162-01/27034/spec/yamaa/adxx.yaml"], "notes": [],
                                                        "columns": [["AVAL", "reproduced", 0, 0, 0, 3, None]]}}}
@@ -59,7 +59,8 @@ class GateRules(unittest.TestCase):
         evidence_extra = {**EVIDENCE, "rows": [{"USUBJID": "X"}]}
         evidence_missing = {k: v for k, v in EVIDENCE.items() if k != "findings"}
         finding = {"id": "phmpt/s/c/ADXX", "kind": "dataset", "study": "s", "cut": "c", "dataset": "ADXX",
-                   "verdict": "exact", "claim": "ADXX reproduces.", "page": "findings/s/#c", "reproduce": []}
+                   "verdict": "exact", "status": "full", "claim": "ADXX reproduces.", "page": "findings/s/#c",
+                   "reproduce": []}
         rerun = lambda ci: json.dumps({**EVIDENCE, "findings": [{**finding, "ci": ci}]})
         cases = [
             ("a clean bundle", {}, []),
@@ -107,6 +108,9 @@ class GateRules(unittest.TestCase):
              ["evidence.json.findings[0].ci: not one of local, pull-request, weekly"]),
             ("a schema 1 rerun flag", {"docs/phmpt/evidence.json": rerun(True)},
              ["evidence.json.findings[0].ci: not one of local, pull-request, weekly"]),
+            ("a result color the charts do not draw", {"docs/phmpt/evidence.json": json.dumps(
+                {**EVIDENCE, "statuses": {"full": {"label": "Fully reproduced", "color": "green"}}})},
+             ["evidence.json.statuses.full.color: not one of defect, full, nc, open, out, partial"]),
             ("the column table", {"docs/phmpt/columns.json": json.dumps(COLUMNS)}, []),
             ("a column row of the wrong length", {"docs/phmpt/columns.json": json.dumps(
                 {**COLUMNS, "datasets": {"d": {"layers": [], "notes": [], "columns": [["AVAL", "reproduced", 0]]}}})},

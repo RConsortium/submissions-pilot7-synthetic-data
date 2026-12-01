@@ -1,24 +1,27 @@
-// PHMPT review page (docs/assets/phmpt/review.js): filtering findings, finding their record,
+// PHMPT review page (docs/assets/phmpt/review.js): the table of findings, filtering them, finding their record,
 // and the pre-filled discussion. Seam: the module's pure functions; the evidence below is invented.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { AGREEMENTS, confirmation, columnRows, columnSummary, columnsTable, discussionLink, evidenceRows, filterColumns, filterFindings,
-  findingRecord, resolveRoute, reviewBody } from "../../../docs/assets/phmpt/review.js";
+  findingRecord, findingsTable, itemLabel, resolveRoute, reviewBody, statusOf } from "../../../docs/assets/phmpt/review.js";
 
 const evidence = {
-  schema_version: 4,
+  schema_version: 5,
   meta: { yamaa_commit: "abc1234", source_commit: "def567890123", collected: "2026-01-01",
     define: { source_commit: "0123456789ab", collected: "2025-12-31" } },
-  gaps: { "repeated-order": { title: "Repeated codelist `OrderNumber`", yamaa_issue: 1 } },
+  gaps: { "repeated-order": { label: "Repeated codelist `OrderNumber`", title: "Repeated codelist `OrderNumber`. Invented.",
+    yamaa_issue: 1 } },
+  statuses: { full: { label: "Fully reproduced, every input released", color: "full" },
+    "submitted-define defect": { label: "A defect of the submitted define, which yamaa does not copy", color: "defect" } },
   studies: { s: { title: "Study S", sponsor: "X", product: "Y", cuts: { c1: {
     title: "Cut 1", application: "1", sequence: "S1", over: null,
     datasets: [{ dataset: "ADXX", verdict: "exact" }],
     define: { verdict: "MATCH", received: 10, identical: 9, gap_only: 1, no_spec: 0 } } } } },
   findings: [
     { id: "phmpt/s/c1/ADXX", kind: "dataset", study: "s", cut: "c1", dataset: "ADXX", verdict: "exact",
-      claim: "ADXX reproduces the submitted dataset cell for cell.", page: "findings/s/#c1", ci: "weekly", reproduce: [] },
+      status: "full", claim: "ADXX reproduces the submitted dataset cell for cell.", page: "findings/s/#c1", ci: "weekly", reproduce: [] },
     { id: "phmpt/s/c1/define/repeated-order", kind: "define-defect", study: "s", cut: "c1", dataset: null,
-      verdict: "submitted-define defect", claim: "1 define difference comes from a defect of the submitted define.",
+      verdict: "submitted-define defect", status: "submitted-define defect", claim: "1 define difference comes from a defect of the submitted define.",
       page: "findings/s/#c1", ci: "pull-request", reproduce: [] },
   ],
 };
@@ -30,7 +33,7 @@ test("each filter narrows the findings, and text matches id, claim or verdict", 
   const cases = [
     [{}, ["phmpt/s/c1/ADXX", "phmpt/s/c1/define/repeated-order"], "no filter"],
     [{ kind: "define-defect" }, ["phmpt/s/c1/define/repeated-order"], "kind"],
-    [{ verdict: "exact" }, ["phmpt/s/c1/ADXX"], "verdict"],
+    [{ status: "full" }, ["phmpt/s/c1/ADXX"], "result"],
     [{ study: "other" }, [], "study"],
     [{ ci: "pull-request" }, ["phmpt/s/c1/define/repeated-order"], "rerun in CI on each change"],
     [{ ci: "weekly" }, ["phmpt/s/c1/ADXX"], "rerun in CI weekly only"],
@@ -57,7 +60,7 @@ test("the discussion carries the finding, the assessment and the evidence revisi
   assert.equal(url.searchParams.get("body"), [
     "## PHMPT review: `phmpt/s/c1/ADXX`", "", "**Assessment:** Disagree", "", "Checked ADXX.", "",
     "**Claim:** ADXX reproduces the submitted dataset cell for cell.",
-    "**Verdict reported:** exact",
+    "**Result reported:** Fully reproduced, every input released (verdict `exact`)",
     "**Evidence:** yamaa `abc1234`, results at `def567890123`, collected 2026-01-01",
     "[Open the finding](https://example.org/site/phmpt/review/#phmpt/s/c1/ADXX)", "",
     "_Do not paste rows, subject identifiers or program text from PHMPT files; describe the difference instead._",
@@ -84,6 +87,21 @@ test("an assessment too long for a link opens the composer with the title only",
   assert.equal(link.prefilled, false);
   assert.equal(new URL(link.url).searchParams.get("body"), null);
   assert.ok(link.body.includes("x".repeat(9000)));
+});
+
+test("the table names each finding's study, cut, dataset or define, and result, and links to it", () => {
+  const [ds, defect] = evidence.findings;
+  assert.equal(itemLabel(evidence, ds), "ADXX");
+  assert.equal(itemLabel(evidence, { ...ds, kind: "define", dataset: null, id: "phmpt/s/c1/define" }), "Define-XML");
+  assert.equal(itemLabel(evidence, defect), "Define defect: Repeated codelist `OrderNumber`");
+  assert.deepEqual(statusOf(evidence, { ...ds, status: "unknown" }), { label: "exact", color: "nc" }, "an unlabelled status shows its verdict");
+  const html = findingsTable(evidence, evidence.findings);
+  assert.match(html, /<th scope="col">Study<\/th><th scope="col">Cut<\/th><th scope="col">Dataset or define<\/th>/);
+  assert.match(html, /<tr data-id="phmpt\/s\/c1\/ADXX"><td>Study S<\/td><td>Cut 1<\/td>\s*<td><a href="#phmpt\/s\/c1\/ADXX">ADXX<\/a><\/td>/);
+  assert.match(html, /phmpt-c-full"><\/span> Fully reproduced, every input released/);
+  assert.match(html, /Define defect: Repeated codelist <code>OrderNumber<\/code>/);
+  assert.match(html, /phmpt-c-defect"><\/span> A defect of the submitted define, which yamaa does not copy/);
+  assert.match(findingsTable(evidence, []), /No finding matches/);
 });
 
 test("a dataset's evidence shows its submitted-file defect and note, and only when present", () => {
