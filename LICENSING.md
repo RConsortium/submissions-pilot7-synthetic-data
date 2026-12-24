@@ -217,8 +217,9 @@ legal advice.
   which publishes no license. They are not original Pilot 7 code, are not
   relicensed under MIT, and retain their original rights.
 - Other imported protocols, publications, registry extracts, and reference
-  documents, including those in `.archieve/`, retain their original rights
-  and any applicable terms. Public availability alone is not a data license.
+  documents, including those of the archived studies kept only in Git history
+  (formerly in `.archieve/`), retain their original rights and any applicable
+  terms. Public availability alone is not a data license.
 
 ## Reuse and contributions
 
