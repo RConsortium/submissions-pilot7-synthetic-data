@@ -38,6 +38,6 @@ Apply approved specification/data changes and rerun before relying on an export.
 
 The simulated ODM archive and every dataset derived from it, committed or
 built, are licensed under the [MIT License](LICENSE). Keep that notice with any
-copy of the data. Please also say that the data are simulated. The protocol and
-SAP copies in `spec/source/` are excluded. See
+copy of the data. Please also say that the data are simulated. The trial
+protocol and SAP are excluded. See
 [LICENSING.md](../LICENSING.md#simulated-study-data) for scope.

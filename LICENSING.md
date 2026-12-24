@@ -12,14 +12,14 @@ replace existing third-party notices or grant rights in imported content.
 
 Study datasets are excluded regardless of format, location, or whether they
 are reference, synthetic, or derived datasets. This includes study `data/`
-folders, data archives, and data-bearing outputs in `tlf/`, `log/`, or archived
-study output folders. Copied study documents, reference metadata (including
-Define-XML and imported spreadsheets), and extracts from third-party sources
-are also excluded. Original code in a study folder remains covered by MIT.
+folders, data archives, and data-bearing outputs in `tlf/` or `log/`.
+Copied study documents, reference metadata (including Define-XML and imported
+spreadsheets), and extracts from third-party sources are also excluded. Original
+code in a study folder remains covered by MIT.
 Two groups of data are the exceptions, under MIT terms of their own:
 
 - the CAR-T data; see [CAR-T OpenClinica data](#car-t-openclinica-data);
-- the simulated data in `kn189/`, `kn564/`, and five archived studies; see
+- the simulated data in `kn189/` and `kn564/`; see
   [Simulated study data](#simulated-study-data).
 
 A separate, explicit data license or permission is needed to establish reuse
@@ -39,7 +39,6 @@ pilots that use the same study. They are not relicensed under MIT:
 | Submission Pilot 3 | `submission-pilot3/data/`, `submission-pilot3/spec/define/`, `submission-pilot3/spec/source/` | [Development repository](https://github.com/RConsortium/submissions-pilot3-adam/tree/main/submission), [submission package](https://github.com/RConsortium/submissions-pilot3-adam-to-fda) |
 | Submission Pilot 5 | `submission-pilot5/data/`, `submission-pilot5/spec/define/`, `submission-pilot5/spec/source/` | [Dataset-JSON submission package](https://github.com/RConsortium/submissions-pilot5-datasetjson/tree/main/pilot5-submission); `spec/source/` comes from the [FDA submission package](https://github.com/RConsortium/submissions-pilot5-datasetjson-to-fda) |
 | Submission Pilot 6 | `submission-pilot6/data/`, `submission-pilot6/spec/define/`, `submission-pilot6/spec/pilot6-specs.xlsx` | [Pilot 6 repository](https://github.com/RConsortium/submissions-pilot6-adams-tlfs); SDTM and ADaM data are staged from its DVC snapshot |
-| Archived CDISC references | Formerly `.archieve/cdiscpilot1_simulation/reference/`; retained only in Git history at [`d65c7cb`](https://github.com/RConsortium/submissions-pilot7-synthetic-data/tree/d65c7cb350fdf0bc10fafcaac98bbfa50027278b/.archieve/cdiscpilot1_simulation/reference) | CDISC Pilot 01 study report and extracted tables and figures |
 
 CDISC-origin content remains subject to CDISC's published terms; additional
 upstream rights and notices may apply to later-pilot contributions. See the
@@ -75,8 +74,8 @@ The following are distributed under those MIT terms:
   `cart-t/data/sdtm/` and `cart-t/data/adam/` or produced by a build (Parquet,
   XPT, Define-XML, the native item table and QC evidence);
 - the datasets of the earlier R implementation, preserved in Git history at
-  [`c46bbef`](https://github.com/RConsortium/submissions-pilot7-synthetic-data/tree/c46bbefcf00c6f9af9d1cc9b25ec5827a4315ff2/.archieve/cart-t/data), and the row counts and
-  metrics frozen from them in `cart-t/spec/review/archive-baseline.json`.
+  commit `c46bbef`, and the row counts and metrics frozen from them in
+  `cart-t/spec/review/archive-baseline.json`.
 
 Pilot 7 contributions to these derived datasets are also licensed under the
 root [MIT License](LICENSE). When redistributing any of them, keep both the
@@ -90,56 +89,38 @@ the project's reading of the OpenClinica notice; it is not legal advice.
 
 ## Simulated study data
 
-The data of the simulated studies are licensed under MIT. KN189 and KN564 each
-have their own notice:
+The simulated data of KN189 and KN564 are licensed under MIT. Each study has its
+own notice:
 
-| Study | Notice | Data covered | Excluded |
-| --- | --- | --- | --- |
-| KN189 | [`kn189/LICENSE`](kn189/LICENSE) | ODM archive in `kn189/data/odm/` and everything derived from it | `kn189/spec/source/` |
-| KN564 | [`kn564/LICENSE`](kn564/LICENSE) | ODM archive in `kn564/data/odm/` and everything derived from it | `kn564/spec/source/` |
+| Study | Notice | Data covered |
+| --- | --- | --- |
+| KN189 | [`kn189/LICENSE`](kn189/LICENSE) | ODM archive in `kn189/data/odm/` and everything derived from it |
+| KN564 | [`kn564/LICENSE`](kn564/LICENSE) | ODM archive in `kn564/data/odm/` and everything derived from it |
 
 "Everything derived from it" covers the SDTM and ADaM datasets, whether
 committed or produced by a build (Parquet, XPT, Define-XML), including the
-copies in the study ZIP files on the project website. Those ZIP files also hold
-the excluded protocol and SAP copies. When redistributing the data, keep the
-study's `LICENSE` with them.
+copies in the study ZIP files on the project website. When redistributing the
+data, keep the study's `LICENSE` with them.
 
-The same MIT terms cover the simulated data of five archived studies, as they
-stand in Git history at commit `195722c`. They have no notice of their own; keep
-the root [LICENSE](LICENSE) with any copy:
-
-| Archived study | Data covered | Excluded |
-| --- | --- | --- |
-| [CWMM-LAA1](https://github.com/RConsortium/submissions-pilot7-synthetic-data/tree/195722c091f64880d48c139f95fb06df918c86ac/.archieve/CWMM-LAA1) | `output/` | `data-raw/` |
-| [EIDD-2801](https://github.com/RConsortium/submissions-pilot7-synthetic-data/tree/195722c091f64880d48c139f95fb06df918c86ac/.archieve/EIDD-2801) | Data the pipeline generates | `edc/crf_json/` |
-| [ARA06](https://github.com/RConsortium/submissions-pilot7-synthetic-data/tree/195722c091f64880d48c139f95fb06df918c86ac/.archieve/ara06) | Data the pipeline generates | `edc/metadata/intake/` |
-| [CATH](https://github.com/RConsortium/submissions-pilot7-synthetic-data/tree/195722c091f64880d48c139f95fb06df918c86ac/.archieve/cath) | `odm/odm.xml` and data the pipeline generates | `edc/metadata/intake/` |
-| [RAVE](https://github.com/RConsortium/submissions-pilot7-synthetic-data/tree/195722c091f64880d48c139f95fb06df918c86ac/.archieve/rave) | Data the pipeline generates | `edc/metadata/intake/` |
-
-"Data the pipeline generates" covers the raw forms, SDTM, ADaM and TLF outputs of
-the archived code, including copies in Git history.
-
-EIDD-2801 has its own simulator. The other data were generated with the
+The data were generated with the
 [clinical-trial-ipd-sim](https://github.com/RConsortium/pharma-skills/tree/main/clinical-trial-ipd-sim)
-skill. None are records of participants in the original trials (NCT02578680,
-NCT03142334, NCT06230523, NCT04392219, NCT00837434, NCT00789880, NCT00104299).
-Say that the data are simulated when you publish or share them. This is a
-request, not a license condition.
+skill. They are not records of participants in the original trials (NCT02578680
+and NCT03142334). Say that the data are simulated when you publish or share
+them. This is a request, not a license condition.
 
 The skill is MIT-licensed, Copyright (c) 2026 Keiji AI, Erick Scott, Joshua
-Chen. The `index.html` in the KN189 and KN564 archives is built from its page
-template, so those two notices also carry that copyright line. It also applies to
-the archived CATH `odm/DAG.md`, which shares text with the skill's CATH example.
+Chen. The `index.html` in each ODM archive is built from its page template, so
+both notices also carry that copyright line.
 
 The MIT grant does not cover:
 
-- anything in the Excluded columns: protocol and SAP copies, the vendored
-  EIDD-2801 CRF templates, trial registry records, published results, and the
-  journal appendix in the RAVE folder;
-- text quoted from those sources elsewhere, such as in `spec/review/`,
-  `DAG.md` or `CRF_spec.md`;
+- the trial protocols and statistical analysis plans, which ClinicalTrials.gov
+  publishes ([KN189](https://clinicaltrials.gov/study/NCT02578680),
+  [KN564](https://clinicaltrials.gov/study/NCT03142334)), including any copy in
+  Git history;
+- text quoted from them, such as in `spec/review/`;
 - rights of others in terminologies and instruments that the data name, such
-  as MedDRA, CTCAE, EORTC QLQ-C30, EQ-5D, FKSI-DRS, HAQ-DI and BVAS/WG.
+  as MedDRA, CTCAE, EORTC QLQ-C30, EQ-5D and FKSI-DRS.
 
 This section records the project's reading; it is not legal advice.
 
@@ -200,10 +181,9 @@ legal advice.
 - `docs/overrides/partials/header.html` is adapted from [MkDocs
   Material](https://github.com/squidfunk/mkdocs-material), Copyright (c) 2016-2025
   Martin Donath, MIT License. The file retains that notice in full.
-- The earlier CAR-T R implementation, formerly `.archieve/cart-t/`, remains in
-  Git history at [`c46bbef`](https://github.com/RConsortium/submissions-pilot7-synthetic-data/tree/c46bbefcf00c6f9af9d1cc9b25ec5827a4315ff2/.archieve/cart-t) under its
-  OpenClinica MIT notice. Removing it from the tree does not change that license
-  or its copyright attribution. See [CAR-T OpenClinica data](#car-t-openclinica-data)
+- The earlier CAR-T R implementation remains in Git history at commit `c46bbef`
+  under its OpenClinica MIT notice. Removing it from the tree does not change
+  that license or its copyright attribution. See [CAR-T OpenClinica data](#car-t-openclinica-data)
   for the data it covers.
 - `docs/stylesheets/extra.css` retains the [yamaa MIT
   notice](docs/stylesheets/LICENSE-yamaa.txt).
@@ -217,9 +197,9 @@ legal advice.
   which publishes no license. They are not original Pilot 7 code, are not
   relicensed under MIT, and retain their original rights.
 - Other imported protocols, publications, registry extracts, and reference
-  documents, including those of the archived studies kept only in Git history
-  (formerly in `.archieve/`), retain their original rights and any applicable
-  terms. Public availability alone is not a data license.
+  documents, including those kept only in Git history, retain their original
+  rights and any applicable terms. Public availability alone is not a data
+  license.
 
 ## Reuse and contributions
 
