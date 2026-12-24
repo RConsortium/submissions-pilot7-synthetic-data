@@ -17,6 +17,7 @@ import yaml
 from define_metadata import Document, compare
 
 ROOT = Path(__file__).resolve().parents[2]
+DEFINE_XSD = ROOT / ".github/schemas/cdisc/define/2.0/define2-0-0.xsd"
 CREATED = {"cdiscpilot01": "2012-10-18T17:33:04", "submission-pilot3": "2023-05-01T17:47:59", "submission-pilot5": "2025-08-26T06:47:57"}
 
 
@@ -119,8 +120,8 @@ def str_numeric(value):
     return str(Decimal(str(value)).normalize())
 
 
-def generate(study_name, schema_root):
-    from resolved_specs import execution_project, process_study, specification_packet
+def generate(study_name):
+    from resolved_specs import execution_project, process_study, resolved_model, snapshot_path
 
     study = ROOT / study_name
     project_file = study / "spec/yamaa/project.yaml"
@@ -153,10 +154,9 @@ def generate(study_name, schema_root):
     artifacts = {}
     for relative in declaration["adam"]["specs"]:
         spec_file = (project_file.parent / relative).resolve()
-        domain = yaml.safe_load(spec_file.read_text())["domain"]
-        # A layered specification inherits its output; the engine names its location.
-        packet = specification_packet(ROOT, spec_file)
-        artifacts[domain] = ROOT / packet["resources"]["output.path"]
+        # A layered specification inherits its output; the resolved one states it.
+        spec = resolved_model(ROOT, spec_file)
+        artifacts[spec["domain"]] = (snapshot_path(ROOT, spec_file).parent / spec["output"]["path"]).resolve()
     candidate = (project_file.parent / declaration["adam"]["define"]).resolve()
     for supporting in declaration["adam"].get("documents", []):
         # These studies stage their reviewer guide under its original filename.
@@ -181,8 +181,7 @@ def generate(study_name, schema_root):
 
     # Use the authoritative, local schema bundle; never follow network imports.
     parser = etree.XMLParser(no_network=True, resolve_entities=False)
-    xsd = schema_root / "define/2.0/define2-0-0.xsd"
-    schema = etree.XMLSchema(etree.parse(str(xsd), parser))
+    schema = etree.XMLSchema(etree.parse(str(DEFINE_XSD), parser))
     schema.assertValid(etree.parse(str(candidate), parser))
     reference = study / "spec/define/define-adam.xml"
     legacy = study_name == "cdiscpilot01"
@@ -237,8 +236,6 @@ def generate(study_name, schema_root):
             "A schema-valid XML document can still disagree with the reference or its datasets.",
         ],
     }
-    from study_evidence import engine_revision
-    result["yamaa_revision"] = engine_revision(ROOT, study_name)
     result["supporting_documents"] = [{"link": d["link"], "available": (candidate.parent / d["link"]).is_file()}
                                       for d in declaration["adam"].get("documents", [])]
     stylesheet = declaration["adam"].get("stylesheet")
@@ -257,8 +254,6 @@ def generate(study_name, schema_root):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("study", choices=CREATED)
-    parser.add_argument("--schemas", type=Path, required=True,
-                        help="rust/tests/schemas directory from the pinned yamaa source checkout")
     args = parser.parse_args()
     destination = ROOT / ".build" / f"{args.study}-define"
     destination.mkdir(parents=True, exist_ok=True)
@@ -272,7 +267,7 @@ def main():
     (project_file.parent / declaration["adam"]["define"]).resolve().unlink(missing_ok=True)
     report = {"status": "failed", "composition_succeeded": False, "xml_schema_valid": False}
     try:
-        report = generate(args.study, args.schemas.resolve())
+        report = generate(args.study)
     except Exception as error:
         report["error"] = str(error)
     report_path.write_text(json.dumps(report, indent=2) + "\n")

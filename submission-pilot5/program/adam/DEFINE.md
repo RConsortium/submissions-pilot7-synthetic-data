@@ -18,25 +18,19 @@ From the repository root:
 
 ```bash
 python -m pip install -r submission-pilot5/program/adam/python/requirements-define.txt
-
-git clone https://github.com/elong0527/yamaa.git .build/define-schema-source
-git -C .build/define-schema-source checkout --detach c039509082b545fe913c00d1686426c3d245778c
-
-python .github/scripts/generate_define.py submission-pilot5 \
-  --schemas .build/define-schema-source/rust/tests/schemas
+python .github/scripts/generate_define.py submission-pilot5
 ```
 
 The required engine changes came in
 [yamaa PR #4030](https://github.com/elong0527/yamaa/pull/4030), addressing
-issues #4028 and #4029, and were first released in yamaa 0.7.0, the revision
-`requirements.txt` pins; an older released engine cannot reproduce this
-metadata profile.
+issues #4028 and #4029, and were first released in yamaa 0.7.0; `requirements.txt`
+pins yamaa 1.0.0.
 
 The command checks and runs the five specifications, saves the derived
 Parquet files, and compares every dataset with the original published data
 using the existing comparison policy. It then composes twice at the fixed
 reference creation instant, requires identical bytes, validates against the
-local CDISC 2.0 schema with network access disabled, and compares every
+CDISC 2.0 schema in `.github/schemas/cdisc/` with network access disabled, and compares every
 metadata field with the unchanged published XML.
 
 Outputs:
@@ -52,24 +46,24 @@ pilot. The published reference XML and data remain unchanged.
 
 ## Historical declarations and data conformance
 
-`submission.mode: historical` explicitly retains the received metadata. The
+`submission.mode: reproduced` explicitly retains the received metadata. The
 project selects `define_version: "2.0.0"` and `context: Other`, without
 transport generation. Historical `key_sequence` values are independent of
 the executable dataset keys. Integer metadata can therefore describe a
 physical float column exactly as the source document does.
 
-The historical declarations do not add data constraints to execution.
+The reproduced declarations do not add data constraints to execution.
 Executable column types, keys, explicit verifications and all derivation
 logic remain active and unchanged. The ordinary validated metadata mode is
-the default for specifications that do not select historical mode.
+the default for specifications that do not select reproduced mode.
 
 Faithful reproduction retains the published metadata's conflicts: fractional
-values declared integer, missing historical key values, blank strings absent
+values declared integer, missing reproduced key values, blank strings absent
 from codelists, and `DAYS` exceeding its declared length of 3. The generator
 audits both the derived data and the independent published data, preserving
 every conflict in separate report sections. No blank terms, corrected
 lengths, invented core designations or replacement origins are added to the
-historical metadata.
+reproduced metadata.
 
 A successful command means the data comparison and metadata reproduction
 passed. It does not mean the historical declarations conform to the data.

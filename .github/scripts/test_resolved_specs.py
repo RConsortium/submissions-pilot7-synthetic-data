@@ -1,9 +1,6 @@
-"""Saved resolutions remain portable and reject source, pin and model drift."""
+"""Resolved specifications are one YAML file per dataset; stale or changed files are refused."""
 
-from copy import deepcopy
-import json
 from pathlib import Path
-import shutil
 import sys
 import tempfile
 from types import SimpleNamespace
@@ -12,14 +9,13 @@ from unittest.mock import patch
 
 import yaml
 
-from composed_specs import project as composed_project, specification, write_yaml
-from resolved_specs import digest, execution_project, load_snapshot, process_study, snapshot, snapshot_path, specification_packet
+from resolved_specs import assert_engine, execution_project, process_study, resolved_model, snapshot_path, specification_packet
 from study_dashboard.specifications import inspection_specification
 
-PIN = "a" * 40
+RELEASE = "1.2.3"
 
 
-class ResolvedSnapshotTests(unittest.TestCase):
+class ResolvedSpecificationTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
@@ -32,148 +28,96 @@ class ResolvedSnapshotTests(unittest.TestCase):
         self.parent.write_text("columns: []\n")
         self.project = self.path.parent / "project.yaml"
         self.project.write_text("adam: {specs: [adae.yaml]}\ncodelists: [codes.yaml]\n")
-        self.codes = self.path.parent / "codes.yaml"
-        self.codes.write_text("codelists: {}\n")
-        self.requirements = self.root / "study/program/adam/python/requirements.txt"
-        self.requirements.parent.mkdir(parents=True)
-        self.requirements.write_text(f"yamaa @ git+https://github.com/elong0527/yamaa.git@{PIN}#subdirectory=python\n")
+        (self.path.parent / "codes.yaml").write_text("codelists: {}\n")
+        requirements = self.root / "study/program/adam/python/requirements.txt"
+        requirements.parent.mkdir(parents=True)
+        requirements.write_text(f"yamaa=={RELEASE}\n")
+        self.output = self.root / "study/data/adam/adae.parquet"
+        self.output.parent.mkdir(parents=True)
+        self.output.write_bytes(b"validated output")
         self.model = {"domain": "ADAE", "output": {"path": "../../data/adam/adae.parquet"}, "columns": []}
-        self.resolved = {
-            "format": "yamaa.resolved-specification", "artifact_version": 1,
-            "replay": "inspection_only", "entry": str(self.path), "project": str(self.project),
-            "entries": [{"entry": str(self.path), "language_version": "1.0",
-                         "layers": [str(self.parent), str(self.path)], "mapping_order": {},
+        self.target = snapshot_path(self.root, self.path)
+        # A fixture engine that composes self.model from the two layers.
+        engine = SimpleNamespace(__version__=RELEASE, project=lambda _: SimpleNamespace(
+            spec=lambda _: SimpleNamespace(resolve=self.resolve),
+            check=lambda: SimpleNamespace(status="succeeded")))
+        self.installed = SimpleNamespace(version=RELEASE, read_text=lambda _: None)
+        for patcher in (patch.dict(sys.modules, yamaa=engine),
+                        patch("importlib.metadata.distribution", side_effect=lambda _: self.installed)):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def resolve(self):
+        return {
+            "format": "yamaa.resolved-specification", "artifact_version": 1, "replay": "inspection_only",
+            "entry": str(self.path), "project": str(self.project),
+            "entries": [{"entry": str(self.path), "layers": [str(self.parent), str(self.path)], "mapping_order": {},
                          "origins": {"/domain": {"declaring_source": str(self.path),
-                                                  "source_kind": "authored", "generated": False}},
+                                                 "source_kind": "authored", "generated": False}},
                          "resources": [{"role": "output_data", "spec_path": "output.path",
-                                        "location": {"kind": "local", "path": str(self.root / "study/data/adam/adae.parquet")},
-                                        "declaring_source": str(self.parent), "base_source": str(self.path),
-                                        "owning_entry": str(self.path), "relative_to": "entry",
-                                        "written": "../../data/adam/adae.parquet"}],
+                                        "location": {"kind": "local", "path": str(self.output)}}],
                          "specification": self.model}],
         }
-        self.write_snapshot()
 
-    def test_a_producer_schemas_inherited_layer_is_an_input_even_without_field_origins(self):
-        self.path.write_text("domain: ADAE\n")
-        producer = self.path.parent / "adsl.yaml"
-        producer.write_text("parent: ../../../spec/yamaa/base.yaml\n")
-        self.resolved["entries"][0]["layers"] = [str(self.path)]
-        self.resolved["entries"][0]["resources"].append({
-            "role": "producer_schema", "spec_path": "input.ADSL.schema",
-            "location": {"kind": "local", "path": str(producer)}})
-        self.model["input"] = {"ADSL": {"schema": "adsl.yaml"}}
-        self.write_snapshot()
-        self.parent.write_text("columns: [{name: CHANGED}]\n")
-        with self.assertRaisesRegex(ValueError, "input changed: spec/yamaa/base.yaml"):
-            load_snapshot(self.root, self.path)
+    def test_each_specification_is_saved_as_one_yaml_file_and_nothing_else(self):
+        self.assertEqual(process_study(self.root, "study"), 1)
+        directory = self.target.parent
+        self.assertEqual({p.name for p in directory.iterdir()}, {"adae.yaml", "project.yaml"})
+        model = resolved_model(self.root, self.path)
+        self.assertEqual(model["output"]["path"], "../../../data/adam/adae.parquet")
+        self.assertEqual((directory / model["output"]["path"]).resolve(), self.output)
+        project = yaml.safe_load(execution_project(self.root, "study").read_text())
+        self.assertEqual(project, {"adam": {"specs": ["adae.yaml"]}, "codelists": ["../codes.yaml"]})
+        self.assertNotIn(str(self.root), self.target.read_text())
 
-    def write_snapshot(self):
-        target = snapshot_path(self.root, self.path)
-        record = snapshot(self.root, "study", self.resolved, PIN, "test")
-        write_yaml(target, specification(self.root, record["resolved"]["entries"][0], target, {}))
-        project = execution_project(self.root, "study")
-        write_yaml(project, composed_project(yaml.safe_load(self.project.read_text()), self.project, project))
-        record["files"] = {target.relative_to(self.root).as_posix(): digest(target),
-                           project.relative_to(self.root).as_posix(): digest(project)}
-        target.with_suffix(".inspection.json").write_text(
-            json.dumps(record, sort_keys=True, ensure_ascii=True, separators=(",", ":")) + "\n")
+    def test_check_refuses_changed_layers_hand_edits_and_obsolete_files(self):
+        process_study(self.root, "study")
+        self.assertEqual(process_study(self.root, "study", check=True), 1)
+        self.model["columns"] = [{"name": "CHANGED"}]
+        with self.assertRaisesRegex(ValueError, "stale or missing.*resolved/adae.yaml"):
+            process_study(self.root, "study", check=True)
+        process_study(self.root, "study")
+        self.target.write_text(self.target.read_text().replace("domain: ADAE", "domain: WRONG"))
+        with self.assertRaisesRegex(ValueError, "stale or missing"):
+            process_study(self.root, "study", check=True)
+        process_study(self.root, "study")
+        extra = self.target.with_suffix(".inspection.json")
+        extra.write_text("{}\n")
+        with self.assertRaisesRegex(ValueError, "adae.inspection.json"):
+            process_study(self.root, "study", check=True)
+        process_study(self.root, "study")
+        self.assertFalse(extra.exists())
 
-    def test_relocation_preserves_the_complete_artifact_and_written_paths(self):
-        other = self.root / "another-checkout"
-        shutil.copytree(self.root / "study", other / "study")
-        shutil.copytree(self.root / "spec", other / "spec")
-        loaded = load_snapshot(other, other / "study/spec/yamaa/adae.yaml")
-        expected = deepcopy(self.resolved)
-        expected["entry"] = str(other / self.path.relative_to(self.root))
-        expected["project"] = str(other / self.project.relative_to(self.root))
-        entry = expected["entries"][0]
-        entry["entry"] = expected["entry"]
-        entry["layers"] = [str(other / p.relative_to(self.root)) for p in [self.parent, self.path]]
-        entry["origins"]["/domain"]["declaring_source"] = expected["entry"]
-        resource = entry["resources"][0]
-        for key in ["declaring_source", "base_source", "owning_entry"]:
-            resource[key] = str(other / Path(resource[key]).relative_to(self.root))
-        resource["location"]["path"] = str(other / "study/data/adam/adae.parquet")
-        self.assertEqual(loaded, expected)
-        self.assertNotIn(str(self.root), snapshot_path(self.root, self.path).read_text())
+    def test_a_missing_resolved_specification_names_the_command_that_writes_it(self):
+        with self.assertRaisesRegex(ValueError, "run resolved_specs.py study"):
+            resolved_model(self.root, self.path)
 
-    def test_changed_or_missing_sources_and_project_context_refuse_a_saved_model(self):
-        for source in [self.path, self.parent, self.project, self.codes, self.requirements]:
-            original = source.read_text()
-            for changed in [original + "# changed\n", None]:
-                with self.subTest(source=source.name, changed=changed is not None):
-                    if changed is None:
-                        source.unlink()
-                    else:
-                        source.write_text(changed)
-                    with self.assertRaises((ValueError, FileNotFoundError)):
-                        load_snapshot(self.root, self.path)
+    def test_only_the_pinned_release_from_pypi_is_accepted(self):
+        self.assertEqual(assert_engine(self.root, "study"), RELEASE)
+        self.installed = SimpleNamespace(version="1.2.4", read_text=lambda _: None)
+        with self.assertRaisesRegex(ValueError, "yamaa 1.2.4 is installed; requirements pin 1.2.3"):
+            process_study(self.root, "study")
+        self.installed = SimpleNamespace(version=RELEASE, read_text=lambda _: '{"url": "file:///yamaa"}')
+        with self.assertRaisesRegex(ValueError, "not a source build"):
+            process_study(self.root, "study")
+
+    def test_a_change_after_validation_refuses_publication(self):
+        process_study(self.root, "study")
+        packet = specification_packet(self.root, self.path)
+        self.assertEqual([s["path"] for s in packet["sources"]], ["study/spec/yamaa/adae.yaml", "spec/yamaa/base.yaml"])
+        record = {"domain": "ADAE", "resolved_specification": packet}
+        inventory = {p.relative_to(self.root).as_posix(): "hash" for p in self.root.rglob("*") if p.is_file()}
+        # Publication has the evidence and the files, not yamaa.
+        with patch.dict(sys.modules, yamaa=None):
+            model = inspection_specification(self.root, self.path, record, inventory)[0]
+            self.assertEqual(model, yaml.safe_load(self.target.read_text()))
+            for source in (self.target, self.parent):
+                original = source.read_text()
+                with self.subTest(source=source.name):
+                    source.write_text(original + "# changed after validation\n")
+                    with self.assertRaisesRegex(ValueError, "changed"):
+                        inspection_specification(self.root, self.path, record, inventory)
                     source.write_text(original)
-
-    def test_missing_snapshot_and_changed_engine_pin_require_regeneration(self):
-        target = snapshot_path(self.root, self.path)
-        target.unlink()
-        with self.assertRaisesRegex(ValueError, "missing resolved snapshot"):
-            load_snapshot(self.root, self.path)
-        self.write_snapshot()
-        self.requirements.write_text(self.requirements.read_text().replace(PIN, "b" * 40))
-        with self.assertRaisesRegex(ValueError, "different engine pin"):
-            load_snapshot(self.root, self.path)
-
-    def test_snapshot_changes_after_validation_refuse_publication(self):
-        output = self.root / "study/data/adam/adae.parquet"
-        output.parent.mkdir(parents=True)
-        output.write_bytes(b"validated output")
-        packet = specification_packet(self.root, self.path)
-        record = {"domain": "ADAE", "resolved_specification": packet}
-        inventory = {p.relative_to(self.root).as_posix(): "hash" for p in self.root.rglob("*") if p.is_file()}
-        saved = yaml.safe_load(snapshot_path(self.root, self.path).read_text())
-        self.assertEqual(inspection_specification(self.root, self.path, record, inventory)[0], saved)
-        target = snapshot_path(self.root, self.path)
-        target.write_text(target.read_text() + "# changed after validation\n")
-        with self.assertRaisesRegex(ValueError, "specification or project changed"):
-            inspection_specification(self.root, self.path, record, inventory)
-
-    def test_inspection_record_and_composed_project_cannot_change_after_validation(self):
-        output = self.root / "study/data/adam/adae.parquet"
-        output.parent.mkdir(parents=True)
-        output.write_bytes(b"validated output")
-        packet = specification_packet(self.root, self.path)
-        record = {"domain": "ADAE", "resolved_specification": packet}
-        inventory = {p.relative_to(self.root).as_posix(): "hash" for p in self.root.rglob("*") if p.is_file()}
-        inspection = snapshot_path(self.root, self.path).with_suffix(".inspection.json")
-        for path in [inspection, execution_project(self.root, "study")]:
-            with self.subTest(path=path.name):
-                original = path.read_text()
-                if path == inspection:
-                    changed = json.loads(original)
-                    changed["yamaa_version"] = "changed after validation"
-                    path.write_text(json.dumps(changed))
-                else:
-                    path.write_text(original + "# changed after validation\n")
-                with self.assertRaisesRegex(ValueError, "changed"):
-                    inspection_specification(self.root, self.path, record, inventory)
-                path.write_text(original)
-
-    def test_engine_comparison_refuses_model_drift_and_obsolete_specs(self):
-        engine = SimpleNamespace(__version__="test", project=lambda _: SimpleNamespace(
-            spec=lambda _: SimpleNamespace(resolve=lambda: self.resolved),
-            check=lambda: SimpleNamespace(status="succeeded")))
-        with patch.dict(sys.modules, yamaa=engine), patch("resolved_specs.assert_engine_pin", return_value=PIN):
-            self.assertEqual(process_study(self.root, "study", check=True), 1)
-            target = snapshot_path(self.root, self.path)
-            text = target.read_text().replace("domain: ADAE", "domain: WRONG")
-            target.write_text(text)
-            with self.assertRaisesRegex(ValueError, "stale or missing"):
-                process_study(self.root, "study", check=True)
-            process_study(self.root, "study")
-            extra = target.with_name("obsolete.yaml")
-            extra.write_text("obsolete\n")
-            with self.assertRaisesRegex(ValueError, "obsolete.yaml"):
-                process_study(self.root, "study", check=True)
-            process_study(self.root, "study")
-            self.assertFalse(extra.exists())
 
 
 if __name__ == "__main__":

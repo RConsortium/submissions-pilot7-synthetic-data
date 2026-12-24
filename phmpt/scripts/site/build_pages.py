@@ -28,8 +28,8 @@ phmpt/reproduce.sh, which the pages link to.
 The pages read each spec's saved resolved spec (<cut>/spec/yamaa/resolved/,
 scripts/specs/resolve_specs.py), never the layers: its inputs name the files
 a dataset reads (what to fetch for a cut, and which results depend on a file
-PHMPT released only as a JMP table), and its inspection record gives the
-layer and line that derive each column. A stale resolved spec stops the build.
+PHMPT released only as a JMP table). yamaa gives the layer and line that
+derive each column. A stale resolved spec stops the build.
 """
 from __future__ import annotations
 
@@ -46,7 +46,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/specs"))
-from resolve_specs import authored_path, load_resolved, resolved_path  # noqa: E402
+from resolve_specs import authored_path, authored_specs, each, load_resolved, resolved_path  # noqa: E402
 SITE_DIR = ROOT.parent / "docs/phmpt"
 YAMAA = "https://github.com/elong0527/yamaa"
 PILOT7 = "https://github.com/RConsortium/submissions-pilot7-synthetic-data"
@@ -169,7 +169,7 @@ def sources() -> tuple:
 def declared_inputs(spec: Path) -> list[str]:
     """The input paths a spec reads, as its resolved spec writes them, and those of the helper specs
     it reads through a `schema:` link (which names the helper's resolved spec)."""
-    s, _ = load_resolved(spec)
+    s = load_resolved(spec).model
     out: list[str] = []
     for v in (s.get("input") or {}).values():
         out.append(v["path"] if isinstance(v, dict) else v)
@@ -575,11 +575,11 @@ def column_rows(key: str, cut: str, r: dict) -> tuple[list[dict], list[str]]:
     if names is None:
         return [], []
     s = input_scope(key, cut, r)
-    # Where each column is derived: the layer and line yamaa recorded when it resolved the spec.
+    # Where each column is derived: the layer and line yamaa gives when it resolves the spec.
     layers = r.get("layers") or []
-    _, record = load_resolved(ROOT / r["spec"])
-    where = {c: (layers.index(record["layers"][i]), line) for c, (i, line) in record["columns"].items()
-             if record["layers"][i] in layers}
+    resolved = load_resolved(ROOT / r["spec"])
+    where = {c: (layers.index(resolved.layers[i]), line) for c, (i, line) in resolved.columns.items()
+             if resolved.layers[i] in layers}
     notes: list[str] = []
 
     def note(text: str | None) -> int | None:
@@ -1916,9 +1916,8 @@ def glossary_terms() -> list:
             ("resolved-spec", "Resolved spec",
              "A spec as yamaa composes it from its layers (`yamaa resolve`), saved beside them in "
              "`<cut>/spec/yamaa/resolved/<dataset>.yaml` with the defaults yamaa fills in written out. Its "
-             "`.inspection.json` names the yamaa release, the layers with a digest of each, and the layer and "
-             "line that derive each column. It is one file to review per dataset, and the source these pages "
-             "read; CI checks that yamaa still resolves the layers to it."),
+             "header names the yamaa release and the layers. It is one file to review per dataset, and the "
+             "source these pages read; CI checks that yamaa still resolves the layers to it."),
             ("layer", "Layer (parent)",
              "A spec can name another spec as its `parent:` and state only what differs. Every spec builds on the "
              "study's base layer (`spec/yamaa/base/`), and a later cut's spec is usually a layer over the earlier "

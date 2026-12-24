@@ -2,16 +2,17 @@
 
 from copy import deepcopy
 import json
+import re
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
 
-from study_evidence import catalog, engine_revision, reviewed_datasets, validate_reports, validate_verifications
+from study_evidence import catalog, engine_version, reviewed_datasets, validate_reports, validate_verifications
 from study_dashboard.config import settings
 import validate_yamaa
 
-PIN = 'a' * 40
+PIN = '1.2.3'
 
 
 class EvidenceTests(unittest.TestCase):
@@ -26,13 +27,24 @@ class EvidenceTests(unittest.TestCase):
                            for p in (root / study / 'spec/review').glob('*-claims.json')}
                 self.assertEqual(set(reviewed_datasets(root, study)), claimed)
 
-    def test_published_projects_share_one_engine_revision(self):
+    def test_every_study_and_the_phmpt_kit_use_one_yamaa_release(self):
         root = Path(__file__).resolve().parents[2]
-        revisions = {
-            engine_revision(root, study) for study in catalog(root)
-            if (root / study / 'spec/yamaa/project.yaml').is_file()
-        }
-        self.assertEqual(len(revisions), 1, 'Publication requires one shared yamaa revision')
+        versions = {path.parts[-5]: engine_version(root, path.parts[-5])
+                    for path in root.glob('*/program/adam/python/requirements.txt')
+                    if (root / path.parts[-5] / 'spec/yamaa/project.yaml').is_file()}
+        self.assertGreaterEqual(set(versions), set(catalog(root)))
+        versions['phmpt'] = re.search(r'^version: (.+)$', (root / 'phmpt/yamaa.lock').read_text(), re.M)[1]
+        self.assertEqual(len(set(versions.values())), 1, versions)
+
+    def test_only_a_yamaa_release_is_a_valid_pin(self):
+        requirements = self.root / 'official/program/adam/python/requirements.txt'
+        self.assertEqual(engine_version(self.root, 'official'), PIN)
+        for pin in ('yamaa @ git+https://github.com/elong0527/yamaa.git@' + 'a' * 40, 'yamaa>=1.0.0', 'polars==1.0.0',
+                    'yamaa==1.0.0\nyamaa==0.9.0'):
+            with self.subTest(pin=pin):
+                requirements.write_text(pin + '\n')
+                with self.assertRaisesRegex(ValueError, 'must pin one yamaa release'):
+                    engine_version(self.root, 'official')
 
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -46,10 +58,10 @@ class EvidenceTests(unittest.TestCase):
         (project / 'adsl.yaml').write_text('domain: ADSL\n')
         req = self.root / 'official/program/adam/python/requirements.txt'
         req.parent.mkdir(parents=True)
-        req.write_text(f'git+https://github.com/elong0527/yamaa.git@{PIN}\n')
+        req.write_text(f'yamaa=={PIN}\n')
         self.reports = {
             'official': {'study': 'official', 'repository_commit': 'commit',
-                         'status': 'succeeded', 'yamaa_revision': PIN,
+                         'status': 'succeeded', 'yamaa_version': PIN,
                          'datasets': [{'domain': 'ADSL', 'spec': 'official/spec/yamaa/adsl.yaml',
                                        'build': 'succeeded', 'comparison': 'passed',
                                        'rows': 254, 'columns': 50}]},
@@ -67,12 +79,12 @@ class EvidenceTests(unittest.TestCase):
         review = self.root / 'official/spec/review'
         review.mkdir(parents=True)
         report = {'schema_version': 2, 'study': 'official', 'revision': 'commit',
-                  'yamaa_revision': PIN, 'datasets': [{'dataset': 'ADSL'}]}
+                  'yamaa_version': PIN, 'datasets': [{'dataset': 'ADSL'}]}
         cases = [
             ('current report', report, None),
             ('no report', None, 'have no verification report'),
             ('another commit', {**report, 'revision': 'earlier-commit'}, 'not from this source commit'),
-            ('another engine', {**report, 'yamaa_revision': 'b' * 40}, 'different engine pin'),
+            ('another engine', {**report, 'yamaa_version': '9.9.9'}, 'different yamaa release'),
             ('another dataset', {**report, 'datasets': [{'dataset': 'ADAE'}]}, 'does not cover exactly'),
             ('older schema', {**report, 'schema_version': 1}, 'unsupported or misnamed'),
         ]
@@ -111,7 +123,7 @@ class EvidenceTests(unittest.TestCase):
                 self.check(reports)
 
     def test_failed_stale_and_mixed_evidence_are_rejected(self):
-        for key, value in [('status', 'failed'), ('yamaa_revision', 'b' * 40),
+        for key, value in [('status', 'failed'), ('yamaa_version', '9.9.9'),
                            ('repository_commit', 'earlier-commit')]:
             reports = deepcopy(self.reports)
             reports['official'][key] = value

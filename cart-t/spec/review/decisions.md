@@ -33,7 +33,7 @@ test export. They are not an approved SAP. Resolve the blocking queries in
 
 The received archive targets SDTMIG 3.3 and ADaMIG 1.3 but contains incomplete
 clinical metadata and data. The refactor retains target core designations
-where available and uses yamaa's `historical` metadata profile, `context:
+where available and uses yamaa's `reproduced` metadata profile, `context:
 Other`, and Define-XML 2.0. This profile separates metadata declarations from
 data-conformance assertions. It does not certify the newly derived datasets.
 Explicit executable verifications and the independent audit remain active.
@@ -44,7 +44,7 @@ would conceal actual gaps. The review package reports every missing value
 in a target mandatory variable. It does not treat schema validity as proof
 that the target implementation guides are satisfied.
 
-The native yamaa historical profile does not publish transport. ReadStat
+The native yamaa reproduced profile does not publish transport. ReadStat
 therefore writes the XPT review exports separately. Each cell, label and
 declared character width is checked after reading it back. Both generated
 Define-XML files are checked with lxml against the retained schema set and

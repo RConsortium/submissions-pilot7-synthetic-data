@@ -66,7 +66,7 @@ class SpecificationEvidenceTests(unittest.TestCase):
         result = build_lineage(yaml.safe_dump(spec), spec, {"RAW": {"AGE", "KEEP"}})
         self.assertEqual(result["edges"]["spec.FLAG"], ["RAW.KEEP"])
 
-    @unittest.skipUnless(importlib.util.find_spec("yamaa"), "requires the study's pinned yamaa")
+    @unittest.skipUnless(importlib.util.find_spec("yamaa"), "requires yamaa")
     def test_pinned_engine_copy_include_and_named_window_publish_the_same_dependencies(self):
         import yamaa
 
@@ -144,13 +144,13 @@ columns:
                 module = importlib.util.spec_from_file_location("study_comparison", script)
                 comparator = importlib.util.module_from_spec(module)
                 module.loader.exec_module(comparator)
-                with patch("resolved_specs.specification_packet", return_value=packet):
+                with patch("resolved_specs.resolved_model", return_value=packet["model"]):
                     self.assertEqual(comparator._spec_labels(path)["AGE"], "Age", study)
             from verify_derivations import resolve_source
             age = next(c for c in model["columns"] if c["name"] == "AGE")
             self.assertEqual(resolve_source(model, age["derivation"]), "ADSL.AGE")
 
-    @unittest.skipUnless(importlib.util.find_spec("yamaa"), "requires the study's pinned yamaa")
+    @unittest.skipUnless(importlib.util.find_spec("yamaa"), "requires yamaa")
     def test_pinned_engine_origins_locate_each_rule_in_the_layer_that_writes_it(self):
         # Seam: the engine's origin ledger, which no fixture reader composes.
         import yamaa
@@ -240,7 +240,7 @@ rows:
                 "and one part it rewrites belongs to it leaf by leaf")
 
 
-@unittest.skipUnless(importlib.util.find_spec("yamaa"), "requires the study's pinned yamaa")
+@unittest.skipUnless(importlib.util.find_spec("yamaa"), "requires yamaa")
 class ResolvedPackageTests(unittest.TestCase):
     """Each package's datasets resolve with complete Define-XML metadata.
 
@@ -269,7 +269,7 @@ class ResolvedPackageTests(unittest.TestCase):
             with self.subTest(study=study):
                 count = 0
                 for spec in self.resolved(study):
-                    self.assertEqual(spec["submission"]["mode"], "historical")
+                    self.assertEqual(spec["submission"]["mode"], "reproduced")
                     columns = {c["name"]: c for c in spec["columns"]}
                     self.assertEqual({n for n, c in columns.items() if "submission" in c},
                                      set(spec["output"]["columns"]))
@@ -283,7 +283,7 @@ class ResolvedPackageTests(unittest.TestCase):
         variables = values = datasets = 0
         for spec in self.resolved("cdiscpilot01"):
             datasets += 1
-            self.assertEqual(spec["submission"]["mode"], "historical")
+            self.assertEqual(spec["submission"]["mode"], "reproduced")
             columns = {c["name"]: c for c in spec["columns"]}
             for name in spec["output"]["columns"]:
                 column = columns[name]

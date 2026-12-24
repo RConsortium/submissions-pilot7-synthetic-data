@@ -182,7 +182,7 @@ class UnifiedSpecificationsTests(unittest.TestCase):
         try:
             import yamaa
         except ImportError:
-            self.skipTest("The pinned engine is installed in study environments, not the shared PyYAML-only job")
+            self.skipTest("yamaa is installed in study environments, not the shared PyYAML-only job")
         for value, expected in [("", "succeeded"), ("X", "failed")]:
             with self.subTest(value=value), TemporaryDirectory() as directory:
                 root = Path(directory)

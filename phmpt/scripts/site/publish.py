@@ -14,7 +14,8 @@ lists every submitted column of each dataset with its status, for the review
 page; its names come from results/columns.json
 (scripts/site/inventory_columns.py). The pages are
 scripts/site/build_pages.py. docs/phmpt/review/ is written by hand and left
-alone. CI runs --check on every pull request.
+alone. CI runs --check on every pull request. Needs the yamaa release in
+yamaa.lock, which gives the layer and line that derive each column.
 """
 from __future__ import annotations
 
@@ -192,6 +193,7 @@ def columns() -> dict:
 
 def write(site: Path) -> dict:
     """Write evidence.json, columns.json and the pages into site, replacing what an earlier run wrote."""
+    pages.each(pages.load_resolved, pages.authored_specs())  # resolved once, and cached for the pages
     site.mkdir(parents=True, exist_ok=True)
     for p in site.rglob("*"):
         if p.is_file() and p.relative_to(site).parts[0] not in HAND_WRITTEN:

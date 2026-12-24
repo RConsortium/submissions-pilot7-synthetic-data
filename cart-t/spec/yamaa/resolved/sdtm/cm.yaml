@@ -111,19 +111,23 @@ columns:
 - name: EVENTNAME
   type: str
   label: EVENTNAME
-  derivation: CONTEXT.EventName
+  derivation:
+    value: CONTEXT.EventName
 - name: SUBJECTKEY
   type: str
   label: SUBJECTKEY
-  derivation: ODM.SubjectKey
+  derivation:
+    value: ODM.SubjectKey
 - name: ROWID
   type: int
   label: ROWID
-  derivation: CONTEXT.SourceOrdinal
+  derivation:
+    value: CONTEXT.SourceOrdinal
 - name: STUDYID
   type: str
   label: Study Identifier
-  derivation: '''CART-T-PILOT'''
+  derivation:
+    value: '''CART-T-PILOT'''
   verifications:
   - max_length:
       max: 12
@@ -141,7 +145,8 @@ columns:
 - name: DOMAIN
   type: str
   label: Domain Abbreviation
-  derivation: '''CM'''
+  derivation:
+    value: '''CM'''
   verifications:
   - max_length:
       max: 2
@@ -159,7 +164,9 @@ columns:
   type: str
   label: Unique Subject Identifier
   derivation:
-    str_template: CART-T-PILOT-{SUBJECTKEY}
+    value:
+      str_template:
+        template: CART-T-PILOT-{SUBJECTKEY}
   verifications:
   - max_length:
       max: 80
@@ -178,20 +185,22 @@ columns:
       type: Computation
       description: CART-T-PILOT followed by the globally unique ODM SubjectKey. Display
         subject ID is retained in DM.SUBJID.
-    comment: CART-T-PILOT followed by the globally unique ODM SubjectKey. Display
-      subject ID is retained in DM.SUBJID.
+    comment:
+      text: CART-T-PILOT followed by the globally unique ODM SubjectKey. Display subject
+        ID is retained in DM.SUBJID.
 - name: CMSEQ
   type: int
   label: Sequence Number
   derivation:
-    row_number:
-      window:
-        group_by:
-        - USUBJID
-        order_by:
-        - variable: ROWID
-          direction: asc
-          nulls: last
+    value:
+      row_number:
+        window:
+          group_by:
+          - USUBJID
+          order_by:
+          - variable: ROWID
+            direction: asc
+            nulls: last
   submission:
     key_sequence: 3
     core: Req
@@ -209,7 +218,8 @@ columns:
 - name: CMSPID
   type: str
   label: Source Group Ordinal
-  derivation: ROWID
+  derivation:
+    value: ROWID
   verifications:
   - max_length:
       max: 20
@@ -223,17 +233,19 @@ columns:
     origins:
     - type: Predecessor
       description: ROWID
-    comment: ODM SourceOrdinal (item), or first SourceOrdinal in the complete ODM
-      item-group instance. Trace to SourceOrdinal in data/odm/items.parquet and the
-      unchanged XML.
+    comment:
+      text: ODM SourceOrdinal (item), or first SourceOrdinal in the complete ODM item-group
+        instance. Trace to SourceOrdinal in data/odm/items.parquet and the unchanged
+        XML.
 - name: CMTRT
   type: str
   label: Reported Name of Drug, Med, or Therapy
   derivation:
-    first_available:
-      sources:
-      - CRF_CMTRTL
-      - CRF_CMTRTLX
+    value:
+      first_available:
+        sources:
+        - variable: CRF_CMTRTL
+        - variable: CRF_CMTRTLX
   verifications:
   - max_length:
       max: 200
@@ -254,7 +266,8 @@ columns:
 - name: CMDECOD
   type: str
   label: Standardized Medication Name
-  derivation: CRF_MEDNAME
+  derivation:
+    value: CRF_MEDNAME
   verifications:
   - max_length:
       max: 200
@@ -268,11 +281,13 @@ columns:
     origins:
     - type: Predecessor
       description: CRF_MEDNAME
-    comment: Recorded MEDNAME only. No new WHO Drug or RxNorm coding is claimed.
+    comment:
+      text: Recorded MEDNAME only. No new WHO Drug or RxNorm coding is claimed.
 - name: CMINDC
   type: str
   label: Indication
-  derivation: CRF_CMINDC
+  derivation:
+    value: CRF_CMINDC
   verifications:
   - max_length:
       max: 200
@@ -310,7 +325,8 @@ columns:
 - name: CMDOSTXT
   type: str
   label: Dose Description
-  derivation: CRF_CMDOSE
+  derivation:
+    value: CRF_CMDOSE
   verifications:
   - max_length:
       max: 80
@@ -328,46 +344,49 @@ columns:
   type: str
   label: Dose Units
   derivation:
-    case:
-    - when: CRF_CMDOSU = 'Other'
-      then:
-        mapping:
-          source: CRF_CMDOSUTXT
-          dict:
-            MG: mg
-            mg: mg
-            G: g
-            g: g
-            ML: mL
-            mL: mL
-            L: L
-            mcg: ug
-            ug: ug
-            Other: null
-            "\xB5g": ug
-            IU: IU
-            mg/m^2: mg/m2
-          case_sensitive: true
-          unmapped: null
-    - otherwise:
-        mapping:
-          source: CRF_CMDOSU
-          dict:
-            MG: mg
-            mg: mg
-            G: g
-            g: g
-            ML: mL
-            mL: mL
-            L: L
-            mcg: ug
-            ug: ug
-            Other: null
-            "\xB5g": ug
-            IU: IU
-            mg/m^2: mg/m2
-          case_sensitive: true
-          unmapped: null
+    value:
+      case:
+      - when: CRF_CMDOSU = 'Other'
+        then:
+          mapping:
+            source:
+              variable: CRF_CMDOSUTXT
+            dict:
+              MG: mg
+              mg: mg
+              G: g
+              g: g
+              ML: mL
+              mL: mL
+              L: L
+              mcg: ug
+              ug: ug
+              Other: null
+              "\xB5g": ug
+              IU: IU
+              mg/m^2: mg/m2
+            case_sensitive: true
+            unmapped: null
+      - otherwise:
+          mapping:
+            source:
+              variable: CRF_CMDOSU
+            dict:
+              MG: mg
+              mg: mg
+              G: g
+              g: g
+              ML: mL
+              mL: mL
+              L: L
+              mcg: ug
+              ug: ug
+              Other: null
+              "\xB5g": ug
+              IU: IU
+              mg/m^2: mg/m2
+            case_sensitive: true
+            unmapped: null
   verifications:
   - max_length:
       max: 40
@@ -389,33 +408,35 @@ columns:
   type: str
   label: Dosing Frequency per Interval
   derivation:
-    mapping:
-      source: CRF_CMDOSFRQ
-      dict:
-        QD (once a day): QD
-        BID (twice a day): BID
-        TID (three times a day): TID
-        QID (four times a day): QID
-        QH (every hour): QH
-        QM (every month): QM
-        QOM (every other mo): QOM
-        QOD (every other day): QOD
-        PC (after meals): PC
-        AC (before meals): AC
-        PRN (as needed): PRN
-        '11': PRN
-        '1': QD
-        '2': BID
-        '3': TID
-        '4': QID
-        '5': QOD
-        '6': QM
-        '7': QOM
-        '8': QH
-        '9': AC
-        '10': PC
-      case_sensitive: true
-      unmapped: null
+    value:
+      mapping:
+        source:
+          variable: CRF_CMDOSFRQ
+        dict:
+          QD (once a day): QD
+          BID (twice a day): BID
+          TID (three times a day): TID
+          QID (four times a day): QID
+          QH (every hour): QH
+          QM (every month): QM
+          QOM (every other mo): QOM
+          QOD (every other day): QOD
+          PC (after meals): PC
+          AC (before meals): AC
+          PRN (as needed): PRN
+          '11': PRN
+          '1': QD
+          '2': BID
+          '3': TID
+          '4': QID
+          '5': QOD
+          '6': QM
+          '7': QOM
+          '8': QH
+          '9': AC
+          '10': PC
+        case_sensitive: true
+        unmapped: null
   verifications:
   - max_length:
       max: 40
@@ -437,26 +458,28 @@ columns:
   type: str
   label: Dose Form
   derivation:
-    mapping:
-      source: CRF_CMDOSFRM
-      dict:
-        Implant: IMPLANT
-        Aerosol: AEROSOL
-        Cream: CREAM
-        Suspension: SUSPENSION
-        Capsule: CAPSULE
-        Ointment: OINTMENT
-        Spray: SPRAY
-        Powder: POWDER
-        Gel: GEL
-        Liquid: LIQUID
-        Gas: GAS
-        Tablet: TABLET
-        Chewable: CHEWABLE TABLET
-        Suppository: SUPPOSITORY
-        Patch: PATCH
-      case_sensitive: true
-      unmapped: null
+    value:
+      mapping:
+        source:
+          variable: CRF_CMDOSFRM
+        dict:
+          Implant: IMPLANT
+          Aerosol: AEROSOL
+          Cream: CREAM
+          Suspension: SUSPENSION
+          Capsule: CAPSULE
+          Ointment: OINTMENT
+          Spray: SPRAY
+          Powder: POWDER
+          Gel: GEL
+          Liquid: LIQUID
+          Gas: GAS
+          Tablet: TABLET
+          Chewable: CHEWABLE TABLET
+          Suppository: SUPPOSITORY
+          Patch: PATCH
+        case_sensitive: true
+        unmapped: null
   verifications:
   - max_length:
       max: 40
@@ -474,43 +497,46 @@ columns:
       type: Computation
       description: Decode CL_207. Chewable maps to CHEWABLE TABLET. Other without
         an approved standard term remains missing for review.
-    comment: Uppercase collected term. Unmapped source terms remain visible for terminology
-      review; no dictionary certification is claimed.
+    comment:
+      text: Uppercase collected term. Unmapped source terms remain visible for terminology
+        review; no dictionary certification is claimed.
 - name: CMROUTE
   type: str
   label: Route of Administration
   derivation:
-    mapping:
-      source: CRF_CMROUTE
-      dict:
-        Rectal: RECTAL
-        Oral: ORAL
-        Intramuscular: INTRAMUSCULAR
-        Intravaneous: INTRAVENOUS
-        Intraperitoneal: INTRAPERITONEAL
-        Nasal: NASAL
-        Intradermal: INTRADERMAL
-        '10': INTRAPERITONEAL
-        '11': NASAL
-        '12': VAGINAL
-        '13': RECTAL
-        Subcutaneous: SUBCUTANEOUS
-        Introacular: INTRAOCULAR
-        Topical: TOPICAL
-        Transdermal: TRANSDERMAL
-        Inhalation: INHALATION
-        '1': ORAL
-        '2': TOPICAL
-        '3': SUBCUTANEOUS
-        '4': INTRADERMAL
-        '5': TRANSDERMAL
-        Vaginal: VAGINAL
-        '6': INTRAOCULAR
-        '7': INTRAMUSCULAR
-        '8': INHALATION
-        '9': INTRAVENOUS
-      case_sensitive: true
-      unmapped: null
+    value:
+      mapping:
+        source:
+          variable: CRF_CMROUTE
+        dict:
+          Rectal: RECTAL
+          Oral: ORAL
+          Intramuscular: INTRAMUSCULAR
+          Intravaneous: INTRAVENOUS
+          Intraperitoneal: INTRAPERITONEAL
+          Nasal: NASAL
+          Intradermal: INTRADERMAL
+          '10': INTRAPERITONEAL
+          '11': NASAL
+          '12': VAGINAL
+          '13': RECTAL
+          Subcutaneous: SUBCUTANEOUS
+          Introacular: INTRAOCULAR
+          Topical: TOPICAL
+          Transdermal: TRANSDERMAL
+          Inhalation: INHALATION
+          '1': ORAL
+          '2': TOPICAL
+          '3': SUBCUTANEOUS
+          '4': INTRADERMAL
+          '5': TRANSDERMAL
+          Vaginal: VAGINAL
+          '6': INTRAOCULAR
+          '7': INTRAMUSCULAR
+          '8': INHALATION
+          '9': INTRAVENOUS
+        case_sensitive: true
+        unmapped: null
   verifications:
   - max_length:
       max: 40
@@ -529,18 +555,20 @@ columns:
       description: Decode CL_211 text and numeric values. Source spelling Intravaneous
         means INTRAVENOUS; Introacular means INTRAOCULAR. Unspecified Other remains
         missing.
-    comment: Uppercase collected term. Unmapped source terms remain visible for terminology
-      review; no dictionary certification is claimed.
+    comment:
+      text: Uppercase collected term. Unmapped source terms remain visible for terminology
+        review; no dictionary certification is claimed.
 - name: CMSTDTC
   type: str
   label: Start Date/Time of Medication
   derivation:
-    date_text:
-      source: CRF_CMSTDAT
-      forms:
-      - iso
-      - mdy_slash
-      invalid: null
+    value:
+      date_text:
+        source: CRF_CMSTDAT
+        forms:
+        - iso
+        - mdy_slash
+        invalid: null
   verifications:
   - max_length:
       max: 25
@@ -562,12 +590,13 @@ columns:
   type: str
   label: End Date/Time of Medication
   derivation:
-    date_text:
-      source: CRF_CMENDAT
-      forms:
-      - iso
-      - mdy_slash
-      invalid: null
+    value:
+      date_text:
+        source: CRF_CMENDAT
+        forms:
+        - iso
+        - mdy_slash
+        invalid: null
   verifications:
   - max_length:
       max: 25
@@ -589,10 +618,11 @@ columns:
   type: str
   label: End Relative to Reference Time Point
   derivation:
-    case:
-    - when: CRF_ONGOING = 'Yes' OR CRF_ONGOING = '1'
-      then: '''ONGOING'''
-    - otherwise: null
+    value:
+      case:
+      - when: CRF_ONGOING = 'Yes' OR CRF_ONGOING = '1'
+        then: '''ONGOING'''
+      - otherwise: null
   verifications:
   - max_length:
       max: 12
@@ -614,10 +644,11 @@ columns:
   type: str
   label: End Reference Time Point
   derivation:
-    case:
-    - when: CMENRTPT = 'ONGOING'
-      then: '''CM FORM ASSESSMENT'''
-    - otherwise: null
+    value:
+      case:
+      - when: CMENRTPT = 'ONGOING'
+        then: '''CM FORM ASSESSMENT'''
+      - otherwise: null
   verifications:
   - max_length:
       max: 40
@@ -638,7 +669,8 @@ columns:
 - name: VISIT
   type: str
   label: Visit Name
-  derivation: EVENTNAME
+  derivation:
+    value: EVENTNAME
   verifications:
   - max_length:
       max: 80
@@ -672,39 +704,66 @@ rows:
     NULL)
   derivations:
     CRF_CMDOSE:
-      odm: ODM.I_CONME_CMDOSE
+      value:
+        odm:
+          item: ODM.I_CONME_CMDOSE
     CRF_CMDOSFRM:
-      odm: ODM.I_CONME_CMDOSFRM
+      value:
+        odm:
+          item: ODM.I_CONME_CMDOSFRM
     CRF_CMDOSFRQ:
-      odm: ODM.I_CONME_CMDOSFRQ
+      value:
+        odm:
+          item: ODM.I_CONME_CMDOSFRQ
     CRF_CMDOSU:
-      odm: ODM.I_CONME_CMDOSU
+      value:
+        odm:
+          item: ODM.I_CONME_CMDOSU
     CRF_CMDOSUTXT:
-      odm: ODM.I_CONME_CMDOSUTXT
+      value:
+        odm:
+          item: ODM.I_CONME_CMDOSUTXT
     CRF_CMENDAT:
-      odm: ODM.I_CONME_CMENDAT
+      value:
+        odm:
+          item: ODM.I_CONME_CMENDAT
     CRF_CMINDC:
-      odm: ODM.I_CONME_CMINDC
+      value:
+        odm:
+          item: ODM.I_CONME_CMINDC
     CRF_CMROUTE:
-      odm: ODM.I_CONME_CMROUTE
+      value:
+        odm:
+          item: ODM.I_CONME_CMROUTE
     CRF_CMSTDAT:
-      odm: ODM.I_CONME_CMSTDAT
+      value:
+        odm:
+          item: ODM.I_CONME_CMSTDAT
     CRF_CMTRTL:
-      odm: ODM.I_CONME_CMTRTL
+      value:
+        odm:
+          item: ODM.I_CONME_CMTRTL
     CRF_CMTRTLX:
-      odm: ODM.I_CONME_CMTRTLX
+      value:
+        odm:
+          item: ODM.I_CONME_CMTRTLX
     CRF_MEDNAME:
-      odm: ODM.I_CONME_MEDNAME
+      value:
+        odm:
+          item: ODM.I_CONME_MEDNAME
     CRF_ONGOING:
-      odm: ODM.I_CONME_ONGOING
-    SOURCE_FORM: ODM.FormOID
+      value:
+        odm:
+          item: ODM.I_CONME_ONGOING
+    SOURCE_FORM:
+      value: ODM.FormOID
 verifications:
 - assert:
     id: cm_end_before_start
     require: CMENDTC IS NULL OR CMSTDTC IS NULL OR CMENDTC >= CMSTDTC
     severity: warning
 submission:
-  mode: historical
+  mode: reproduced
   artifact: cm.xpt
   has_no_data: false
   label: Concomitant Medications
@@ -713,5 +772,6 @@ submission:
   repeating: true
   reference_data: false
   non_standard: false
-  comment: Review draft metadata. Historical mode keeps declarations separate from
-    incomplete data; this is not a validated submission. See spec/review/decisions.md.
+  comment:
+    text: Review draft metadata. Historical mode keeps declarations separate from
+      incomplete data; this is not a validated submission. See spec/review/decisions.md.

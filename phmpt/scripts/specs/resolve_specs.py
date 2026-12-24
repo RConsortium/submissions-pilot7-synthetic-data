@@ -7,22 +7,20 @@ cut's own file. yamaa composes them into one specification (LAYER-1 to
 LAYER-11). This script saves that composition beside the layers, so a reviewer
 reads one file per dataset, and the site reads the same file:
 
-    <study>/<cut>/spec/yamaa/<dataset>.yaml                       authored layer
-    <study>/<cut>/spec/yamaa/resolved/<dataset>.yaml              resolved spec
-    <study>/<cut>/spec/yamaa/resolved/<dataset>.inspection.json   its record
+    <study>/<cut>/spec/yamaa/<dataset>.yaml            authored layer
+    <study>/<cut>/spec/yamaa/resolved/<dataset>.yaml   resolved spec
     (helper specs likewise, under helper/ and resolved/helper/)
 
 The resolved YAML is the specification `yamaa resolve` returns, in the order
 the layers write it, with the defaults the engine fills in written out. It is
 a spec itself: yamaa checks it and resolves it to the same specification. A
-`schema:` link to a helper spec names the helper's resolved file instead.
+`schema:` link to a helper spec names the helper's resolved file instead. Its
+header names the yamaa release (yamaa.lock) and the layers.
 
-The inspection record names the yamaa release (yamaa.lock), the layers, a
-sha256 of each file the resolution read and of the resolved YAML, and for
-each column the layer and line that write its derivation. The site
-(scripts/site/) reads these two files instead of the layers, and the
-publication gate compares the digests, so a pull request that edits a layer
-without rerunning this script fails.
+The site (scripts/site/) reads a resolved spec with load_resolved, which has
+yamaa resolve the layers again and refuses a saved file that differs. yamaa
+also gives it the layer and line that write each column's derivation. A pull
+request that edits a layer without rerunning this script fails.
 
     python scripts/specs/resolve_specs.py          write every resolved spec
     python scripts/specs/resolve_specs.py --check  fail if one differs from what yamaa resolves now
@@ -33,21 +31,29 @@ the yamaa release of yamaa.lock. Reads no data.
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import functools
-import hashlib
 import importlib.metadata
 import json
 import os
 import re
 import sys
 from pathlib import Path
+from typing import NamedTuple
 
 import yaml
 
 KIT = Path(__file__).resolve().parents[2]
-FORMAT = "pilot7.phmpt-resolved-specification"
-HEADER = ("# Resolved by yamaa {version} from the layers its .inspection.json lists, by\n"
-          "# scripts/specs/resolve_specs.py. Edit the layers, not this file, then rerun it.\n")
+HEADER = ("# Resolved by yamaa {version} (scripts/specs/resolve_specs.py) from these layers.\n"
+          "# Edit the layers, not this file, then rerun the script.\n")
+
+
+class Resolved(NamedTuple):
+    """One authored spec as yamaa composes it."""
+    model: dict                      # the resolved specification
+    layers: list[str]                # the files it is composed from, the base layer first
+    columns: dict[str, list[int]]    # {column: [index into layers, line]} where its derivation is written
+    text: str                        # the file saved under resolved/
 
 
 def lock() -> dict:
@@ -76,10 +82,6 @@ def resolved_path(spec: Path) -> Path:
 
 def rel(p) -> str:
     return Path(p).resolve().relative_to(KIT).as_posix()
-
-
-def sha256(text: str) -> str:
-    return hashlib.sha256(text.encode("ascii")).hexdigest()
 
 
 class _Dumper(yaml.CSafeDumper if hasattr(yaml, "CSafeDumper") else yaml.SafeDumper):
@@ -138,38 +140,26 @@ def column_origins(entry: dict, layers: list[str]) -> dict[str, list[int]]:
     return out
 
 
-def resolve_one(spec: Path, release: dict) -> tuple[str, str]:
-    """The resolved YAML and the inspection record of one authored spec."""
+def resolve_one(spec: Path, version: str) -> Resolved:
+    """What yamaa composes an authored spec to, and the text to save for it."""
     import yamaa
 
     entry = yamaa.spec(str(spec)).resolve()["entries"][0]
     target = resolved_path(spec)
     model = ordered(entry)
-    read = [rel(p) for p in entry["layers"]]
     for r in entry["resources"]:
         if r["role"] == "producer_schema":  # a helper spec: link its resolved file
             producer = Path(r["location"]["path"]).resolve()
             parent, key = element(model, r["spec_path"])
             parent[key] = Path(os.path.relpath(resolved_path(producer), target.parent)).as_posix()
-            read.append(rel(producer))
         elif r["role"] not in ("input_data", "output_data", "parent_specification"):
             raise SystemExit(f"{rel(spec)}: resource {r['role']} at {r['spec_path']} is new to this script")
-    text = HEADER.format(version=release["version"]) + dump(model)
     layers = [rel(p) for p in entry["layers"]]
-    record = {
-        "format": FORMAT, "artifact_version": 1,
-        "yamaa_version": release["version"], "yamaa_revision": release["commit"],
-        "entry": rel(spec), "layers": layers,
-        "inputs": {p: sha256((KIT / p).read_text(encoding="ascii")) for p in dict.fromkeys(read)},
-        "files": {rel(target): sha256(text)},
-        "columns": column_origins(entry, layers),
-    }
-    js = json.dumps(record, indent=1, ensure_ascii=True)
-    js = re.sub(r"\[\s+(\d+),\s+(\d+)\s+\]", r"[\1, \2]", js) + "\n"
-    return text, js
+    text = HEADER.format(version=version) + "".join(f"#   {p}\n" for p in layers) + dump(model)
+    return Resolved(model, layers, column_origins(entry, layers), text)
 
 
-def admitted(target: Path, entry_spec: dict) -> str | None:
+def admitted(target: Path, model: dict) -> str | None:
     """None when yamaa checks the written resolved spec and resolves it to the same specification
     (a helper's schema link aside); otherwise what differs."""
     import yamaa
@@ -185,7 +175,7 @@ def admitted(target: Path, entry_spec: dict) -> str | None:
             if isinstance(v, dict):
                 v.pop("schema", None)
         return json.dumps(s, sort_keys=True)
-    return None if unlinked(again) == unlinked(entry_spec) else "resolves to another specification"
+    return None if unlinked(again) == unlinked(model) else "resolves to another specification"
 
 
 def authored_path(resolved: Path) -> Path:
@@ -196,31 +186,25 @@ def authored_path(resolved: Path) -> Path:
 
 
 @functools.lru_cache(maxsize=None)
-def load_resolved(spec: Path) -> tuple[dict, dict]:
-    """(resolved spec, inspection record) of an authored spec, read without yamaa. Refuses a saved
-    copy that is missing, edited by hand, from another yamaa release, or older than a file it read."""
+def load_resolved(spec: Path) -> Resolved:
+    """An authored spec's saved resolved spec, for the site. Refuses a saved copy that is missing,
+    edited by hand, from another yamaa release, or older than a file it is composed from."""
     spec = Path(spec).resolve()
-    target = resolved_path(spec)
-    inspection = target.with_suffix(".inspection.json")
-    again = "; run python scripts/specs/resolve_specs.py"
-    if not target.is_file() or not inspection.is_file():
-        raise ValueError(f"{rel(spec)}: no resolved spec{again}")
-    record = json.loads(inspection.read_text())
-    text = target.read_text(encoding="ascii")
     release = lock()
-    if (record.get("format"), record.get("artifact_version"), record.get("entry")) != (FORMAT, 1, rel(spec)):
-        raise ValueError(f"{rel(inspection)}: not the inspection record of {rel(spec)}{again}")
-    if (record["yamaa_version"], record["yamaa_revision"]) != (release["version"], release["commit"]):
-        raise ValueError(f"{rel(target)}: resolved by yamaa {record['yamaa_version']}, but yamaa.lock pins "
-                         f"{release['version']}{again}")
-    if record["files"] != {rel(target): sha256(text)}:
-        raise ValueError(f"{rel(target)}: changed since it was resolved{again}")
-    for p, digest in record["inputs"].items():
-        f = KIT / p
-        if not f.is_file() or sha256(f.read_text(encoding="ascii")) != digest:
-            raise ValueError(f"{rel(target)}: {p} changed since it was resolved{again}")
-    loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
-    return yaml.load(text, Loader=loader), record
+    problem = engine_ok(release)
+    if problem:
+        raise ValueError(f"{problem} (sh reproduce.sh setup)")
+    target, resolved = resolved_path(spec), resolve_one(spec, release["version"])
+    if not target.is_file() or target.read_text(encoding="ascii") != resolved.text:
+        raise ValueError(f"{rel(target)}: missing, or not what yamaa resolves {rel(spec)} to; "
+                         "run python scripts/specs/resolve_specs.py")
+    return resolved
+
+
+def each(function, specs: list[Path]) -> dict:
+    """{spec: function(spec)}, several at a time: yamaa resolves outside Python's lock."""
+    with ThreadPoolExecutor() as pool:
+        return dict(zip(specs, pool.map(function, specs)))
 
 
 def engine_ok(release: dict) -> str | None:
@@ -244,12 +228,8 @@ def main() -> int:
         print(f"resolve_specs: {problem} (sh reproduce.sh setup)", file=sys.stderr)
         return 2
     specs = authored_specs()
-    expected: dict[Path, str] = {}
-    for spec in specs:
-        text, record = resolve_one(spec, release)
-        target = resolved_path(spec)
-        expected[target] = text
-        expected[target.with_suffix(".inspection.json")] = record
+    resolved = each(lambda spec: resolve_one(spec, release["version"]), specs)
+    expected = {resolved_path(spec): r.text for spec, r in resolved.items()}
     existing = {p for p in KIT.glob("*/*/spec/yamaa/resolved/**/*") if p.is_file()}
     if args.check:
         stale = sorted({p for p in existing ^ set(expected)}
@@ -264,10 +244,8 @@ def main() -> int:
         p.write_text(t, encoding="ascii")
     for p in existing - set(expected):
         p.unlink()
-    import yamaa
-
-    bad = [f"{rel(resolved_path(s))}: {why}" for s in specs
-           if (why := admitted(resolved_path(s), yamaa.spec(str(s)).resolve()["entries"][0]["specification"]))]
+    admission = each(lambda spec: admitted(resolved_path(spec), resolved[spec].model), specs)
+    bad = [f"{rel(resolved_path(spec))}: {why}" for spec, why in admission.items() if why]
     print(*bad, sep="\n") if bad else None
     print(f"wrote {len(specs)} resolved specs under <cut>/spec/yamaa/resolved/"
           + (f"; {len(bad)} do not resolve back to their layers" if bad else "; each resolves back to its layers"))

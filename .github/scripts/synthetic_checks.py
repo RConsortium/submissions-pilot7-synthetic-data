@@ -90,11 +90,11 @@ def check_datasets(root, study, declaration):
     subjects = set(dm['USUBJID'].to_list())
     records = []
     for section in ['sdtm', 'adam']:
-        from resolved_specs import specification_packet
+        from resolved_specs import resolved_model
 
         for relative in declaration[section]['specs']:
             path = base / 'spec/yamaa' / relative
-            spec = specification_packet(root, path)['model']
+            spec = resolved_model(root, path)
             domain = spec['domain']
             parquet = base / 'data' / section / f'{domain.lower()}-yamaa.parquet'
             data = pl.read_parquet(parquet)

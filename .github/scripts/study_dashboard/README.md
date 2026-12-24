@@ -87,7 +87,7 @@ official pilot results explicitly omitted when their evidence is unavailable.
 ## Add a study
 
 1. Follow `.github/repo-structure.json`; stage independent source and reference
-   data, YAML specifications, the project manifest, pinned engine requirements,
+   data, YAML specifications, the project manifest, the yamaa release requirement,
    and the study comparator. Keep generated ADaM outputs in `data/adam/` with
    the `-yamaa.parquet` suffix, separate from published reference files. Preserve
    existing comparison policies.
@@ -267,7 +267,7 @@ document views load the compact report when selected.
 `.github/scripts/verify_derivations.py` compares each derivation with the
 document text that states it and writes `report.json`, `report.md` and the
 citable `sections/` text under `.build/verification/<study>/`. Run it with the
-study's pinned engine requirements and the documentation requirements:
+study's requirements and the documentation requirements:
 
 ```bash
 python .github/scripts/verify_derivations.py cdiscpilot01 --dataset ADSL
@@ -276,10 +276,10 @@ python .github/scripts/verify_derivations.py cdiscpilot01 --reviewed
 
 `--reviewed` verifies the datasets with a committed
 `<study>/spec/review/<dataset>-claims.json`, as publication does. The study
-validation job runs it there, where the pinned engine runs the probes, and
+validation job runs it there, where the study's yamaa release runs the probes, and
 uploads `report.json` and `report.md` as the `verification-<study>` artifact.
 `build_study_docs.py` reads them from `.build/verification/<study>/`, and
-`validate_verifications` refuses a report from another commit or engine, or one
+`validate_verifications` refuses a report from another commit or yamaa release, or one
 that does not cover exactly the reviewed datasets. A study with reviewed
 datasets cannot publish without one. `rule_review.py` preserves the underlying
 checks and adds document links. `issues.py` groups them using the versioned
@@ -433,14 +433,13 @@ value dependencies. This remains a conservative static index across declared
 branches, not contributing-row provenance.
 
 Each study saves executable composed specifications and `project.yaml` under
-`spec/yamaa/resolved/`, with provenance in separate `*.inspection.json` records.
-Validation checks them against fresh resolution and executes the composed
-project. It records both YAML and inspection-record paths and SHA-256 hashes.
-Downstream readers load that saved evidence. Validation records
-`resolved_specification` inspection packets with the pinned
-engine's normalized model, mapping order, original sources, origins and resolved
-resource locations. Publication checks source text against the artifact inventory
-and uses those facts without installing the engine. Copies, includes, inheritance
+`spec/yamaa/resolved/`, as YAML only. Validation checks them against fresh
+resolution and executes the composed project. It records a
+`resolved_specification` packet per dataset: the path and SHA-256 of the YAML,
+the mapping order, original sources, origins and resolved resource locations
+that yamaa reports. Publication reads the model from the YAML, checks it and
+the source text against the artifact inventory, and uses those facts without
+installing yamaa. Copies, includes, inheritance
 and named windows require fresh resolved evidence; they are never approximated
 from authored YAML. Resolved dataset resources must be in the study's artifact
 inventory. Schema-default origins name engine schema modules, not study files.

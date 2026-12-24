@@ -93,7 +93,7 @@ class DefineGenerationTests(unittest.TestCase):
             result.mkdir(parents=True)
             for name in ("report.json", "comparison.json", "comparison.html"):
                 (result / name).write_text("old success")
-            with mock.patch.object(generation, "ROOT", root), mock.patch.object(generation, "generate", side_effect=ValueError("forced refusal")), mock.patch("sys.argv", ["generate_define", "cdiscpilot01", "--schemas", str(root / "schemas")]):
+            with mock.patch.object(generation, "ROOT", root), mock.patch.object(generation, "generate", side_effect=ValueError("forced refusal")), mock.patch("sys.argv", ["generate_define", "cdiscpilot01"]):
                 self.assertEqual(generation.main(), 1)
             self.assertFalse(xml.exists())
             self.assertFalse((result / "comparison.json").exists())

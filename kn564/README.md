@@ -5,8 +5,8 @@ The uploaded MMD archives retain protocol 564-04 (13-Oct-2020) and the appended
 supplemental SAP (22-Dec-2020) for NCT03142334. Both archives contain the same
 combined document.
 
-Install Python 3.12+ and the pinned dependencies, using Rust 1.99.1 when
-building yamaa from source, then run from the repository root:
+Install Python 3.12+ and the pinned dependencies, then run from the
+repository root:
 
 ```bash
 python -m pip install -r kn564/program/adam/python/requirements.txt

@@ -236,7 +236,8 @@ columns:
 - name: STUDYID
   type: str
   label: Study Identifier
-  derivation: DM.STUDYID
+  derivation:
+    value: DM.STUDYID
   submission:
     mandatory: false
     data_type: text
@@ -247,7 +248,8 @@ columns:
 - name: USUBJID
   type: str
   label: Unique Subject Identifier
-  derivation: DM.USUBJID
+  derivation:
+    value: DM.USUBJID
   submission:
     key_sequence: 1
     mandatory: false
@@ -259,7 +261,8 @@ columns:
 - name: SUBJID
   type: str
   label: Subject Identifier for the Study
-  derivation: DM.SUBJID
+  derivation:
+    value: DM.SUBJID
   submission:
     mandatory: false
     data_type: text
@@ -273,7 +276,8 @@ columns:
 - name: SITEID
   type: str
   label: Study Site Identifier
-  derivation: DM.SITEID
+  derivation:
+    value: DM.SITEID
   submission:
     mandatory: false
     data_type: text
@@ -288,10 +292,11 @@ columns:
   type: str
   label: Pooled Site Group 1
   derivation:
-    case:
-    - when: DM.SITEID IN ('702','706','707','711','714','715','717')
-      then: '''900'''
-    - otherwise: DM.SITEID
+    value:
+      case:
+      - when: DM.SITEID IN ('702','706','707','711','714','715','717')
+        then: '''900'''
+      - otherwise: DM.SITEID
   submission:
     mandatory: false
     data_type: text
@@ -306,7 +311,8 @@ columns:
 - name: ARM
   type: str
   label: Description of Planned Arm
-  derivation: DM.ARM
+  derivation:
+    value: DM.ARM
   submission:
     mandatory: false
     data_type: text
@@ -321,7 +327,8 @@ columns:
 - name: TRT01P
   type: str
   label: Planned Treatment for Period 01
-  derivation: DM.ARM
+  derivation:
+    value: DM.ARM
   submission:
     mandatory: false
     data_type: text
@@ -337,13 +344,15 @@ columns:
   type: float
   label: Planned Treatment for Period 01 (N)
   derivation:
-    mapping:
-      source: DM.ARM
-      dict:
-        Placebo: 0
-        Xanomeline Low Dose: 54
-        Xanomeline High Dose: 81
-      case_sensitive: true
+    value:
+      mapping:
+        source:
+          variable: DM.ARM
+        dict:
+          Placebo: 0
+          Xanomeline Low Dose: 54
+          Xanomeline High Dose: 81
+        case_sensitive: true
   submission:
     mandatory: false
     data_type: integer
@@ -358,7 +367,8 @@ columns:
 - name: TRT01A
   type: str
   label: Actual Treatment for Period 01
-  derivation: DM.ARM
+  derivation:
+    value: DM.ARM
   submission:
     mandatory: false
     data_type: text
@@ -375,13 +385,15 @@ columns:
   type: float
   label: Actual Treatment for Period 01 (N)
   derivation:
-    mapping:
-      source: DM.ARM
-      dict:
-        Placebo: 0
-        Xanomeline Low Dose: 54
-        Xanomeline High Dose: 81
-      case_sensitive: true
+    value:
+      mapping:
+        source:
+          variable: DM.ARM
+        dict:
+          Placebo: 0
+          Xanomeline Low Dose: 54
+          Xanomeline High Dose: 81
+        case_sensitive: true
   submission:
     mandatory: false
     data_type: integer
@@ -397,17 +409,20 @@ columns:
   type: str
   label: Earliest Exposure Start (character)
   derivation:
-    aggregate: MIN(EX.EXSTDTC)
+    value:
+      aggregate:
+        expr: MIN(EX.EXSTDTC)
 - name: TRTSDT
   type: date
   label: Date of First Exposure to Treatment
   derivation:
-    impute:
-      type: date
-      source: EX_MINDTC
-      month: 1
-      day: 1
-      invalid: null
+    value:
+      impute:
+        type: date
+        source: EX_MINDTC
+        month: 1
+        day: 1
+        invalid: null
   submission:
     mandatory: false
     data_type: integer
@@ -423,22 +438,23 @@ columns:
   type: date
   label: Date of Last Exposure to Treatment
   derivation:
-    case:
-    - when: LAST_EX.EXENDTC IS NULL OR LAST_EX.EXENDTC = ''
-      then:
-        impute:
-          type: date
-          source: DS_DISP.DSSTDTC
-          month: 1
-          day: 1
-          invalid: null
-    - otherwise:
-        impute:
-          type: date
-          source: LAST_EX.EXENDTC
-          month: 1
-          day: 1
-          invalid: null
+    value:
+      case:
+      - when: LAST_EX.EXENDTC IS NULL OR LAST_EX.EXENDTC = ''
+        then:
+          impute:
+            type: date
+            source: DS_DISP.DSSTDTC
+            month: 1
+            day: 1
+            invalid: null
+      - otherwise:
+          impute:
+            type: date
+            source: LAST_EX.EXENDTC
+            month: 1
+            day: 1
+            invalid: null
   submission:
     mandatory: false
     data_type: integer
@@ -457,63 +473,71 @@ columns:
   type: float
   label: Duration of Treatment (days)
   derivation:
-    diff:
-      type: date
-      start: TRTSDT
-      end: TRTEDT
-      unit: day
-      closed: both
+    value:
+      diff:
+        type: date
+        start: TRTSDT
+        end: TRTEDT
+        unit: day
+        closed: both
 - name: CUMDOSE_BASE
   type: float
   label: Cumulative dose from complete EX records
   derivation:
-    aggregate: SUM(EX.EXDOSE * (EX.EXENDY - EX.EXSTDY + 1))
+    value:
+      aggregate:
+        expr: SUM(EX.EXDOSE * (EX.EXENDY - EX.EXSTDY + 1))
 - name: LAST_EXSTDTC_DT
   type: date
   label: Last Exposure Start (date)
   derivation:
-    impute:
-      type: date
-      source: LAST_EX.EXSTDTC
-      month: 1
-      day: 1
-      invalid: null
+    value:
+      impute:
+        type: date
+        source: LAST_EX.EXSTDTC
+        month: 1
+        day: 1
+        invalid: null
 - name: LAST_EX_DAYS
   type: float
   label: Days on last EX record if end blank, else 0
   derivation:
-    case:
-    - when: TRTEDT IS NULL OR LAST_EXSTDTC_DT IS NULL
-      then: 0
-    - when: LAST_EX.EXENDTC IS NULL OR LAST_EX.EXENDTC = ''
-      then:
-        diff:
-          type: date
-          start: LAST_EXSTDTC_DT
-          end: TRTEDT
-          unit: day
-          closed: both
-    - otherwise: 0
+    value:
+      case:
+      - when: TRTEDT IS NULL OR LAST_EXSTDTC_DT IS NULL
+        then: 0
+      - when: LAST_EX.EXENDTC IS NULL OR LAST_EX.EXENDTC = ''
+        then:
+          diff:
+            type: date
+            start: LAST_EXSTDTC_DT
+            end: TRTEDT
+            unit: day
+            closed: both
+      - otherwise: 0
 - name: _CUM0
   type: float
   label: _CUM0 (helper)
   derivation:
-    case:
-    - when: CUMDOSE_BASE IS NULL
-      then: 0
-    - otherwise: CUMDOSE_BASE
+    value:
+      case:
+      - when: CUMDOSE_BASE IS NULL
+        then: 0
+      - otherwise: CUMDOSE_BASE
 - name: _DOSE0
   type: float
   label: _DOSE0 (helper)
   derivation:
-    case:
-    - when: LAST_EX.EXDOSE IS NULL
-      then: 0
-    - otherwise: LAST_EX.EXDOSE
+    value:
+      case:
+      - when: LAST_EX.EXDOSE IS NULL
+        then: 0
+      - otherwise: LAST_EX.EXDOSE
 - name: CUMDOSE
   type: float
   label: Cumulative Dose (as planned)
-  derivation: _CUM0 + _DOSE0 * LAST_EX_DAYS
+  derivation:
+    value: _CUM0 + _DOSE0 * LAST_EX_DAYS
   submission:
     mandatory: false
     data_type: float
@@ -535,14 +559,16 @@ columns:
 - name: AVGDD_RAW
   type: float
   label: Avg Daily Dose unrounded
-  derivation: CUMDOSE / NULLIF(TRTDUR, 0)
+  derivation:
+    value: CUMDOSE / NULLIF(TRTDUR, 0)
 - name: AVGDD
   type: float
   label: Avg Daily Dose (as planned)
   derivation:
-    round_half_away_from_zero:
-      source: AVGDD_RAW
-      digits: 1
+    value:
+      round_half_away_from_zero:
+        source: AVGDD_RAW
+        digits: 1
   submission:
     mandatory: false
     data_type: float
@@ -557,7 +583,8 @@ columns:
 - name: AGE
   type: float
   label: Age
-  derivation: DM.AGE
+  derivation:
+    value: DM.AGE
   submission:
     mandatory: false
     data_type: integer
@@ -572,12 +599,13 @@ columns:
   type: str
   label: Pooled Age Group 1
   derivation:
-    case:
-    - when: DM.AGE < 65
-      then: '''<65'''
-    - when: DM.AGE <= 80
-      then: '''65-80'''
-    - otherwise: '''>80'''
+    value:
+      case:
+      - when: DM.AGE < 65
+        then: '''<65'''
+      - when: DM.AGE <= 80
+        then: '''65-80'''
+      - otherwise: '''>80'''
   submission:
     mandatory: false
     data_type: text
@@ -593,13 +621,15 @@ columns:
   type: float
   label: Pooled Age Group 1 (N)
   derivation:
-    mapping:
-      source: AGEGR1
-      dict:
-        <65: 1
-        65-80: 2
-        '>80': 3
-      case_sensitive: true
+    value:
+      mapping:
+        source:
+          variable: AGEGR1
+        dict:
+          <65: 1
+          65-80: 2
+          '>80': 3
+        case_sensitive: true
   submission:
     mandatory: false
     data_type: integer
@@ -615,7 +645,8 @@ columns:
 - name: AGEU
   type: str
   label: Age Units
-  derivation: DM.AGEU
+  derivation:
+    value: DM.AGEU
   submission:
     mandatory: false
     data_type: text
@@ -630,7 +661,8 @@ columns:
 - name: RACE
   type: str
   label: Race
-  derivation: DM.RACE
+  derivation:
+    value: DM.RACE
   submission:
     mandatory: false
     data_type: text
@@ -646,13 +678,15 @@ columns:
   type: float
   label: Race (N)
   derivation:
-    mapping:
-      source: DM.RACE
-      dict:
-        WHITE: 1
-        BLACK OR AFRICAN AMERICAN: 2
-        AMERICAN INDIAN OR ALASKA NATIVE: 6
-      case_sensitive: true
+    value:
+      mapping:
+        source:
+          variable: DM.RACE
+        dict:
+          WHITE: 1
+          BLACK OR AFRICAN AMERICAN: 2
+          AMERICAN INDIAN OR ALASKA NATIVE: 6
+        case_sensitive: true
   submission:
     mandatory: false
     data_type: integer
@@ -667,7 +701,8 @@ columns:
 - name: SEX
   type: str
   label: Sex
-  derivation: DM.SEX
+  derivation:
+    value: DM.SEX
   submission:
     mandatory: false
     data_type: text
@@ -682,7 +717,8 @@ columns:
 - name: ETHNIC
   type: str
   label: Ethnicity
-  derivation: DM.ETHNIC
+  derivation:
+    value: DM.ETHNIC
   submission:
     mandatory: false
     data_type: text
@@ -698,10 +734,11 @@ columns:
   type: str
   label: Intent-To-Treat Population Flag
   derivation:
-    case:
-    - when: DM.ARMCD <> ''
-      then: '''Y'''
-    - otherwise: '''N'''
+    value:
+      case:
+      - when: DM.ARMCD <> ''
+        then: '''Y'''
+      - otherwise: '''N'''
   submission:
     mandatory: false
     data_type: text
@@ -717,10 +754,11 @@ columns:
   type: str
   label: Safety Population Flag
   derivation:
-    case:
-    - when: ITTFL = 'Y' AND TRTSDT IS NOT NULL
-      then: '''Y'''
-    - otherwise: '''N'''
+    value:
+      case:
+      - when: ITTFL = 'Y' AND TRTSDT IS NOT NULL
+        then: '''Y'''
+      - otherwise: '''N'''
   submission:
     mandatory: false
     data_type: text
@@ -736,10 +774,12 @@ columns:
   type: str
   label: Efficacy Population Flag
   derivation:
-    case:
-    - when: SAFFL = 'Y' AND QS_ADAS.QSSEQ IS NOT NULL AND QS_CIBIC.QSSEQ IS NOT NULL
-      then: '''Y'''
-    - otherwise: '''N'''
+    value:
+      case:
+      - when: SAFFL = 'Y' AND QS_ADAS.QSSEQ IS NOT NULL AND QS_CIBIC.QSSEQ IS NOT
+          NULL
+        then: '''Y'''
+      - otherwise: '''N'''
   submission:
     mandatory: false
     data_type: text
@@ -757,16 +797,18 @@ columns:
   type: date
   label: Visit 8 date
   derivation:
-    impute:
-      type: date
-      source: SV8.SVSTDTC
-      month: 1
-      day: 1
-      invalid: null
+    value:
+      impute:
+        type: date
+        source: SV8.SVSTDTC
+        month: 1
+        day: 1
+        invalid: null
 - name: RFSTDTC
   type: str
   label: Subject Reference Start Date/Time
-  derivation: DM.RFSTDTC
+  derivation:
+    value: DM.RFSTDTC
   submission:
     mandatory: false
     data_type: text
@@ -780,7 +822,8 @@ columns:
 - name: RFENDTC
   type: str
   label: Subject Reference End Date/Time
-  derivation: DM.RFENDTC
+  derivation:
+    value: DM.RFENDTC
   submission:
     mandatory: false
     data_type: text
@@ -795,12 +838,13 @@ columns:
   type: date
   label: Date of Discontinuation/Completion
   derivation:
-    impute:
-      type: date
-      source: RFENDTC
-      month: 1
-      day: 1
-      invalid: null
+    value:
+      impute:
+        type: date
+        source: RFENDTC
+        month: 1
+        day: 1
+        invalid: null
   submission:
     mandatory: false
     data_type: integer
@@ -816,10 +860,11 @@ columns:
   type: str
   label: Completers of Week 8 Population Flag
   derivation:
-    case:
-    - when: SV8DT IS NOT NULL AND RFENDT >= SV8DT
-      then: '''Y'''
-    - otherwise: '''N'''
+    value:
+      case:
+      - when: SV8DT IS NOT NULL AND RFENDT >= SV8DT
+        then: '''Y'''
+      - otherwise: '''N'''
   submission:
     mandatory: false
     data_type: text
@@ -836,20 +881,22 @@ columns:
   type: date
   label: Visit 10 date
   derivation:
-    impute:
-      type: date
-      source: SV10.SVSTDTC
-      month: 1
-      day: 1
-      invalid: null
+    value:
+      impute:
+        type: date
+        source: SV10.SVSTDTC
+        month: 1
+        day: 1
+        invalid: null
 - name: COMP16FL
   type: str
   label: Completers of Week 16 Population Flag
   derivation:
-    case:
-    - when: SV10DT IS NOT NULL AND RFENDT >= SV10DT
-      then: '''Y'''
-    - otherwise: '''N'''
+    value:
+      case:
+      - when: SV10DT IS NOT NULL AND RFENDT >= SV10DT
+        then: '''Y'''
+      - otherwise: '''N'''
   submission:
     mandatory: false
     data_type: text
@@ -866,20 +913,22 @@ columns:
   type: date
   label: Visit 12 date
   derivation:
-    impute:
-      type: date
-      source: SV12.SVSTDTC
-      month: 1
-      day: 1
-      invalid: null
+    value:
+      impute:
+        type: date
+        source: SV12.SVSTDTC
+        month: 1
+        day: 1
+        invalid: null
 - name: COMP24FL
   type: str
   label: Completers of Week 24 Population Flag
   derivation:
-    case:
-    - when: SV12DT IS NOT NULL AND RFENDT >= SV12DT
-      then: '''Y'''
-    - otherwise: '''N'''
+    value:
+      case:
+      - when: SV12DT IS NOT NULL AND RFENDT >= SV12DT
+        then: '''Y'''
+      - otherwise: '''N'''
   submission:
     mandatory: false
     data_type: text
@@ -895,7 +944,8 @@ columns:
 - name: DCDECOD
   type: str
   label: Standardized Disposition Term
-  derivation: DS_DISP.DSDECOD
+  derivation:
+    value: DS_DISP.DSDECOD
   submission:
     mandatory: false
     data_type: text
@@ -911,31 +961,34 @@ columns:
   type: str
   label: Reason for Discontinuation
   derivation:
-    case:
-    - when: DS_DISP.DSTERM = 'PROTOCOL ENTRY CRITERIA NOT MET'
-      then: '''I/E Not Met'''
-    - otherwise:
-        mapping:
-          source: DCDECOD
-          dict:
-            ADVERSE EVENT: Adverse Event
-            COMPLETED: Completed
-            DEATH: Death
-            LACK OF EFFICACY: Lack of Efficacy
-            LOST TO FOLLOW-UP: Lost to Follow-up
-            PHYSICIAN DECISION: Physician Decision
-            PROTOCOL VIOLATION: Protocol Violation
-            STUDY TERMINATED BY SPONSOR: Sponsor Decision
-            WITHDRAWAL BY SUBJECT: Withdrew Consent
-          case_sensitive: true
+    value:
+      case:
+      - when: DS_DISP.DSTERM = 'PROTOCOL ENTRY CRITERIA NOT MET'
+        then: '''I/E Not Met'''
+      - otherwise:
+          mapping:
+            source:
+              variable: DCDECOD
+            dict:
+              ADVERSE EVENT: Adverse Event
+              COMPLETED: Completed
+              DEATH: Death
+              LACK OF EFFICACY: Lack of Efficacy
+              LOST TO FOLLOW-UP: Lost to Follow-up
+              PHYSICIAN DECISION: Physician Decision
+              PROTOCOL VIOLATION: Protocol Violation
+              STUDY TERMINATED BY SPONSOR: Sponsor Decision
+              WITHDRAWAL BY SUBJECT: Withdrew Consent
+            case_sensitive: true
 - name: DISCONFL
   type: str
   label: Did the Subject Discontinue the Study?
   derivation:
-    case:
-    - when: DCREASCD <> 'Completed'
-      then: '''Y'''
-    - otherwise: ''''''
+    value:
+      case:
+      - when: DCREASCD <> 'Completed'
+        then: '''Y'''
+      - otherwise: ''''''
   submission:
     mandatory: false
     data_type: text
@@ -950,10 +1003,11 @@ columns:
   type: str
   label: Discontinued due to AE?
   derivation:
-    case:
-    - when: DCREASCD = 'Adverse Event'
-      then: '''Y'''
-    - otherwise: ''''''
+    value:
+      case:
+      - when: DCREASCD = 'Adverse Event'
+        then: '''Y'''
+      - otherwise: ''''''
   submission:
     mandatory: false
     data_type: text
@@ -967,7 +1021,8 @@ columns:
 - name: DTHFL
   type: str
   label: Subject Died?
-  derivation: DM.DTHFL
+  derivation:
+    value: DM.DTHFL
   submission:
     mandatory: false
     data_type: text
@@ -982,9 +1037,10 @@ columns:
   type: float
   label: Baseline Height (cm)
   derivation:
-    round_half_away_from_zero:
-      source: BASE_HT.VSSTRESN
-      digits: 1
+    value:
+      round_half_away_from_zero:
+        source: BASE_HT.VSSTRESN
+        digits: 1
   submission:
     mandatory: false
     data_type: float
@@ -1000,9 +1056,10 @@ columns:
   type: float
   label: Baseline Weight (kg)
   derivation:
-    round_half_away_from_zero:
-      source: BASE_WT.VSSTRESN
-      digits: 1
+    value:
+      round_half_away_from_zero:
+        source: BASE_WT.VSSTRESN
+        digits: 1
   submission:
     mandatory: false
     data_type: float
@@ -1017,14 +1074,16 @@ columns:
 - name: BMIBL_RAW
   type: float
   label: Baseline BMI unrounded
-  derivation: WEIGHTBL / POWER(NULLIF(HEIGHTBL, 0) / 100, 2)
+  derivation:
+    value: WEIGHTBL / POWER(NULLIF(HEIGHTBL, 0) / 100, 2)
 - name: BMIBL
   type: float
   label: Baseline BMI (kg/m^2)
   derivation:
-    round_half_away_from_zero:
-      source: BMIBL_RAW
-      digits: 1
+    value:
+      round_half_away_from_zero:
+        source: BMIBL_RAW
+        digits: 1
   submission:
     mandatory: false
     data_type: float
@@ -1040,16 +1099,18 @@ columns:
   type: str
   label: Pooled Baseline BMI Group 1
   derivation:
-    cut:
-      source: BMIBL
-      breaks:
-      - 25
-      - 30
-      labels:
-      - <25
-      - 25-<30
-      - '>=30'
-      closed: left
+    value:
+      cut:
+        source:
+          variable: BMIBL
+        breaks:
+        - 25
+        - 30
+        labels:
+        - <25
+        - 25-<30
+        - '>=30'
+        closed: left
   submission:
     mandatory: false
     data_type: text
@@ -1065,7 +1126,8 @@ columns:
 - name: EDUCLVL
   type: float
   label: Years of Education
-  derivation: SC_EDU.SCSTRESN
+  derivation:
+    value: SC_EDU.SCSTRESN
   submission:
     mandatory: false
     data_type: integer
@@ -1080,12 +1142,13 @@ columns:
   type: date
   label: Date of Onset of Disease
   derivation:
-    impute:
-      type: date
-      source: MH_DX.MHSTDTC
-      month: 1
-      day: 1
-      invalid: null
+    value:
+      impute:
+        type: date
+        source: MH_DX.MHSTDTC
+        month: 1
+        day: 1
+        invalid: null
   submission:
     mandatory: false
     data_type: integer
@@ -1101,12 +1164,13 @@ columns:
   type: date
   label: Date of Visit 1
   derivation:
-    impute:
-      type: date
-      source: SV1.SVSTDTC
-      month: 1
-      day: 1
-      invalid: null
+    value:
+      impute:
+        type: date
+        source: SV1.SVSTDTC
+        month: 1
+        day: 1
+        invalid: null
   submission:
     mandatory: false
     data_type: integer
@@ -1122,23 +1186,26 @@ columns:
   type: float
   label: Disease duration days +1
   derivation:
-    diff:
-      type: date
-      start: DISONSDT
-      end: VISIT1DT
-      unit: day
-      closed: both
+    value:
+      diff:
+        type: date
+        start: DISONSDT
+        end: VISIT1DT
+        unit: day
+        closed: both
 - name: DURDIS_RAW
   type: float
   label: Duration of Disease (Months) unrounded
-  derivation: DURDIS_DAYS / 30.4375
+  derivation:
+    value: DURDIS_DAYS / 30.4375
 - name: DURDIS
   type: float
   label: Duration of Disease (Months)
   derivation:
-    round_half_away_from_zero:
-      source: DURDIS_RAW
-      digits: 1
+    value:
+      round_half_away_from_zero:
+        source: DURDIS_RAW
+        digits: 1
   submission:
     mandatory: false
     data_type: float
@@ -1154,10 +1221,11 @@ columns:
   type: str
   label: Pooled Disease Duration Group 1
   derivation:
-    case:
-    - when: DURDIS < 12
-      then: '''<12'''
-    - otherwise: '''>=12'''
+    value:
+      case:
+      - when: DURDIS < 12
+        then: '''<12'''
+      - otherwise: '''>=12'''
   submission:
     mandatory: false
     data_type: text
@@ -1173,10 +1241,11 @@ columns:
   type: float
   label: End of Trt Visit (Vis 12 or Early Term.)
   derivation:
-    case:
-    - when: DS_DISP.VISITNUM = 13
-      then: 12
-    - otherwise: DS_DISP.VISITNUM
+    value:
+      case:
+      - when: DS_DISP.VISITNUM = 13
+        then: 12
+      - otherwise: DS_DISP.VISITNUM
   submission:
     mandatory: false
     data_type: integer
@@ -1192,12 +1261,13 @@ columns:
   type: float
   label: MMSE Total
   derivation:
-    aggregate:
-      key:
-      - STUDYID
-      - USUBJID
-      filter: QS.QSCAT = 'MINI-MENTAL STATE'
-      expr: SUM(QS.QSSTRESN)
+    value:
+      aggregate:
+        key:
+        - STUDYID
+        - USUBJID
+        filter: QS.QSCAT = 'MINI-MENTAL STATE'
+        expr: SUM(QS.QSSTRESN)
   submission:
     mandatory: false
     data_type: integer
@@ -1212,7 +1282,8 @@ columns:
 - name: TRTDURD
   type: float
   label: Total Treatment Duration (Days)
-  derivation: TRTDUR
+  derivation:
+    value: TRTDUR
   submission:
     mandatory: false
     data_type: integer
@@ -1227,10 +1298,11 @@ columns:
   type: str
   label: End of Study Status
   derivation:
-    case:
-    - when: DCDECOD = 'COMPLETED'
-      then: '''COMPLETED'''
-    - otherwise: '''DISCONTINUED'''
+    value:
+      case:
+      - when: DCDECOD = 'COMPLETED'
+        then: '''COMPLETED'''
+      - otherwise: '''DISCONTINUED'''
   submission:
     mandatory: false
     data_type: text
@@ -1246,10 +1318,11 @@ columns:
   type: str
   label: Reason for Discontinuation from Study
   derivation:
-    case:
-    - when: DCREASCD = 'Completed'
-      then: ''''''
-    - otherwise: DCREASCD
+    value:
+      case:
+      - when: DCREASCD = 'Completed'
+        then: ''''''
+      - otherwise: DCREASCD
   submission:
     mandatory: false
     data_type: text
@@ -1268,7 +1341,7 @@ rows:
   filter: DM.ACTARM <> 'Screen Failure'
   derivations: {}
 submission:
-  mode: historical
+  mode: reproduced
   artifact: adsl.xpt
   has_no_data: false
   label: Subject-Level Analysis Dataset

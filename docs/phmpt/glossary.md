@@ -18,7 +18,7 @@ The yamaa specification of one ADaM dataset (`<cut>/spec/yamaa/<dataset>.yaml`):
 
 ### Resolved spec {#resolved-spec}
 
-A spec as yamaa composes it from its layers (`yamaa resolve`), saved beside them in `<cut>/spec/yamaa/resolved/<dataset>.yaml` with the defaults yamaa fills in written out. Its `.inspection.json` names the yamaa release, the layers with a digest of each, and the layer and line that derive each column. It is one file to review per dataset, and the source these pages read; CI checks that yamaa still resolves the layers to it.
+A spec as yamaa composes it from its layers (`yamaa resolve`), saved beside them in `<cut>/spec/yamaa/resolved/<dataset>.yaml` with the defaults yamaa fills in written out. Its header names the yamaa release and the layers. It is one file to review per dataset, and the source these pages read; CI checks that yamaa still resolves the layers to it.
 
 ### Layer (parent) {#layer}
 

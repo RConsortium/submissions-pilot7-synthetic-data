@@ -1,7 +1,6 @@
 """Shared execution and artifact publication; no clinical derivations here."""
 
 import json
-import os
 from pathlib import Path
 import sys
 
@@ -14,11 +13,10 @@ from lxml import etree
 
 STUDY = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(STUDY.parent / ".github/scripts"))
-from resolved_specs import execution_project, process_study, specification_packet
+from resolved_specs import execution_project, process_study, resolved_model, snapshot_path
 
 PROJECT = STUDY / "spec/yamaa/project.yaml"
-SCHEMAS = Path(os.environ.get("YAMAA_XML_SCHEMAS", str(
-    STUDY.parent / ".build/define-engine/rust/tests/schemas"))).resolve()
+DEFINE_XSD = STUDY.parent / ".github/schemas/cdisc/define/2.0/define2-0-0.xsd"
 # Define-XML uses the source snapshot time. ReadStat timestamps XPT at export;
 # reproducibility of XPT is assessed on data and labels, not header bytes.
 CREATED = "2025-10-28T14:40:02"
@@ -34,8 +32,7 @@ def specifications(section):
     result = []
     for relative in declaration()[section]["specs"]:
         path = (PROJECT.parent / relative).resolve()
-        packet = specification_packet(STUDY.parent, path)
-        result.append((STUDY.parent / packet["snapshot"]["path"], packet["model"]))
+        result.append((snapshot_path(STUDY.parent, path), resolved_model(STUDY.parent, path)))
     return result
 
 
@@ -131,13 +128,7 @@ def export_definitions():
     records = []
     project = yamaa.project(execution_project(STUDY.parent, STUDY.name))
     parser = etree.XMLParser(no_network=True, resolve_entities=False)
-    schema_path = SCHEMAS / "define/2.0/define2-0-0.xsd"
-    if not schema_path.is_file():
-        raise FileNotFoundError(
-            "Check out rust/tests/schemas from the pinned yamaa revision into "
-            ".build/define-engine, as in the pilot Define-XML workflow; "
-            "or set YAMAA_XML_SCHEMAS to that schema root. See cart-t/README.md.")
-    schema = etree.XMLSchema(etree.parse(str(schema_path), parser))
+    schema = etree.XMLSchema(etree.parse(str(DEFINE_XSD), parser))
     for section in ("sdtm", "adam"):
         for path, spec in specifications(section):
             export_xpt(path, spec)

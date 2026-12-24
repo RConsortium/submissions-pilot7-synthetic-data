@@ -1,9 +1,8 @@
 # Native ODM XML encoding support
 
 [yamaa issue #4060](https://github.com/elong0527/yamaa/issues/4060) is fixed in
-[merged PR #4063](https://github.com/elong0527/yamaa/pull/4063). The study pins
-the yamaa 0.7.0 release, commit `c039509082b545fe913c00d1686426c3d245778c`,
-which includes that fix.
+[merged PR #4063](https://github.com/elong0527/yamaa/pull/4063), first released
+in yamaa 0.7.0. The study pins yamaa 1.0.0, which includes that fix.
 
 The OpenClinica export declares `US-ASCII`. The native reader now accepts this
 declaration when all source bytes are ASCII, including numeric character

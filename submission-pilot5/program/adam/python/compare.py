@@ -75,13 +75,12 @@ def _labels(source):
 
 
 def _spec_labels(spec):
-    """Labels from the checked, saved engine resolution used by review and export."""
+    """Labels the saved resolved specification declares."""
     sys.path.insert(0, str(STUDY.parent / ".github/scripts"))
-    from resolved_specs import specification_packet
+    from resolved_specs import resolved_model
 
-    packet = specification_packet(STUDY.parent, Path(spec).resolve())
     return {column["name"]: column.get("label")
-            for column in packet["model"]["columns"]}
+            for column in resolved_model(STUDY.parent, spec)["columns"]}
 
 
 def compare(output, reference, name, spec=None):

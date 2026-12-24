@@ -89,23 +89,24 @@ def validate_verifications(root, entries, reports, verifications, revision):
             raise ValueError(f'{name}: unsupported or misnamed verification report')
         if report.get('revision') != revision:
             raise ValueError(f'{name}: verification report is not from this source commit')
-        if report.get('yamaa_revision') != reports[name]['yamaa_revision']:
-            raise ValueError(f'{name}: verification report uses a different engine pin')
+        if report.get('yamaa_version') != reports[name]['yamaa_version']:
+            raise ValueError(f'{name}: verification report uses a different yamaa release')
         if [d['dataset'] for d in report.get('datasets', [])] != reviewed:
             raise ValueError(f'{name}: verification report does not cover exactly {reviewed}')
 
 
-def engine_revision(root, study):
+def engine_version(root, study):
+    """The yamaa release a study installs from PyPI."""
     path = root / study / 'program/adam/python/requirements.txt'
-    matches = re.findall(r'yamaa\.git@([0-9a-f]{40})', path.read_text())
+    matches = re.findall(r'^yamaa==(\d+\.\d+\.\d+)$', path.read_text(), re.MULTILINE)
     if len(matches) != 1:
-        raise ValueError(f'{study}: requirements must pin one yamaa source revision')
+        raise ValueError(f'{study}: requirements must pin one yamaa release')
     return matches[0]
 
 
 def validate_reports(root, entries, reports, expected_commit=None):
     """Refuse incomplete, failed, stale or overstated publication evidence."""
-    revisions, commits = set(), set()
+    versions, commits = set(), set()
     for name, entry in entries.items():
         report = reports[name]
         if report['study'] != name:
@@ -122,10 +123,10 @@ def validate_reports(root, entries, reports, expected_commit=None):
             continue
         if status != 'succeeded' or not project.exists():
             raise ValueError(f'{name}: project did not succeed')
-        revision = engine_revision(root, name)
-        if report['yamaa_revision'] != revision:
-            raise ValueError(f'{name}: evidence uses a different engine pin')
-        revisions.add(revision)
+        version = engine_version(root, name)
+        if report['yamaa_version'] != version:
+            raise ValueError(f'{name}: evidence uses a different yamaa release')
+        versions.add(version)
         expected = {domain: path.relative_to(root).as_posix()
                     for domain, path in project_specs(root, name)}
         datasets = report['datasets']
@@ -144,8 +145,8 @@ def validate_reports(root, entries, reports, expected_commit=None):
                 raise ValueError(f'{name}: invalid dataset dimensions')
     if len(commits) != 1:
         raise ValueError('Study evidence comes from different source commits')
-    if len(revisions) > 1:
-        raise ValueError('Study evidence uses different yamaa revisions')
+    if len(versions) > 1:
+        raise ValueError('Study evidence uses different yamaa releases')
 
 
 if __name__ == '__main__':

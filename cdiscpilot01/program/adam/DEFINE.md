@@ -1,29 +1,24 @@
 # CDISC Pilot 01 Define-XML 2.0 and legacy comparison
 
 The project generates Define-XML 2.0.0 from the same ten YAML specifications
-that derive the ADaM datasets. Each dataset has `submission.mode: historical`;
+that derive the ADaM datasets. Each dataset has `submission.mode: reproduced`;
 there is no separate submission specification set. The published reference
 remains unchanged under `spec/define/define-adam.xml` and uses Define-XML 1.0.0,
 ODM 1.2, and the draft ADaMRes analysis-results extension.
 
-The engine is pinned to the yamaa 0.7.0 release, tag `yamaa-v0.7.0` at commit
-`c039509082b545fe913c00d1686426c3d245778c`. It includes the Define-XML 2.0
-implementation of yamaa PR #4030. All published studies use this same
-revision.
-Use Python 3.12+ and the source checkout's pinned Rust toolchain, 1.99.1.
+`requirements.txt` pins the yamaa 1.0.0 release from PyPI, as every study does.
+Use Python 3.12+.
 
 Run from the repository root:
 
 ```bash
-python -m pip install --config-settings build-args=--profile=dev -r cdiscpilot01/program/adam/python/requirements-define.txt
-git clone https://github.com/elong0527/yamaa.git .build/define-engine
-git -C .build/define-engine checkout --detach c039509082b545fe913c00d1686426c3d245778c
-python .github/scripts/generate_define.py cdiscpilot01 --schemas .build/define-engine/rust/tests/schemas
+python -m pip install -r cdiscpilot01/program/adam/python/requirements-define.txt
+python .github/scripts/generate_define.py cdiscpilot01
 ```
 
 The command checks and derives the project, runs the existing strict official
 data comparison, composes XML twice with a fixed creation time, and validates
-it against the local CDISC 2.0 XSD. It writes:
+it against the CDISC 2.0 XSD in `.github/schemas/cdisc/`. It writes:
 
 - `cdiscpilot01/data/adam/define-yamaa.xml`: the generated document;
 - `.build/cdiscpilot01-define/comparison.html`: a readable comparison report;
@@ -70,7 +65,7 @@ through the reference XML. It reads the authored YAML metadata; the independent
 legacy reader runs afterward as the comparison oracle.
 
 Thirty-six copied columns are expanded from bulk-copy shorthand into equivalent
-explicit column declarations so their target-specific historical metadata can
+explicit column declarations so their target-specific reproduced metadata can
 be authored. The resolved execution specifications, physical types, labels,
 verifications and keys are unchanged when submission annotations are removed.
 The project listing follows the reference's dataset order; derivation results

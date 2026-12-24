@@ -181,18 +181,14 @@ def select_checks(root, changed, contents=None):
         spec = any(path.startswith('spec/yamaa/') and path.endswith(('.yaml', '.yml')) for path in local)
         # A layer under the root spec/yamaa/ changes every study that inherits it.
         spec = spec or bool(changed & set(shared_layers(root, study)))
-        r_changed = any(path.startswith('program/adam/R/') and path.lower().endswith('.r')
-                        and path != 'program/adam/R/make_plan.R' for path in local)
         pending = entries.get(study, {}).get('allow_pending') and not (root / study / 'spec/yamaa/project.yaml').exists()
         preparation = bool(entries.get(study, {}).get('prepare')) and any(
             path.startswith(('program/', 'data/odm/')) and Path(path).suffix != '.md'
             for path in local)
         yamaa = study in entries and (inputs or python or spec or preparation or (all_yamaa and not pending))
         core = has_validatable_data(str(root), study) and (binary or all_core)
-        r = (root / study / 'program/adam/R/run.R').exists() and (
-            r_changed or WORKER in changed or f'{study}/program/adam/python/requirements.txt' in changed)
-        if yamaa or core or r:
-            selected.append({'study': study, 'yamaa': bool(yamaa), 'core': core, 'r': r})
+        if yamaa or core:
+            selected.append({'study': study, 'yamaa': bool(yamaa), 'core': core})
     return {
         'studies': selected,
         'plan_python': bool(changed & (PLAN_INPUTS | {PY_PLAN, '.github/workflows/ci.yml'})),

@@ -3,7 +3,7 @@
 | Workflow | Responsibility | Writes |
 | --- | --- | --- |
 | `ci.yml` | One shared check job on every PR (including the PHMPT gate and the check that `docs/phmpt/` matches `phmpt/results/`); only affected studies get additional validation jobs. | Layout-preview and validation artifacts only. |
-| `study-check.yml` | Reusable per-study yamaa, R, and/or CORE checks. Multiple checks for one study share one runner; CORE reads committed data before derivations run. | Validation artifacts only. |
+| `study-check.yml` | Reusable per-study yamaa and/or CORE checks. yamaa is the release the study's `requirements.txt` pins, installed from PyPI. Multiple checks for one study share one runner; CORE reads committed data before derivations run. | Validation artifacts only. |
 | `phmpt-check.yml` | Reruns part of the PHMPT reproduction from phmpt.org with the kit in `phmpt/`, on the pull requests that change it: every define, and the mRNA-1273-P201 and BNT162-01 datasets. Each result must equal `docs/phmpt/evidence.json`. yamaa is the release `phmpt/yamaa.lock` pins, installed from PyPI. | None; fetched data and reports stay on the runner. |
 | `phmpt-gate.yml` | On every PR that changes a file of `phmpt/` or `docs/phmpt/`: fetches every sponsor program, received define and DM from phmpt.org (no yamaa) and runs the PHMPT gate with `--source`, so copied program or define text and subject identifiers are caught in any file, pages and Markdown included. | None; fetched files stay on the runner. |
 | `phmpt-rerun.yml` | Reruns the whole PHMPT reproduction from phmpt.org, one job per cut with specs (15 jobs): every dataset and define of the four studies, the mRNA-1273-P301 and C4591001 datasets included. Each result must equal `docs/phmpt/evidence.json`. Runs weekly (Monday 04:23 UTC), on demand for one study or cut, on a pull request that changes the workflow (every cut), and from `ci.yml` on a pull request for the mRNA-1273-P301 and C4591001 cuts it can change (`ci_scope.py` `phmpt_cuts`: a changed spec or published result, or kit code every cut depends on); installs the yamaa release `phmpt/yamaa.lock` pins from PyPI. | Nothing; fetched data and reports stay on the runner. |
@@ -26,7 +26,6 @@ in that same job.
 | A study's yamaa specs or Python runner/comparator | Build and compare that study. | 2 |
 | A shared yamaa layer under the root `spec/yamaa/` | Build and compare each study whose specifications inherit it. | 1 + studies |
 | A study's SDTM/ADaM binary data | yamaa comparison and CORE in one study job. | 2 |
-| A study's R program | Run R with the pinned engine and compare outputs. | 2 |
 | Pilot 3 planning generator or its QS/EX/plan.csv inputs | Relevant Python/R plan reproduction steps in the shared job. Input data changes also select the study job. | 1 or 2 |
 | Generic comparison tool or its keys | Comparator self-check in the shared job. | 1 |
 | Dashboard code, tests, configuration, synthetic source archives, or study source documents | Full catalog validation, strict production build, module and browser tests. | Catalog + 2 |

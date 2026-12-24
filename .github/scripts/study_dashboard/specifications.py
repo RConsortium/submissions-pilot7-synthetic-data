@@ -58,14 +58,14 @@ def inspection_specification(root, path, record, inventory):
     """Refuse stale or uninventoried sources before using recorded engine facts."""
     packet = record.get("resolved_specification")
     if packet and packet.get("snapshot"):
-        from resolved_specs import specification_packet
+        from resolved_specs import digest, resolved_model, snapshot_path
 
-        current = specification_packet(root, path)
-        relative = current["snapshot"]["path"]
-        if (relative not in inventory or current["snapshot"]["inspection_path"] not in inventory
-                or packet != current):
-            raise ValueError(f"{path}: resolved snapshot changed after validation")
-        packet = current
+        # Validation resolved the layers with yamaa; here its saved YAML must be unchanged.
+        target, saved = snapshot_path(root, path), packet["snapshot"]
+        if (saved["path"] != target.relative_to(root.resolve()).as_posix() or saved["path"] not in inventory
+                or not target.is_file() or digest(target) != saved["sha256"]):
+            raise ValueError(f"{path}: resolved specification changed after validation")
+        packet = {**packet, "model": resolved_model(root, path)}
     if packet is None:
         # Older standalone evidence remains readable. Reusable declarations need
         # fresh engine facts; never approximate inheritance or copy expansion.

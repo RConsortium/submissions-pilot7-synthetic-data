@@ -193,7 +193,7 @@ def verification_summary(study, verification, documents):
     documents = {d["path"]: d for d in documents}
     return {
         "revision": verification["revision"],
-        "yamaa_revision": verification["yamaa_revision"],
+        "yamaa_version": verification["yamaa_version"],
         "rules": list(verification["rules"].values()),
         "datasets": [
             {

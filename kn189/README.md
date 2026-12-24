@@ -4,8 +4,8 @@ The source is the unchanged 616-subject ODM archive in `data/odm/`.
 The uploaded MMD archives retain protocol amendment 189-12 (31-May-2022)
 for NCT02578680. Both uploaded archives contain the same combined protocol/SAP.
 
-Install Python 3.12+ and the pinned dependencies, using Rust 1.99.1 when
-building yamaa from source, then run from the repository root:
+Install Python 3.12+ and the pinned dependencies, then run from the
+repository root:
 
 ```bash
 python -m pip install -r kn189/program/adam/python/requirements.txt
