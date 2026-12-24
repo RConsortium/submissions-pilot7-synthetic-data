@@ -209,23 +209,28 @@ layers, recorded difference, inputs, rerun. *Files:* `README.md`, `inputs/`,
 tag; `reproduce.sh setup` and CI install that version from PyPI instead of
 building a commit with Rust. The first release pinned is 0.9.0 (tag commit
 `d8c6947`), which replaced main at `ac826f0`; every study was rerun with it,
-and the pages name the version and the commit with the results. *Files:*
+and the pages name the version and the commit with the results.
+Updated 2026-12-24: the release pinned is 1.0.0, the one every study in this
+repository uses. It resolves all 186 specs to the same content as 0.9.0. The
+committed results were collected with 0.9.0 and keep that label until the next
+full rerun; CI compares a 1.0.0 rerun of every cut with them. *Files:*
 `yamaa.lock`, `reproduce.sh`, `.github/workflows/phmpt-check.yml`,
 `scripts/site/collect_results.py`.
 
 **Resolved specs are committed** (2026-11-28). *Scope:* every dataset and
 helper spec. Beside its layers, each spec is saved as yamaa composes it
 (`<cut>/spec/yamaa/resolved/<dataset>.yaml`, from `yamaa resolve`), with a
-record of the yamaa release, the layers and their digests, and the layer and
-line that derive each column (`.inspection.json`). Reviewers read one file per
-dataset, and the site's analysis and reporting read these files instead of the
-layers; they refuse a copy whose layers or release changed. CI checks that
-yamaa still resolves the layers to them. The files hold what the specs hold
-(placeholders for define text included), so the publication gate checks them
-as specs; they take about 14 MB, and the gate's size cap was raised from 20 MB
-to 40 MB for them. *Files:* `scripts/specs/resolve_specs.py`,
-`scripts/site/collect_results.py`, `scripts/site/build_pages.py`,
-`.github/scripts/check_phmpt_bundle.py`.
+header that names the yamaa release and the layers. Reviewers read one file per
+dataset, and the site's analysis and reporting read these files; they refuse a
+copy that differs from what yamaa resolves the layers to now, and so does CI.
+Updated 2026-12-24: the JSON record saved beside each file (layers, digests,
+and the layer and line of each column) was removed. The site builder asks yamaa
+for those facts, so it needs the release in `yamaa.lock` installed. The files
+hold what the specs hold (placeholders for define text included), so the
+publication gate checks them as specs; they take about 14 MB, and the gate's
+size cap was raised from 20 MB to 40 MB for them. *Files:*
+`scripts/specs/resolve_specs.py`, `scripts/site/collect_results.py`,
+`scripts/site/build_pages.py`, `.github/scripts/check_phmpt_bundle.py`.
 
 **Status is generated, not hand-kept.** *Scope:* every result. Since
 2026-11-24, `results/*.json` is generated from the run reports by

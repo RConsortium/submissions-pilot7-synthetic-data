@@ -21,9 +21,8 @@ ADSL (`mrna-1273-p201/s3-d57`).
    the verdict, the cells compared and the columns that differ.
 2. **Spec that ran.**
    [`resolved/adsl.yaml`](mrna-1273-p201/s3-d57/spec/yamaa/resolved/adsl.yaml)
-   is the whole spec as yamaa composes it from its layers. Its
-   `adsl.inspection.json` lists those layers and, for each column, the layer
-   and line that derive it.
+   is the whole spec as yamaa composes it from its layers. Its header lists
+   those layers.
 3. **Where each statement is written.** The layers: the study base
    (`mrna-1273-p201/spec/yamaa/base/`), the earlier cut's spec when the
    dataset builds on one, and the cut's own

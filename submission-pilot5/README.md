@@ -12,7 +12,7 @@ yamaa-based SDTM-to-ADaM derivation.
   - `spec/define/`: the SDTM and ADaM Define-XML files.
 - Pilot 7 derivation assets:
   - `spec/yamaa/`: yamaa specifications for SDTM-to-ADaM derivation.
-  - [program/adam/](program/adam/README.md): R and Python yamaa runners,
+  - [program/adam/](program/adam/README.md): the Python yamaa runner,
     the Python reference comparator, and installation instructions.
   - `program/adam/adam-compare-keys.json`: row-alignment keys for the
     repository comparison workflow.

@@ -140,15 +140,8 @@ Input/output paths are rebased to its location, and producer schemas point
 to the corresponding composed files. `resolved/project.yaml` preserves the
 project settings and points to these generated specifications.
 
-Each YAML file has a separate `<dataset>.inspection.json` record containing
-the engine's full resolution, mapping order, origins, layers and resource
-locations. The record also holds the exact engine revision, hashes of the
-generated YAML and project, and hashes of the source inputs, including shared
-templates, producer schemas and project codelists. The JSON inspection record
-is not itself a yamaa specification.
-
-Install the study's pinned engine, then regenerate after a specification,
-project or engine-pin change:
+These YAML files are the only saved form. Regenerate them with the study's
+yamaa release installed after a specification, project or release change:
 
 ```bash
 python .github/scripts/resolved_specs.py cdiscpilot01
@@ -156,27 +149,24 @@ python .github/scripts/resolved_specs.py cdiscpilot01 --check
 ```
 
 Omit the study argument to process every active project. Commit the generated
-snapshots with the source change. Validation checks them against fresh engine
-resolution before execution; missing, changed or obsolete snapshots fail the
-check. Resolving reads no clinical data and runs no project code.
+YAML with the source change; edit the source layers, never the generated files.
+Validation resolves the layers again before execution; a missing, changed or
+obsolete file fails the check. Resolving reads no clinical data and runs no
+project code.
 
 Dataset execution and native Define-XML generation use `resolved/project.yaml`.
 Downstream label comparisons, document-rule review, transport metadata readers
-and dashboard publication use the saved model and its inspection record.
-Validation evidence identifies each snapshot by path and SHA-256, and
-publication refuses changes after validation. Downstream readers verify source
-hashes and do not compose the YAML language themselves.
+and dashboard publication read the saved YAML and do not compose the layers
+themselves. Validation evidence identifies each file by path and SHA-256, and
+publication refuses changes after validation.
 
 The generator calls `project.spec(name).resolve()` to compose the source
-layers; it does not merge parents itself. That API returns an inspection
-envelope. The generator writes its composed `specification` as ordinary YAML,
-rebases the engine-recorded resource paths and uses engine diagnostics to
-restore the mandatory shorthand that normalization expanded (SCHEMA-15).
-Every generated project must pass the pinned engine's `check()` before its
-files are saved. The inspection envelope stays in the JSON record.
-
-Edit the source layers and regenerate, then commit both the YAML and JSON.
-Do not edit the generated files directly.
+layers; it does not merge parents itself. It writes the composed
+`specification` as ordinary YAML, rebases the resource paths yamaa reports and
+uses yamaa's diagnostics to restore the mandatory shorthand that normalization
+expanded (SCHEMA-15). Every generated project must pass yamaa's `check()`
+before its files are saved. For the origin of each value, call `resolve()` on
+the source specification.
 
 ## Why documented-rule specifications are separate
 

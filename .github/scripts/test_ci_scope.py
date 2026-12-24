@@ -44,9 +44,6 @@ class ScopeTests(unittest.TestCase):
                 project = self.root / name / 'spec/yamaa'
                 project.mkdir(parents=True)
                 (project / 'project.yaml').touch()
-        runner = self.root / 'submission-pilot3/program/adam/R'
-        runner.mkdir(parents=True)
-        (runner / 'run.R').touch()
 
     def scope(self, *paths):
         return select_checks(self.root, paths)
@@ -209,7 +206,7 @@ class ScopeTests(unittest.TestCase):
         for path in ('submission-pilot3/spec/yamaa/adsl.yaml',
                      'submission-pilot3/program/adam/python/compare.py'):
             self.assertEqual(self.scope(path)['studies'], [
-                {'study': 'submission-pilot3', 'yamaa': True, 'core': False, 'r': False}])
+                {'study': 'submission-pilot3', 'yamaa': True, 'core': False}])
 
     def test_a_shared_layer_selects_exactly_the_studies_that_inherit_it(self):
         layers = {'spec/yamaa/pilot-program/adsl_v1.yaml': 'yamaa: "1.0"\n',
@@ -233,7 +230,7 @@ class ScopeTests(unittest.TestCase):
         for label, path, studies in cases:
             with self.subTest(case=label):
                 self.assertEqual(self.scope(path)['studies'], [
-                    {'study': name, 'yamaa': True, 'core': False, 'r': False} for name in studies])
+                    {'study': name, 'yamaa': True, 'core': False} for name in studies])
 
     def test_source_pipeline_changes_select_its_study_before_sdtm_exists(self):
         manifest = self.root / '.github/yamaa-studies.json'
@@ -245,11 +242,11 @@ class ScopeTests(unittest.TestCase):
                      'cdiscpilot01/data/odm/source.xml'):
             with self.subTest(path=path):
                 self.assertEqual(self.scope(path)['studies'], [
-                    {'study': 'cdiscpilot01', 'yamaa': True, 'core': False, 'r': False}])
+                    {'study': 'cdiscpilot01', 'yamaa': True, 'core': False}])
 
     def test_data_change_combines_yamaa_and_core_in_one_job(self):
         self.assertEqual(self.scope('submission-pilot5/data/sdtm/ae.parquet')['studies'], [
-            {'study': 'submission-pilot5', 'yamaa': True, 'core': True, 'r': False}])
+            {'study': 'submission-pilot5', 'yamaa': True, 'core': True}])
 
     def test_generators_and_mapping_select_their_actual_dependencies(self):
         self.assertEqual(self.scope(PY_PLAN)['studies'], [])
@@ -260,7 +257,7 @@ class ScopeTests(unittest.TestCase):
         scope = self.scope(PLAN)
         self.assertTrue(scope['plan_python'] and scope['plan_r'])
         self.assertEqual(scope['studies'], [
-            {'study': 'submission-pilot3', 'yamaa': True, 'core': False, 'r': False}])
+            {'study': 'submission-pilot3', 'yamaa': True, 'core': False}])
         scope = self.scope('submission-pilot3/data/sdtm/qs.parquet')
         self.assertTrue(scope['plan_python'] and scope['plan_r'])
 
@@ -268,19 +265,15 @@ class ScopeTests(unittest.TestCase):
         scope = self.scope('submission-pilot3/data/mapping/analysis_window.csv')
         self.assertFalse(scope['plan_python'] or scope['plan_r'])
         self.assertEqual(scope['studies'], [
-            {'study': 'submission-pilot3', 'yamaa': True, 'core': False, 'r': False}])
+            {'study': 'submission-pilot3', 'yamaa': True, 'core': False}])
 
-    def test_r_program_change_checks_r_without_unrelated_python_execution(self):
-        self.assertEqual(self.scope('submission-pilot3/program/adam/R/run.R')['studies'], [
-            {'study': 'submission-pilot3', 'yamaa': False, 'core': False, 'r': True}])
-
-    def test_engine_pin_change_rechecks_publication_and_r_for_that_study(self):
+    def test_yamaa_release_change_rechecks_publication(self):
         scope = self.scope('submission-pilot3/program/adam/python/requirements.txt')
         self.assertTrue(scope['publication'])
         self.assertEqual(scope['studies'], [
-            {'study': 'cdiscpilot01', 'yamaa': True, 'core': False, 'r': False},
-            {'study': 'submission-pilot3', 'yamaa': True, 'core': False, 'r': True},
-            {'study': 'submission-pilot5', 'yamaa': True, 'core': False, 'r': False}])
+            {'study': 'cdiscpilot01', 'yamaa': True, 'core': False},
+            {'study': 'submission-pilot3', 'yamaa': True, 'core': False},
+            {'study': 'submission-pilot5', 'yamaa': True, 'core': False}])
 
     def test_shared_engine_and_worker_changes_cover_all_affected_studies(self):
         scope = self.scope('.github/scripts/validate_yamaa.py')
@@ -292,7 +285,6 @@ class ScopeTests(unittest.TestCase):
         self.assertTrue(all(row['core'] and not row['yamaa'] for row in scope['studies']))
         scope = self.scope(WORKER)
         self.assertEqual(len(scope['studies']), 4)
-        self.assertTrue(next(row['r'] for row in scope['studies'] if row['study'] == 'submission-pilot3'))
 
     def test_publication_code_requires_fresh_full_publication_check(self):
         for path in ('.github/scripts/build_study_docs.py', '.github/scripts/build_index_table.py',
@@ -360,7 +352,7 @@ class ScopeTests(unittest.TestCase):
         entries['submission-pilot5']['core'] = False
         manifest.write_text(json.dumps(entries))
         self.assertEqual(self.scope('submission-pilot5/data/sdtm/ae.parquet')['studies'], [
-            {'study': 'submission-pilot5', 'yamaa': True, 'core': False, 'r': False}])
+            {'study': 'submission-pilot5', 'yamaa': True, 'core': False}])
         self.assertEqual([s['study'] for s in self.scope('.github/scripts/run_core.py')['studies']
                           if s['core']], ['cdiscpilot01', 'submission-pilot3', 'submission-pilot6'])
 
@@ -370,8 +362,6 @@ class ScopeTests(unittest.TestCase):
         names = [step.get('name') for step in workflow['jobs']['validate']['steps']]
         self.assertLess(names.index('Validate and stage CORE reports'),
                         names.index('Check, build, compare, and record evidence'))
-        self.assertLess(names.index('Validate and stage CORE reports'),
-                        names.index('Run the R program and compare with official references'))
 
     def test_preview_omits_results_and_keeps_canonical_docs_untouched(self):
         docs = self.root / 'docs/studies'

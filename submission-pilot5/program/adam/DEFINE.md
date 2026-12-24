@@ -18,25 +18,19 @@ From the repository root:
 
 ```bash
 python -m pip install -r submission-pilot5/program/adam/python/requirements-define.txt
-
-git clone https://github.com/elong0527/yamaa.git .build/define-schema-source
-git -C .build/define-schema-source checkout --detach afbb8ce68d28d1f7978af1716241de9d511cd013
-
-python .github/scripts/generate_define.py submission-pilot5 \
-  --schemas .build/define-schema-source/rust/tests/schemas
+python .github/scripts/generate_define.py submission-pilot5
 ```
 
 The required engine changes came in
 [yamaa PR #4030](https://github.com/elong0527/yamaa/pull/4030), addressing
 issues #4028 and #4029, and were first released in yamaa 0.7.0; `requirements.txt`
-now pins yamaa 1.0.0; an older released engine cannot reproduce this
-metadata profile.
+pins yamaa 1.0.0.
 
 The command checks and runs the five specifications, saves the derived
 Parquet files, and compares every dataset with the original published data
 using the existing comparison policy. It then composes twice at the fixed
 reference creation instant, requires identical bytes, validates against the
-local CDISC 2.0 schema with network access disabled, and compares every
+CDISC 2.0 schema in `.github/schemas/cdisc/` with network access disabled, and compares every
 metadata field with the unchanged published XML.
 
 Outputs:

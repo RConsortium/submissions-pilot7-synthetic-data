@@ -50,27 +50,17 @@ Pilot 7 contributions to the derived datasets are licensed under the root
 
 ## Rebuild from a fresh clone
 
-Run from the repository root. Python 3.12+ and a C compiler are required.
-Install Rust 1.99.1 with `rustup toolchain install 1.99.1 --profile minimal`
-before the source installation. All pilot studies use the same exact yamaa
-source pin; requirements are under `program/adam/python/` for consistency
-with the other pilots. This revision includes the native US-ASCII ODM fix in
-[yamaa PR #4063](https://github.com/elong0527/yamaa/pull/4063).
+Run from the repository root with Python 3.12+:
 
 ```bash
 python3 -m venv .venv
-RUSTUP_TOOLCHAIN=1.99.1 .venv/bin/python -m pip install \
-  --config-settings build-args=--profile=dev \
-  -r cart-t/program/adam/python/requirements.txt
-git clone --filter=blob:none --no-checkout \
-  https://github.com/elong0527/yamaa.git .build/define-engine
-git -C .build/define-engine sparse-checkout set rust/tests/schemas
-git -C .build/define-engine checkout --detach \
-  afbb8ce68d28d1f7978af1716241de9d511cd013
+.venv/bin/python -m pip install -r cart-t/program/adam/python/requirements.txt
 .venv/bin/python cart-t/program/run.py
 .venv/bin/python -m unittest discover -s cart-t/program -p 'test_*.py' -v
 .venv/bin/python .github/scripts/validate_yamaa.py cart-t
 ```
+
+The requirements pin the yamaa release every study in this repository uses.
 
 No archived RDS, XPT or derived dataset is an input to a clinical derivation.
 Row counts and issue #98 metrics of the archived XPT are frozen in
@@ -81,9 +71,8 @@ XPT values/labels/widths, invalid Define-XML, missing artifact links, or failed
 source reconciliation. Clinical queries remain unresolved when these
 execution and integrity checks pass.
 
-The schema checkout follows the pilot studies' Define-XML validation workflow.
-No CDISC schema files are copied into this study. An existing checkout can be
-used by setting `YAMAA_XML_SCHEMAS` to its `rust/tests/schemas` directory.
+Define-XML is validated against the schemas in `.github/schemas/cdisc/`, which
+the pilot studies also use.
 
 Individual stages can be rerun in dependency order:
 
@@ -139,7 +128,6 @@ step reads the committed XML in place and never copies or rewrites it. The
 native yamaa reader handles its US-ASCII declaration directly. The native item
 Parquet is independent QC evidence; no SDTM specification reads it. Subject/site
 metadata mappings are checked independently against XML attributes.
-The same YAML can execute with the matching yamaa R host after preparation.
 
 The source XML and the yamaa SDTM/ADaM Parquet datasets are committed. XPT,
 Define-XML, the native item table and logs are ignored by Git. CI rebuilds all

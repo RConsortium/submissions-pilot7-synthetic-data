@@ -34,7 +34,7 @@ from resolve_specs import load_resolved  # noqa: E402
 
 def spec_facts(spec: Path) -> dict:
     """Facts of one spec, from its saved resolved spec (scripts/specs/resolve_specs.py)."""
-    s, record = load_resolved(spec)
+    s, layers, _, _ = load_resolved(spec)
     out_cols = s["output"]["columns"]
     carried = [c["name"] for c in s.get("columns", [])
                if c["name"] in out_cols and "_VO." in json.dumps(c.get("derivation"))]
@@ -45,7 +45,7 @@ def spec_facts(spec: Path) -> dict:
                           if "/adam/" in (v["path"] if isinstance(v, dict) else v)
                           or "<adam-dir>/" in (v["path"] if isinstance(v, dict) else v)}
                          - {"ADSL", spec.stem.upper()})
-    return {"layers": record["layers"], "output_columns": len(out_cols), "carried_columns": carried,
+    return {"layers": layers, "output_columns": len(out_cols), "carried_columns": carried,
             "adam_inputs": adam_inputs}
 
 

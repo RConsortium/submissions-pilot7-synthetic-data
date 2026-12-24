@@ -6,24 +6,19 @@ there is no separate submission specification set. The published reference
 remains unchanged under `spec/define/define-adam.xml` and uses Define-XML 1.0.0,
 ODM 1.2, and the draft ADaMRes analysis-results extension.
 
-The engine is pinned to the yamaa 1.0.0 release, tag `yamaa-v1.0.0` at commit
-`afbb8ce68d28d1f7978af1716241de9d511cd013`. It includes the Define-XML 2.0
-implementation of yamaa PR #4030. All published studies use this same
-revision.
-Use Python 3.12+ and the source checkout's pinned Rust toolchain, 1.99.1.
+`requirements.txt` pins the yamaa 1.0.0 release from PyPI, as every study does.
+Use Python 3.12+.
 
 Run from the repository root:
 
 ```bash
-python -m pip install --config-settings build-args=--profile=dev -r cdiscpilot01/program/adam/python/requirements-define.txt
-git clone https://github.com/elong0527/yamaa.git .build/define-engine
-git -C .build/define-engine checkout --detach afbb8ce68d28d1f7978af1716241de9d511cd013
-python .github/scripts/generate_define.py cdiscpilot01 --schemas .build/define-engine/rust/tests/schemas
+python -m pip install -r cdiscpilot01/program/adam/python/requirements-define.txt
+python .github/scripts/generate_define.py cdiscpilot01
 ```
 
 The command checks and derives the project, runs the existing strict official
 data comparison, composes XML twice with a fixed creation time, and validates
-it against the local CDISC 2.0 XSD. It writes:
+it against the CDISC 2.0 XSD in `.github/schemas/cdisc/`. It writes:
 
 - `cdiscpilot01/data/adam/define-yamaa.xml`: the generated document;
 - `.build/cdiscpilot01-define/comparison.html`: a readable comparison report;

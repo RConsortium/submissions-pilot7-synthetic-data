@@ -19,7 +19,7 @@ from study_dashboard.datasets import read_table
 from study_dashboard.summaries import review_counts, summary_cards
 from build_index_table import build_table
 
-PIN = "a" * 40
+PIN = "1.2.3"
 
 
 class PublicationTests(unittest.TestCase):
@@ -46,7 +46,7 @@ class PublicationTests(unittest.TestCase):
         self.write(".github/yamaa-studies.json", json.dumps(self.entries))
         self.write(
             "future-study/program/adam/python/requirements.txt",
-            f"git+https://github.com/elong0527/yamaa.git@{PIN}",
+            f"yamaa=={PIN}\n",
         )
         self.write(
             "future-study/spec/yamaa/project.yaml", "adam:\n  specs: [custom.yaml]\n"
@@ -71,8 +71,7 @@ columns:
                 "study": "future-study",
                 "repository_commit": "commit",
                 "status": "succeeded",
-                "yamaa_revision": PIN,
-                "yamaa_version": "1.0",
+                "yamaa_version": PIN,
                 "created_utc": "now",
                 "datasets": [
                     {

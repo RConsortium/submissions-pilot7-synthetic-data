@@ -18,7 +18,6 @@ from synthetic_evidence import artifact_inventory
 from resolved_specs import execution_project, process_study, specification_packet
 
 ROOT = Path(__file__).resolve().parents[2]
-ENGINE_PIN = 'afbb8ce68d28d1f7978af1716241de9d511cd013'
 
 
 def review_register(root, study, observations):
@@ -107,12 +106,10 @@ def validate(study, root=ROOT):
     report = {'schema_version':1,'study':study,'status':'failed',
               'created_utc':datetime.now(timezone.utc).isoformat(),
               'source_revision':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),
-              'yamaa_revision':ENGINE_PIN,'engine':yamaa.info(),
+              'engine':yamaa.info(),
               'validation_scope':'Development build, independent structural and transport checks; not regulatory or independent reference validation.',
               'packages':{n:importlib.metadata.version(n) for n in ['yamaa','polars','pyarrow','lxml','pyreadstat']}}
     try:
-        if '1.0' not in yamaa.info()['language_versions']:
-            raise ValueError('The installed yamaa does not support the required 1.0 language')
         process_study(root, study, check=True)
         inventory=stage(study,root)
         report['source_subjects']=inventory['subjects']

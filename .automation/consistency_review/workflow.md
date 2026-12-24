@@ -43,9 +43,8 @@ already reviews the same dataset, stop and report its link.
 
 Confirm `gh` is authenticated and the checkout is clean, then create
 `claude-bot/consistency-<study>-<dataset>` from current `origin/main` in an
-isolated worktree. Install the study's pinned engine and the documentation
-requirements in one isolated environment; the engine builds from source and
-needs Rust:
+isolated worktree. Install the study's yamaa release and the documentation
+requirements in one isolated environment:
 
 ```bash
 python3 -m venv .build/consistency-env

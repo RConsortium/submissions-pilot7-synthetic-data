@@ -32,8 +32,8 @@ from consistency_report import render
 from study_dashboard.config import reference_path, settings
 from study_dashboard.lineage import build_lineage, source_locations
 from study_dashboard.programs import ProgramSections, is_program, line_range
-from study_evidence import catalog, engine_revision, project_specs, reviewed_datasets
-from resolved_specs import specification_packet
+from study_evidence import catalog, engine_version, project_specs, reviewed_datasets
+from resolved_specs import process_study, specification_packet
 
 # polars, yamaa, lxml and the document readers are imported where they are
 # used, so the citation, finding and verdict logic stays testable with PyYAML.
@@ -1094,6 +1094,7 @@ def main():
     output = args.output or ROOT / ".build/verification" / args.study
     index = evidence_index(ROOT, args.study, metadata)
     write_sections(index, output / "sections")
+    process_study(ROOT, args.study, check=True)
     runs = yamaa.project(base / "spec/yamaa/project.yaml").run("adam")
     if runs.status != "succeeded":
         raise SystemExit(str(runs.issues.to_pylist()))
@@ -1121,7 +1122,7 @@ def main():
         "study": args.study,
         "revision": revision,
         "uncommitted_changes": uncommitted,
-        "yamaa_revision": engine_revision(ROOT, args.study),
+        "yamaa_version": engine_version(ROOT, args.study),
         "note": "Findings compare retained submission documents, the yamaa specification and data. They are not regulatory validation; each awaits a person's decision.",
         "rules": rules,
         "verdicts": VERDICTS,

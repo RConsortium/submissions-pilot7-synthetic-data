@@ -10,7 +10,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from study_evidence import catalog, engine_revision, project_specs
+from study_evidence import catalog, project_specs
 from study_artifacts import artifact_snapshot
 from study_define import check_define
 from resolved_specs import execution_project, process_study, specification_packet
@@ -38,8 +38,7 @@ def validate(study_name, entry, report):
         runner.relative_to(study.resolve())
         subprocess.run([sys.executable, str(runner)], cwd=ROOT, check=True)
         report['source_pipeline'] = True
-    report.update(yamaa_revision=engine_revision(ROOT, study_name),
-                  yamaa_version=yamaa.__version__)
+    report['yamaa_version'] = yamaa.__version__
     project = yamaa.project(execution_project(ROOT, study_name))
     check = project.check()
     print(check, flush=True)
@@ -109,7 +108,7 @@ def main():
     report = {
         'study': args.study, 'created_utc': datetime.now(timezone.utc).isoformat(),
         'repository_commit': os.environ.get('GITHUB_SHA'), 'status': 'failed',
-        'yamaa_revision': None, 'yamaa_version': None, 'datasets': [],
+        'yamaa_version': None, 'datasets': [],
     }
     try:
         validate(args.study, entries[args.study], report)
