@@ -1,5 +1,8 @@
 /** Measured development coverage and human review drafts for synthetic studies. */
 import { esc } from "./ui.js";
+import { browserStorage, createReviewDrafts, reviewLedger, reviewStatus } from "./review-drafts.js";
+import { mountReviewForm, reviewForm } from "./review-form.js";
+import { handOverReviews, ledgerView } from "./review-ledger.js";
 
 const quantity = (n) => Number(n).toLocaleString("en-US");
 const resource = (model, dataRoot, relative) =>
@@ -30,7 +33,7 @@ export function developmentReport(model, dataRoot) {
       ? `<p><strong>Measured evidence:</strong> ${quantity(e.count)} / ${quantity(e.denominator)} ${esc(e.unit)}; ${quantity(e.subject_count)} distinct subjects.${e.note ? ` ${esc(e.note)}` : ""}</p>${e.examples.length ? `<details><summary>Representative source / derived records (up to 10)</summary><pre>${esc(JSON.stringify(e.examples, null, 2))}</pre><p>The count above uses the full data, not this example list.</p></details>` : ""}`
       : "<p>Impact is not quantified for this documentation or data-availability finding.</p>";
     const quotes = f.citations.map((c) => `<blockquote><p>${esc(c.quote)}</p><footer><a href="${esc(`${documents.get(c.document).url}#page=${c.page}`)}">${esc(c.section)} - ${esc(documents.get(c.document).publisher)} PDF, page ${c.page}</a></footer></blockquote>`).join("");
-    return `<details class="synthetic-finding" id="finding-${esc(f.id)}" data-finding-id="${esc(f.id)}" data-kind="${esc(f.kind)}" data-search="${esc([f.id, f.title, f.summary, f.datasets.join(" ")].join(" ").toLowerCase())}"><summary><strong>${esc(f.id)}: ${esc(f.title)}</strong> ${badge(f.kind)} <span class="synthetic-open">Open - human review pending</span></summary><div class="synthetic-finding-body"><p>${esc(f.summary)}</p><p><strong>Datasets:</strong> ${esc(f.datasets.join(", "))}</p>${measured}${quotes}<p><strong>Proposed action:</strong> ${esc(f.proposed_action)}</p><label>Review decision draft<select data-review-choice="${esc(f.id)}"><option value="">Pending</option>${[...f.choices, "Needs more information", "Other - explain in notes"].map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}</select></label><label>Review notes<textarea rows="3" data-review-notes="${esc(f.id)}" aria-label="Notes for ${esc(f.id)}"></textarea></label></div></details>`;
+    return `<details class="synthetic-finding" id="finding-${esc(f.id)}" data-finding-id="${esc(f.id)}" data-kind="${esc(f.kind)}" data-search="${esc([f.id, f.title, f.summary, f.datasets.join(" ")].join(" ").toLowerCase())}"><summary><strong>${esc(f.id)}: ${esc(f.title)}</strong> ${badge(f.kind)} <span class="synthetic-open">Open - human review pending</span> <small class="human-review-status" data-development-review="${esc(f.id)}"></small></summary><div class="synthetic-finding-body"><p>${esc(f.summary)}</p><p><strong>Datasets:</strong> ${esc(f.datasets.join(", "))}</p>${measured}${quotes}<p><strong>Proposed action:</strong> ${esc(f.proposed_action)}</p><div data-review-form="${esc(f.id)}"></div></div></details>`;
   }).join("");
   return `<section class="synthetic-development" aria-label="Analysis development and findings"><h2 id="analysis-development">Analysis development</h2>
     <p>${badge("Build and independent file checks passed", "neutral")} ${badge("Human analysis review pending")}</p>
@@ -39,54 +42,64 @@ export function developmentReport(model, dataRoot) {
     <p class="synthetic-downloads"><a href="${esc(resource(model, dataRoot, d.package))}" download>Download study package</a> <a href="${esc(resource(model, dataRoot, d.report))}">Build evidence JSON</a> ${d.documents.map((doc) => `<a href="${esc(doc.url)}">${esc(doc.title)} (${esc(doc.publisher)})</a>`).join(" ")} <a href="${esc(resource(model, dataRoot, "define-sdtm.xml"))}">SDTM Define-XML</a> <a href="${esc(resource(model, dataRoot, "define-adam.xml"))}">ADaM Define-XML</a></p>
     ${cohort}<h2 id="analysis-coverage">Analysis coverage</h2>${coverage}
     <h2 id="review-findings">Findings for review</h2><p>${findings.length} open findings: ${counts("gap")} data/metadata gaps, ${counts("conflict")} measured conflicts, and ${counts("decision")} decisions. Agreement and resolution require human review.</p>
-    <div class="synthetic-review-controls"><label>Search findings<input type="search" data-findings-search placeholder="Endpoint, dataset, or finding"></label><label>Finding type<select data-findings-kind><option value="all">All</option><option value="gap">Gaps</option><option value="conflict">Conflicts</option><option value="decision">Decisions</option></select></label><button type="button" data-review-export>Export review draft</button></div>
-    <p class="report-foot">Draft choices and notes stay in this browser until exported. They do not change the source findings, resolve an issue, or approve the analysis.</p><p data-review-state role="status"></p>
+    <div class="synthetic-review-controls"><label>Search findings<input type="search" data-findings-search placeholder="Endpoint, dataset, or finding"></label><label>Finding type<select data-findings-kind><option value="all">All</option><option value="gap">Gaps</option><option value="conflict">Conflicts</option><option value="decision">Decisions</option></select></label></div>
+    <div class="review-ledger"></div>
+    <p class="report-foot">Open a finding for its evidence and record both decisions under Human Review. Drafts stay in this browser until you share them; they do not change the source findings, resolve an issue, or approve the analysis.</p>
     <div data-findings-list>${rows}</div><h2 id="derived-inventory">Built datasets</h2>${datasets}</section>`;
 }
 
-export function mountDevelopment(main, model) {
+/** The review model's view of a development finding, which spans datasets and cites its own evidence. */
+export function developmentIssues(model) {
+  return model.development.review.findings.map((f) => ({
+    id: f.id, label: f.id, dataset: "", variable: "", datasets: f.datasets, anchor: `finding-${f.id}`,
+    title: f.title, summary: f.summary, expected: "", observed: "", action: f.proposed_action,
+    critical_question: "Is this finding critical to the analysis?",
+    choices: f.choices.length ? [...f.choices, "Other - explain in Comments"] : [],
+    check_ids: [], trace: [], basis: [f.evidence || null, f.citations, f.choices, f.datasets],
+  }));
+}
+
+export function mountDevelopment(main, model, { drafts = createReviewDrafts(browserStorage()), comments = () => null } = {}) {
   if (model.development?.status !== "succeeded") return;
-  const storageKey = `pilot7-review:${model.id}:${model.revision}:${model.development.created_utc}`;
-  let draft = {};
-  try { draft = JSON.parse(localStorage.getItem(storageKey) || "{}"); } catch { /* Storage may be unavailable. */ }
-  for (const el of main.querySelectorAll("[data-review-choice], [data-review-notes]")) {
-    const id = el.dataset.reviewChoice || el.dataset.reviewNotes;
-    el.value = draft[id]?.[el.dataset.reviewChoice ? "choice" : "notes"] || "";
+  const issues = developmentIssues(model), report = { review: { checks: [] } },
+    findings = new Map([...main.querySelectorAll("[data-finding-id]")].map((el) => [el.dataset.findingId, el])),
+    search = main.querySelector("[data-findings-search]"), kind = main.querySelector("[data-findings-kind]"),
+    ledger = (listed) => reviewLedger(drafts, model.id, listed, report),
+    listed = () => issues.filter((issue) => !findings.get(issue.id).hidden);
+  function refresh() {
+    for (const issue of issues) {
+      const element = findings.get(issue.id).querySelector("[data-development-review]"), draft = drafts.load(model.id, issue, report);
+      element.dataset.reviewStatus = draft.status;
+      element.textContent = reviewStatus(draft);
+    }
+    main.querySelector(".review-ledger").outerHTML = ledgerView(ledger(listed()).counts, {
+      reviewed: ledger(issues).counts.reviewed, total: issues.length, id: "development-ledger", scope: "in this tab" });
   }
-  const filter = () => {
-    const search = main.querySelector("[data-findings-search]").value.trim().toLowerCase();
-    const kind = main.querySelector("[data-findings-kind]").value;
-    for (const el of main.querySelectorAll("[data-finding-id]"))
-      el.hidden = (kind !== "all" && el.dataset.kind !== kind) || !el.dataset.search.includes(search);
-  };
+  for (const issue of issues) {
+    const host = findings.get(issue.id).querySelector("[data-review-form]"), name = `review-${issue.id}`;
+    host.innerHTML = reviewForm(issue, drafts.load(model.id, issue, report), { comments: comments(), id: name, prefix: name });
+    mountReviewForm(host.firstElementChild, { model, issue, report, drafts, comments, changed: refresh });
+  }
+  refresh();
   main.oninput = main.onchange = (event) => {
-    if (event.target.matches("[data-findings-search], [data-findings-kind]")) { filter(); return; }
-    const id = event.target.dataset.reviewChoice || event.target.dataset.reviewNotes;
-    if (!id) return;
-    draft[id] ||= {};
-    draft[id][event.target.dataset.reviewChoice ? "choice" : "notes"] = event.target.value;
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(draft));
-      main.querySelector("[data-review-state]").textContent = "Review draft saved in this browser.";
-    } catch { main.querySelector("[data-review-state]").textContent = "Browser storage is unavailable. Export this draft before leaving."; }
+    if (event.target !== search && event.target !== kind) return;
+    const text = search.value.trim().toLowerCase();
+    for (const el of findings.values())
+      el.hidden = (kind.value !== "all" && el.dataset.kind !== kind.value) || !el.dataset.search.includes(text);
+    refresh();
   };
   main.onclick = (event) => {
     const target = event.target.closest("a[href^='#finding-']");
     if (target) {
       const finding = main.querySelector(target.getAttribute("href"));
-      if (finding) { finding.hidden = false; finding.open = true; }
+      if (finding) { finding.hidden = false; finding.open = true; refresh(); }
     }
-    if (!event.target.closest("[data-review-export]")) return;
-    const payload = { schema_version: 1, study: model.id, revision: model.revision,
-      build_created_utc: model.development.created_utc,
-      state: "human_review_draft_not_applied", exported_utc: new Date().toISOString(), decisions: draft };
-    const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
-    const anchor = document.createElement("a");
-    anchor.href = url; anchor.download = `${model.id}-review-draft.json`; anchor.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    const how = event.target.closest("[data-review-ledger]")?.dataset.reviewLedger;
+    if (!how) return;
+    const listing = ["Analysis development", search.value.trim() && `search "${search.value.trim()}"`,
+      kind.value !== "all" && `type ${kind.value}`].filter(Boolean).join(", ");
+    return handOverReviews(how, { model, ...ledger(listed()), listing, strip: main.querySelector(".review-ledger"), name: "analysis-review" });
   };
-  if (location.hash.startsWith("#finding-")) {
-    const finding = [...main.querySelectorAll("[data-finding-id]")].find((el) => `#${el.id}` === location.hash);
-    if (finding) { finding.open = true; finding.scrollIntoView(); }
-  }
+  const linked = location.hash.startsWith("#finding-") && findings.get(location.hash.slice("#finding-".length));
+  if (linked) { linked.open = true; linked.scrollIntoView(); }
 }

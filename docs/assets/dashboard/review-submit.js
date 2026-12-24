@@ -1,5 +1,5 @@
 /** A reviewer publishes through GitHub's own discussion composer; the static site holds no credentials. */
-import { reviewComment } from "./review-comment.js";
+import { findingName, reviewComment } from "./review-comment.js";
 
 // GitHub documents no limit for prefilled links; browsers and proxies reject very long ones, so stay below 8 KB.
 export const LINK_LIMIT = 8000;
@@ -16,8 +16,7 @@ export function reviewDestination(config) {
 }
 
 export function reviewTitle(model, issue) {
-  const variable = issue.dataset + (issue.variable ? "." + issue.variable : "");
-  const title = `Review: ${model.id} ${variable} - ${issue.title}`;
+  const title = `Review: ${model.id} ${findingName(issue)} - ${issue.title}`;
   return title.length > TITLE_LIMIT ? title.slice(0, TITLE_LIMIT - 3).trimEnd() + "..." : title;
 }
 

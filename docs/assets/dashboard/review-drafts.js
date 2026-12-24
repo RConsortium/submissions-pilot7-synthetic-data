@@ -19,10 +19,20 @@ export const SIDES = {
 /** How a completed assessment left this browser; the dashboard never confirms publication. */
 export const SHARED = { github: "Opened in GitHub composer", clipboard: "Copied for GitHub" };
 
+/** The reviewer's own browser storage, or one that reports itself unavailable. */
+export function browserStorage() {
+  try { return window.localStorage; }
+  catch { return { getItem() { throw Error("Storage unavailable"); }, setItem() { throw Error("Storage unavailable"); } }; }
+}
+
 export function draftLabel(draft) {
   if (draft.status === "reviewed") return SHARED[draft.shared] || "Saved locally";
   return draft.status === "draft" ? "Draft" : "Not reviewed";
 }
+
+/** The reviewer's own status beside a finding; empty until they start. */
+export const reviewStatus = (draft) =>
+  draft.status === "unreviewed" ? "" : `Your review: ${draftLabel(draft)}${draft.stale ? " (evidence changed)" : ""}`;
 
 /** Counts a listing can state about the reviewer's own work, with each issue's draft. */
 export function reviewLedger(drafts, study, issues, report) {
@@ -52,6 +62,8 @@ export function evidenceSignature(issue, report) {
     checks.map((c) => [c.id, c.basis]).sort(),
     issue.trace.map((t) => [t.evidence_id, t.role]).sort(),
     report.trace_examples?.[`${issue.dataset}.${issue.variable}`] || null,
+    // Findings without checks carry their own evidence; others keep their existing signature.
+    ...(issue.basis ? [issue.basis] : []),
   ]);
 }
 
@@ -76,6 +88,7 @@ export function createReviewDrafts(storage) {
       schema_version: 1, signature, agreement, criticality,
       comment: typeof raw.comment === "string" ? raw.comment.slice(0, 10000) : "",
       side: Object.hasOwn(SIDES, raw.side) ? raw.side : "",
+      option: issue.choices?.includes(raw.option) ? raw.option : "",
       status,
       shared: status === "reviewed" && Object.hasOwn(SHARED, raw.shared) ? raw.shared : "",
       updated_at: typeof raw.updated_at === "string" ? raw.updated_at : "",
@@ -93,6 +106,7 @@ export function createReviewDrafts(storage) {
       criticality: Object.hasOwn(CRITICALITIES, input.criticality) ? input.criticality : "",
       comment: String(input.comment || "").slice(0, 10000),
       side: Object.hasOwn(SIDES, input.side) ? input.side : "",
+      option: issue.choices?.includes(input.option) ? input.option : "",
       status: complete ? "reviewed" : "draft",
       shared: complete && Object.hasOwn(SHARED, input.shared) ? input.shared : "",
       updated_at: new Date().toISOString(),

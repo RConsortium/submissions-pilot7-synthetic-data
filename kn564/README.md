@@ -32,8 +32,8 @@ coverage is checked using the SAP day window, not source nominal labels.
 Primary endpoint flags remain missing and `APPRFL=N`. A successful build
 is not an independent reference match, regulatory validation, or human sign-off.
 
-The dashboard exports human review drafts without marking findings resolved.
-Apply approved specification/data changes and rerun before relying on an export.
+Reviewers record and share their assessments in the dashboard. A review does not
+resolve a finding; apply approved specification/data changes and rebuild the study.
 
 ## License and data use
 

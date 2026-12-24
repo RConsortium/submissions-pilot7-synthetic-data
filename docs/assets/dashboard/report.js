@@ -11,6 +11,7 @@ import {
   readReview,
 } from "./issues.js";
 import { reviewLedger } from "./review-drafts.js";
+import { ledgerView } from "./review-ledger.js";
 
 export const consistencyFindings = (report) => readReview(report).issues;
 const KINDS = [
@@ -147,11 +148,9 @@ export function createReport(ctx) {
   /** What this reviewer has done with the listed findings, and the way to hand it over. */
   function ledgerStrip() {
     if (!ctx.drafts) return "";
-    const { counts } = ledger(),
-      parts = [`${counts.reviewed} with both decisions`, `${counts.drafts} draft${counts.drafts === 1 ? "" : "s"}`];
-    if (counts.shared) parts.push(`${counts.shared} opened in GitHub or copied`);
-    if (counts.stale) parts.push(`${counts.stale} with changed evidence`);
-    return `<div id="review-ledger" class="review-ledger" role="group" aria-label="Your reviews"><span class="field-label">Your reviews</span><strong>${reviewLedger(ctx.drafts, ctx.model.id, allFindings(), ctx.report).counts.reviewed} of ${allFindings().length} reviewed in this study</strong> <span>(${counts.started} of ${counts.listed} listed started)</span>${counts.started ? ` <span class="ledger-detail">(${parts.join("; ")})</span>` : ""}<span class="ledger-actions"><button type="button" class="text-link" data-review-ledger="copy" ${counts.started ? "" : "disabled"}>Copy your reviews</button><button type="button" class="text-link" data-review-ledger="download" ${counts.started ? "" : "disabled"}>Download your reviews</button></span><span class="ledger-feedback" role="status" aria-live="polite"></span></div>`;
+    const total = allFindings();
+    return ledgerView(ledger().counts, { total: total.length,
+      reviewed: reviewLedger(ctx.drafts, ctx.model.id, total, ctx.report).counts.reviewed });
   }
   /** Assessment limits remain visible without adding findings or measured impact. */
   function coverageGaps() {
