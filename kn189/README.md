@@ -32,3 +32,11 @@ versions, baseline convention, safety rules, and strata remain review decisions.
 
 The dashboard can export a human review draft. Exported notes do not update
 the register or datasets until reviewed changes are applied and the study is rebuilt.
+
+## License and data use
+
+The simulated ODM archive and every dataset derived from it, committed or
+built, are licensed under the [MIT License](LICENSE). Keep that notice with any
+copy of the data. Please also say that the data are simulated. The protocol and
+SAP copies in `spec/source/` are excluded. See
+[LICENSING.md](../LICENSING.md#simulated-study-data) for scope.

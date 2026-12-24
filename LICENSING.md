@@ -16,14 +16,14 @@ folders, data archives, and data-bearing outputs in `tlf/`, `log/`, or archived
 study output folders. Copied study documents, reference metadata (including
 Define-XML and imported spreadsheets), and extracts from third-party sources
 are also excluded. Original code in a study folder remains covered by MIT.
-The only exception is the CAR-T data, which carry their own MIT data notice;
-see [CAR-T OpenClinica data](#car-t-openclinica-data).
+Two groups of data are the exceptions. They carry their own MIT notices:
 
-The independently simulated data identified in the root README (including
-`kn189/`, `kn564/`, and `.archieve/CWMM-LAA1/`) are excluded from the root MIT
-grant too. This does not classify them as CDISC pilot data or impose CDISC
-terms on them. A separate, explicit data license or permission is needed to
-establish reuse rights where no existing data license applies.
+- the CAR-T data; see [CAR-T OpenClinica data](#car-t-openclinica-data);
+- the simulated data in `kn189/`, `kn564/`, and the archived studies in
+  `.archieve/`; see [Simulated study data](#simulated-study-data).
+
+A separate, explicit data license or permission is needed to establish reuse
+rights where no existing data license applies.
 
 ## CDISC pilot data and reference material
 
@@ -87,6 +87,52 @@ OpenClinica notice and the root MIT notice, for example by copying
 The derived datasets are a review draft, not submission-ready data, and have
 no independent reference or human statistical sign-off. This section records
 the project's reading of the OpenClinica notice; it is not legal advice.
+
+## Simulated study data
+
+The data of the seven simulated studies are licensed under MIT. Each folder has
+its own notice:
+
+| Study | Notice | Data covered | Excluded |
+| --- | --- | --- | --- |
+| KN189 | [`kn189/LICENSE`](kn189/LICENSE) | ODM archive in `kn189/data/odm/` and everything derived from it | `kn189/spec/source/` |
+| KN564 | [`kn564/LICENSE`](kn564/LICENSE) | ODM archive in `kn564/data/odm/` and everything derived from it | `kn564/spec/source/` |
+| CWMM-LAA1 | [`.archieve/CWMM-LAA1/LICENSE`](.archieve/CWMM-LAA1/LICENSE) | `.archieve/CWMM-LAA1/output/` | `.archieve/CWMM-LAA1/data-raw/` |
+| EIDD-2801 | [`.archieve/EIDD-2801/LICENSE`](.archieve/EIDD-2801/LICENSE) | Data the pipeline generates | `.archieve/EIDD-2801/edc/crf_json/` |
+| ARA06 | [`.archieve/ara06/LICENSE`](.archieve/ara06/LICENSE) | Data the pipeline generates | `.archieve/ara06/edc/metadata/intake/` |
+| CATH | [`.archieve/cath/LICENSE`](.archieve/cath/LICENSE) | `.archieve/cath/odm/odm.xml` and data the pipeline generates | `.archieve/cath/edc/metadata/intake/` |
+| RAVE | [`.archieve/rave/LICENSE`](.archieve/rave/LICENSE) | Data the pipeline generates | `.archieve/rave/edc/metadata/intake/` |
+
+"Everything derived from it" covers the SDTM and ADaM datasets, whether
+committed or produced by a build (Parquet, XPT, Define-XML), including the
+copies in the study ZIP files on the project website. Those ZIP files also hold
+the excluded protocol and SAP copies. "Data the pipeline generates" covers the
+raw forms, SDTM, ADaM and TLF outputs of the archived code, including copies in
+Git history. When redistributing the data, keep the study's `LICENSE` with them.
+
+EIDD-2801 has its own simulator. The other data were generated with the
+[clinical-trial-ipd-sim](https://github.com/RConsortium/pharma-skills/tree/main/clinical-trial-ipd-sim)
+skill. None are records of participants in the original trials (NCT02578680,
+NCT03142334, NCT06230523, NCT04392219, NCT00837434, NCT00789880, NCT00104299).
+Say that the data are simulated when you publish or share them. This is a
+request, not a license condition.
+
+The skill is MIT-licensed, Copyright (c) 2026 Keiji AI, Erick Scott, Joshua
+Chen. The `index.html` in the KN189 and KN564 archives is built from its page
+template, and `.archieve/cath/odm/DAG.md` shares text with its CATH example, so
+those three notices also carry that copyright line.
+
+The MIT grant does not cover:
+
+- anything in the Excluded column: protocol and SAP copies, the vendored
+  EIDD-2801 CRF templates, trial registry records, published results, and the
+  journal appendix in the RAVE folder;
+- text quoted from those sources elsewhere, such as in `spec/review/`,
+  `DAG.md` or `CRF_spec.md`;
+- rights of others in terminologies and instruments that the data name, such
+  as MedDRA, CTCAE, EORTC QLQ-C30, EQ-5D, FKSI-DRS, HAQ-DI and BVAS/WG.
+
+This section records the project's reading; it is not legal advice.
 
 ## PHMPT reproduction
 
