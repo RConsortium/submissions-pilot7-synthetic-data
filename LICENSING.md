@@ -35,9 +35,9 @@ pilots that use the same study. They are not relicensed under MIT:
 
 | Study | Data and imported references | Source |
 | --- | --- | --- |
-| CDISC Pilot 01 | `cdiscpilot01/data/`, `cdiscpilot01/spec/define/` | [CDISC pilot repository](https://github.com/cdisc-org/sdtm-adam-pilot-project) |
-| Submission Pilot 3 | `submission-pilot3/data/`, `submission-pilot3/spec/define/` | [Development repository](https://github.com/RConsortium/submissions-pilot3-adam/tree/main/submission), [submission package](https://github.com/RConsortium/submissions-pilot3-adam-to-fda) |
-| Submission Pilot 5 | `submission-pilot5/data/`, `submission-pilot5/spec/define/` | [Dataset-JSON submission package](https://github.com/RConsortium/submissions-pilot5-datasetjson/tree/main/pilot5-submission) |
+| CDISC Pilot 01 | `cdiscpilot01/data/`, `cdiscpilot01/spec/define/`, `cdiscpilot01/spec/source/` | [CDISC pilot repository](https://github.com/cdisc-org/sdtm-adam-pilot-project); the SAP and `programs/pilot6/` come from the [Pilot 6 repository](https://github.com/RConsortium/submissions-pilot6-adams-tlfs) |
+| Submission Pilot 3 | `submission-pilot3/data/`, `submission-pilot3/spec/define/`, `submission-pilot3/spec/source/` | [Development repository](https://github.com/RConsortium/submissions-pilot3-adam/tree/main/submission), [submission package](https://github.com/RConsortium/submissions-pilot3-adam-to-fda) |
+| Submission Pilot 5 | `submission-pilot5/data/`, `submission-pilot5/spec/define/`, `submission-pilot5/spec/source/` | [Dataset-JSON submission package](https://github.com/RConsortium/submissions-pilot5-datasetjson/tree/main/pilot5-submission); `spec/source/` comes from the [FDA submission package](https://github.com/RConsortium/submissions-pilot5-datasetjson-to-fda) |
 | Submission Pilot 6 | `submission-pilot6/data/`, `submission-pilot6/spec/define/`, `submission-pilot6/spec/pilot6-specs.xlsx` | [Pilot 6 repository](https://github.com/RConsortium/submissions-pilot6-adams-tlfs); SDTM and ADaM data are staged from its DVC snapshot |
 | Archived CDISC references | Formerly `.archieve/cdiscpilot1_simulation/reference/`; retained only in Git history at [`d65c7cb`](https://github.com/RConsortium/submissions-pilot7-synthetic-data/tree/d65c7cb350fdf0bc10fafcaac98bbfa50027278b/.archieve/cdiscpilot1_simulation/reference) | CDISC Pilot 01 study report and extracted tables and figures |
 
@@ -90,14 +90,13 @@ the project's reading of the OpenClinica notice; it is not legal advice.
 
 ## Simulated study data
 
-The data of the seven simulated studies are licensed under MIT. Each folder has
-its own notice:
+The data of the simulated studies are licensed under MIT. Each folder has its
+own notice:
 
 | Study | Notice | Data covered | Excluded |
 | --- | --- | --- | --- |
 | KN189 | [`kn189/LICENSE`](kn189/LICENSE) | ODM archive in `kn189/data/odm/` and everything derived from it | `kn189/spec/source/` |
 | KN564 | [`kn564/LICENSE`](kn564/LICENSE) | ODM archive in `kn564/data/odm/` and everything derived from it | `kn564/spec/source/` |
-| CWMM-LAA1 | [`.archieve/CWMM-LAA1/LICENSE`](.archieve/CWMM-LAA1/LICENSE) | `.archieve/CWMM-LAA1/output/` | `.archieve/CWMM-LAA1/data-raw/` |
 | EIDD-2801 | [`.archieve/EIDD-2801/LICENSE`](.archieve/EIDD-2801/LICENSE) | Data the pipeline generates | `.archieve/EIDD-2801/edc/crf_json/` |
 | ARA06 | [`.archieve/ara06/LICENSE`](.archieve/ara06/LICENSE) | Data the pipeline generates | `.archieve/ara06/edc/metadata/intake/` |
 | CATH | [`.archieve/cath/LICENSE`](.archieve/cath/LICENSE) | `.archieve/cath/odm/odm.xml` and data the pipeline generates | `.archieve/cath/edc/metadata/intake/` |
@@ -109,6 +108,12 @@ copies in the study ZIP files on the project website. Those ZIP files also hold
 the excluded protocol and SAP copies. "Data the pipeline generates" covers the
 raw forms, SDTM, ADaM and TLF outputs of the archived code, including copies in
 Git history. When redistributing the data, keep the study's `LICENSE` with them.
+
+The archived CWMM-LAA1 simulation, as it stands in Git history at
+[`195722c`](https://github.com/RConsortium/submissions-pilot7-synthetic-data/tree/195722c091f64880d48c139f95fb06df918c86ac/.archieve/CWMM-LAA1),
+has no notice of its own. Its simulated data in `output/` are licensed under the
+same MIT terms; the published trial facts and results in `data-raw/` are excluded.
+When redistributing its data, keep the root [LICENSE](LICENSE) with them.
 
 EIDD-2801 has its own simulator. The other data were generated with the
 [clinical-trial-ipd-sim](https://github.com/RConsortium/pharma-skills/tree/main/clinical-trial-ipd-sim)
@@ -124,9 +129,9 @@ those three notices also carry that copyright line.
 
 The MIT grant does not cover:
 
-- anything in the Excluded column: protocol and SAP copies, the vendored
-  EIDD-2801 CRF templates, trial registry records, published results, and the
-  journal appendix in the RAVE folder;
+- anything in the Excluded column, and CWMM-LAA1 `data-raw/`: protocol and SAP
+  copies, the vendored EIDD-2801 CRF templates, trial registry records,
+  published results, and the journal appendix in the RAVE folder;
 - text quoted from those sources elsewhere, such as in `spec/review/`,
   `DAG.md` or `CRF_spec.md`;
 - rights of others in terminologies and instruments that the data name, such
@@ -167,7 +172,30 @@ legal advice.
   Their original copyright and license notices are preserved. Pilot 5 reuses
   the identical retained Pilot 3 stylesheets; each manifest records the
   corresponding upstream source. These imported files are not original Pilot 7
-  code and are not relicensed by the root license.
+  code and are not relicensed by the root license. `define2-0-0.xsl` carries its
+  own MIT notice, Copyright (c) 2013-2018 Lex Jansen.
+- The ADaM programs in each pilot's `spec/source/programs/` are unchanged copies,
+  kept as evidence for derivation reviews. Pilot 7 does not run them. They are not
+  original Pilot 7 code and are not relicensed under MIT. Each study's
+  `spec/source/manifest.json` pins their source:
+  - `submission-pilot3/spec/source/programs/`: the submission package publishes no
+    license; the [Pilot 3 development repository](https://github.com/RConsortium/submissions-pilot3-adam)
+    publishes the same files under GPL-3.0.
+  - `submission-pilot5/spec/source/programs/`: from the [Pilot 5 FDA submission
+    package](https://github.com/RConsortium/submissions-pilot5-datasetjson-to-fda),
+    under GPL-3.0.
+  - `cdiscpilot01/spec/source/programs/pilot6/`: from the Pilot 6 repository, which
+    publishes no license.
+  - `cdiscpilot01/spec/source/programs/adae.sas`: from the CDISC pilot repository,
+    under [CDISC's terms](#cdisc-pilot-data-and-reference-material).
+
+  Keep [LICENSE-GPL-3.0.txt](LICENSE-GPL-3.0.txt) with any copy of the Pilot 3 or
+  Pilot 5 programs.
+- `.github/schemas/cdisc/` holds unchanged CDISC Define-XML schemas under their own
+  [MIT notice](.github/schemas/cdisc/LICENSE).
+- `docs/overrides/partials/header.html` is adapted from [MkDocs
+  Material](https://github.com/squidfunk/mkdocs-material), Copyright (c) 2016-2025
+  Martin Donath, MIT License. The file retains that notice in full.
 - The earlier CAR-T R implementation, formerly `.archieve/cart-t/`, remains in
   Git history at [`c46bbef`](https://github.com/RConsortium/submissions-pilot7-synthetic-data/tree/c46bbefcf00c6f9af9d1cc9b25ec5827a4315ff2/.archieve/cart-t) under its
   OpenClinica MIT notice. Removing it from the tree does not change that license
