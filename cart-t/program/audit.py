@@ -129,7 +129,7 @@ def audit():
                 query("unmapped_source_code", domain, column["name"], len(unmapped),
                       f"A present source value in {field} has no approved mapping. It remains in the raw source and is not silently assigned a clinical code.",
                       sample=[r["USUBJID"] for r in unmapped[:5]])
-        # In historical metadata these requirements are declarations, not
+        # In reproduced metadata these requirements are declarations, not
         # runtime assertions. Audit every declared mandatory column explicitly.
         for column in spec["columns"]:
             name = column["name"]

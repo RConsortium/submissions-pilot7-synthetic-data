@@ -68,7 +68,7 @@ def run_section(section):
 def export_xpt(path, spec):
     """Write incomplete review data without certifying its CDISC conformance.
 
-    yamaa intentionally refuses native transport for historical metadata.
+    yamaa intentionally refuses native transport for reproduced metadata.
     pyreadstat writes the review XPT, with the same labels and date formats.
     Every cell and label is read back; conversion failures stop the pipeline.
     """
@@ -144,5 +144,5 @@ def export_definitions():
                 raise ValueError(f"Define-XML has a missing local artifact: {href}")
         records.append({"section": section, "path": str(definition.relative_to(STUDY)),
                         "version": "2.0.0", "xsd": "passed", "links": "passed",
-                        "metadata_mode": "historical", "reference_comparison": "unavailable"})
+                        "metadata_mode": "reproduced", "reference_comparison": "unavailable"})
     return records

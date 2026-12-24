@@ -29,6 +29,14 @@ EXPECTED_NAMES = {"adqsnipx": "adqsnpix"}
 ABS_TOL = 1e-10
 
 
+def _check_specs():
+    """Refuse saved resolved specifications that no longer match their layers."""
+    sys.path.insert(0, str(STUDY.parent / ".github/scripts"))
+    from resolved_specs import process_study
+
+    process_study(STUDY.parent, STUDY.name, check=True)
+
+
 def _spec_labels(spec):
     """Labels the saved resolved specification declares."""
     sys.path.insert(0, str(STUDY.parent / ".github/scripts"))
@@ -119,6 +127,7 @@ def compare(ds: str) -> bool:
 
 def main() -> None:
     only = [d.lower() for d in sys.argv[1:]] or DATASETS
+    _check_specs()
     all_ok = True
     for ds in only:
         if ds not in DATASETS:

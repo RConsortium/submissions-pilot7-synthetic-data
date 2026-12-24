@@ -38,8 +38,7 @@ export function defineComparisonView(model, resource) {
     return `<div class="overview-table define-differences" role="region" aria-label="Define-XML metadata differences" tabindex="0">
       <table class="review-table"><thead><tr><th scope="col">Metadata path</th>
         <th scope="col">Original</th><th scope="col">yamaa-generated</th></tr></thead>
-      <tbody>${differences.map((d) => `<tr><th scope="row"><code>${esc(d.path)}</code>
-        ${d.known_gap?.reason ? `<p>${esc(d.known_gap.reason)}</p>` : ""}</th>
+      <tbody>${differences.map((d) => `<tr><th scope="row"><code>${esc(d.path)}</code></th>
         <td><pre>${d.reference_present === false ? "Not present" : value(d.reference)}</pre></td>
         <td><pre>${d.candidate_present === false ? "Not present" : value(d.candidate)}</pre></td></tr>`).join("")}
       </tbody></table></div>`;

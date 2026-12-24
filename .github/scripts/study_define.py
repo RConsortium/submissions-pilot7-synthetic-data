@@ -92,8 +92,7 @@ def check_define(root, study, project):
             "comparison_completed", "comparable_metadata_equal",
             "reference_define_version", "candidate_define_version",
             "full_reference_reproduced", "coverage", "field_counts",
-            "differences", "unexpected_differences", "known_gap_difference_count",
-            "unresolved", "mapping_policy",
+            "differences", "unresolved", "mapping_policy",
         )}
         comparison["metadata_equivalent"] = False
         comparison["unsupported"] = [

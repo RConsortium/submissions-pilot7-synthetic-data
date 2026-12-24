@@ -74,6 +74,14 @@ def _labels(source):
     return {}
 
 
+def _check_specs():
+    """Refuse saved resolved specifications that no longer match their layers."""
+    sys.path.insert(0, str(STUDY.parent / ".github/scripts"))
+    from resolved_specs import process_study
+
+    process_study(STUDY.parent, STUDY.name, check=True)
+
+
 def _spec_labels(spec):
     """Labels the saved resolved specification declares."""
     sys.path.insert(0, str(STUDY.parent / ".github/scripts"))
@@ -190,6 +198,7 @@ def main():
     if unknown:
         sys.exit(f"unknown datasets: {unknown} (choose from {list(DATASETS)})")
 
+    _check_specs()
     derived = Path(args.data_root) / "adam"
     missing = [
         DATASETS[d][0] for d in selected if not (derived / DATASETS[d][0]).exists()

@@ -9,7 +9,7 @@ The definitions use the native yamaa reproduced profile, Define-XML 2.0,
 and `context: Other`. They declare the archived study's target SDTMIG 3.3 /
 ADaMIG 1.3 metadata and are **not a data-conformance certification**.
 Required-but-missing data are reported separately in the review queries.
-Native historical composition does not publish transport; ReadStat writes
+The reproduced profile does not publish transport; ReadStat writes
 the separate review XPT files and checks every value, label and width.
 
 The full runner checks both definitions with lxml against

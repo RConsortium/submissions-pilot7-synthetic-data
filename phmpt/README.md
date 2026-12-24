@@ -102,9 +102,9 @@ allows; the publication gate checks it on each pull request.
    (`scripts/site/publish.py`). A difference with a known cause goes in
    `results/differences.yaml` first.
 4. Before pushing, from the repository root:
-   `python3 .github/scripts/check_phmpt_bundle.py .` and
-   `python3 phmpt/scripts/site/publish.py --check`. With fetched inputs, add
-   `--source phmpt` to the gate: it then also compares your text with the
+   `python3 .github/scripts/check_phmpt_bundle.py .` and, with the kit's venv
+   active, `python phmpt/scripts/site/publish.py --check`. With fetched inputs,
+   add `--source phmpt` to the gate: it then also compares your text with the
    sponsor programs (`python scripts/reproduce.py fetch --programs`), the
    received defines and the DMs, as CI does. To run the gate on every push:
    `git config core.hooksPath .github/hooks`.

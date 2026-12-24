@@ -17,15 +17,5 @@ the linked SDTM/ADSL producer. Study-specific derivations stay explicit.
 The export and audit programs use the engine's resolved specification;
 they do not expand inheritance or interpret clinical YAML themselves.
 
-The engine's equivalent R call is:
-
-```r
-library(yamaa) # install the same pinned source revision as the Python host
-project <- yamaa_project("cart-t/spec/yamaa/project.yaml")
-project$run("adam")$save()
-```
-
-The complete preparation/export/audit driver is Python. The R call above
-is an alternative ADaM execution entry point after preparation/SDTM, not
-a separately qualified full R pipeline. Use the Python full runner to
-refresh datasets, Define-XML and quality evidence.
+Use the full runner, `cart-t/program/run.py`, to refresh datasets,
+Define-XML and quality evidence.
