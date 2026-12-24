@@ -1,9 +1,10 @@
 # KN564 synthetic analysis development
 
 The source is the unchanged 994-subject ODM archive in `data/odm/`.
-The uploaded MMD archives retain protocol 564-04 (13-Oct-2020) and the appended
-supplemental SAP (22-Dec-2020) for NCT03142334. Both archives contain the same
-combined document.
+The protocol and SAP are one combined document: protocol 564-04 (13-Oct-2020)
+and the appended supplemental SAP (22-Dec-2020) of NCT03142334. Read the
+[PDF on ClinicalTrials.gov](https://cdn.clinicaltrials.gov/large-docs/34/NCT03142334/Prot_SAP_000.pdf);
+no copy is kept here.
 
 Install Python 3.12+ and the pinned dependencies, then run from the
 repository root:

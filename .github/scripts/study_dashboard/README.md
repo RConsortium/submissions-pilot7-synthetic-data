@@ -75,6 +75,11 @@ independently checks keys, subject coverage, every XPT cell and the retained
 CDISC Define-XML XSD. The report binds all inputs, specifications and outputs
 to their bytes; missing, stale or failed required evidence blocks publication.
 `synthetic_evidence.py --stage <study>` transfers exact files between CI jobs.
+Their protocol and SAP are linked, not copied: `external_documents` in
+`<study>/spec/source/manifest.json` declares the ClinicalTrials.gov PDF, and each
+citation in `findings.json` names it with a PDF page. The build checks that the
+document and page exist; `python .github/scripts/check_protocol_quotes.py`
+downloads the PDFs and compares the quoted text.
 The frontend `synthetic-development.js` renders coverage and unresolved findings
 and exports browser-local human review drafts without applying them.
 After validating both synthetic studies, `python .github/scripts/export_synthetic_review.py`

@@ -311,12 +311,6 @@ def materials(root, study, target, metadata, only_paths=None):
             continue
         if path.suffix.lower() == ".pdf":
             record.update(view=record["original"], view_label="Original PDF")
-        elif path.suffix.lower() == '.mmd':
-            view = original.with_name(original.name + '.html')
-            view.write_text(document_html(path.name,
-                '<p>Retained protocol/SAP conversion. Verify against the publisher PDF.</p><pre>'
-                + html.escape(path.read_text()) + '</pre>'), encoding='ascii', errors='xmlcharrefreplace')
-            record.update(view=view.relative_to(target).as_posix(), view_label='Retained protocol/SAP')
         elif path.suffix.lower() == ".xlsx":
             body, record["sections"] = workbook_body(path)
             view = original.with_name(original.name + ".table.html")

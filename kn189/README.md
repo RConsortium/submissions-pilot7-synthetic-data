@@ -1,8 +1,10 @@
 # KN189 synthetic analysis development
 
 The source is the unchanged 616-subject ODM archive in `data/odm/`.
-The uploaded MMD archives retain protocol amendment 189-12 (31-May-2022)
-for NCT02578680. Both uploaded archives contain the same combined protocol/SAP.
+The protocol and SAP are one combined document, amendment 189-12
+(31-May-2022) of NCT02578680. Read the
+[PDF on ClinicalTrials.gov](https://cdn.clinicaltrials.gov/large-docs/80/NCT02578680/Prot_SAP_001.pdf);
+no copy is kept here.
 
 Install Python 3.12+ and the pinned dependencies, then run from the
 repository root:
