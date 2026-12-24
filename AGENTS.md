@@ -14,7 +14,6 @@ Keep explanations short, concrete, and easy to follow.
 - `.github/scripts/` contains validation, comparison, and documentation tools.
 - `.github/workflows/` contains CI and website deployment workflows.
 - `.automation/` contains scheduled triage and weekly update prompts.
-- `.archieve/` contains historical studies retained for reference.
 
 ## Working rules
 
