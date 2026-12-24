@@ -190,8 +190,8 @@ def define_row(study: str, cut: str) -> dict:
 
 
 def yamaa_release() -> dict:
-    """The yamaa release in yamaa.lock: its version and the commit of its tag (7 characters, as the
-    pages show it)."""
+    """The yamaa release in yamaa.lock: its version and the commit it was built from (7 characters,
+    as the pages show it)."""
     lock = dict(line.split(":", 1) for line in (ROOT / "yamaa.lock").read_text().splitlines()
                 if line and not line.startswith("#"))
     return {"version": lock["version"].strip(), "commit": lock["commit"].strip()[:7]}
