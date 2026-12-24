@@ -82,32 +82,16 @@ class LegacyComparisonTests(unittest.TestCase):
                 result = self.comparison(edit_target=edit)
                 self.assertFalse(result["comparable_metadata_equal"])
                 self.assertTrue(result["differences"])
-                self.assertTrue(result["unexpected_differences"])
 
-    def test_inherited_omissions_remain_different_and_keep_parent_evidence(self):
+    def test_a_value_level_field_copied_from_its_parent_is_a_difference(self):
+        # The parent variable has SignificantDigits 1; the legacy value omits it.
         def inherit(root):
             root.find(".//o:ItemDef[@OID='GENERATED.X']", TARGET).set("SignificantDigits", "1")
         result = self.comparison(edit_target=inherit)
         self.assertFalse(result["comparable_metadata_equal"])
-        self.assertEqual(len(result["differences"]), 1)
-        self.assertEqual(result["known_gap_difference_count"], 1)
-        self.assertEqual(result["unexpected_differences"], [])
+        self.assertEqual(result["field_counts"]["different"], 1)
         difference = result["differences"][0]
         self.assertEqual((difference["reference"], difference["candidate"]), (None, "1"))
-        self.assertEqual(difference["known_gap"]["parent_value"], "1")
-        self.assertEqual(result["field_counts"]["different"], 1)
-
-    def test_inheritance_explanation_never_covers_a_wrong_child_or_changed_parent(self):
-        def wrong_child(root):
-            root.find(".//o:ItemDef[@OID='GENERATED.X']", TARGET).set("SignificantDigits", "9")
-        self.assertTrue(self.comparison(edit_target=wrong_child)["unexpected_differences"])
-
-        def changed_parent(root):
-            root.find(".//o:ItemDef[@OID='GENERATED.VALUE']", TARGET).set("SignificantDigits", "9")
-            wrong_child(root)
-        result = self.comparison(edit_target=changed_parent)
-        self.assertEqual(result["known_gap_difference_count"], 0)
-        self.assertEqual(len(result["unexpected_differences"]), 2)
 
     def test_legacy_numeric_order_controls_sequence_and_raw_offsets_are_reported(self):
         def reverse_order(root):

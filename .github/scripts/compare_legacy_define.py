@@ -94,27 +94,6 @@ def coverage(metadata):
             "codelists": len(metadata["codelists"])}
 
 
-def inherited_omission(path, left, right, expected, actual):
-    """Explain a difference without treating it as equality or hiding its values.
-
-    DEFINE-30 retains ordinary value-level inheritance. The current language
-    cannot clear an optional parent field at one historical value. Only the
-    exact, evidenced inheritance pattern qualifies; arbitrary mismatches fail.
-    """
-    match = re.fullmatch(r"/datasets/([^/]+)/variables/([^/]+)/value_level/\d+/(significant_digits|display_format|codelist|comment|method)", path)
-    if not match or left is not None or right is None or right is MISSING:
-        return None
-    dataset, column, field = match.groups()
-    original = expected["datasets"][dataset]["variables"][column][field]
-    parent = actual.get("datasets", {}).get(dataset, {}).get("variables", {}).get(column, {}).get(field)
-    if original is None or parent != original or right != parent:
-        return None
-    return {"code": "value_level_optional_metadata_inheritance", "field": field,
-            "parent_path": f"/datasets/{dataset}/variables/{column}/{field}",
-            "parent_value": parent,
-            "reason": "The legacy value omits this field; yamaa inherits the unchanged parent field and has no clear override"}
-
-
 def compare_legacy(reference_path, candidate_path):
     reference_path, candidate_path = Path(reference_path), Path(candidate_path)
     reference, candidate = LegacyDocument(reference_path), Document(candidate_path)
@@ -126,26 +105,23 @@ def compare_legacy(reference_path, candidate_path):
     for path, left, right in field_rows(expected, actual):
         equal = left is not MISSING and right is not MISSING and left == right
         rule = conversion_rule(path)
-        gap = inherited_omission(path, left, right, expected, actual) if not equal else None
         rows.append({"path": path, "status": ("converted" if rule else "matched") if equal else "different",
                      "reference_present": left is not MISSING, "candidate_present": right is not MISSING,
                      "reference": None if left is MISSING else left, "candidate": None if right is MISSING else right,
                      "mapping_rule": rule, "reference_object": binding(reference.bindings, path),
-                     "candidate_object": binding(bindings, path), "known_gap": gap})
+                     "candidate_object": binding(bindings, path)})
     for unresolved in reference.unresolved:
         rows.append({"path": unresolved["path"], "status": "unresolved", "reference": unresolved,
                      "candidate": None, "mapping_rule": None, "reference_object": None, "candidate_object": None})
     for i, unsupported in enumerate(reference.unsupported):
         rows.append({"path": f"/legacy_only/{i}", "status": "unsupported", "reference": {k: v for k, v in unsupported.items() if k != "xml"},
                      "candidate": None, "mapping_rule": None, "reference_object": None, "candidate_object": None})
-    delta = [{k: row[k] for k in ("path", "reference", "candidate", "reference_present", "candidate_present", "known_gap")}
+    delta = [{k: row[k] for k in ("path", "reference", "candidate", "reference_present", "candidate_present")}
              for row in rows if row["status"] == "different"]
-    unexpected = [d for d in delta if d["known_gap"] is None]
-    # A parsed comparison with known gaps is useful evidence, never an assertion
-    # that the 1.0 reference or its analysis-results extension was reproduced.
+    # Equal comparable fields never assert that the 1.0 reference or its
+    # analysis-results extension was reproduced.
     return {
         "comparison_completed": True, "comparable_metadata_equal": not delta,
-        "unexpected_differences": unexpected, "known_gap_difference_count": len(delta) - len(unexpected),
         "full_reference_reproduced": False,
         "byte_identical": reference_path.read_bytes() == candidate_path.read_bytes(),
         "reference_define_version": "1.0.0", "candidate_define_version": "2.0.0",

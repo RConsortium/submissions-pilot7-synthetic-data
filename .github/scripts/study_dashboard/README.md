@@ -444,7 +444,8 @@ resolution and executes the composed project. It records a
 the mapping order, original sources, origins and resolved resource locations
 that yamaa reports. Publication reads the model from the YAML, checks it and
 the source text against the artifact inventory, and uses those facts without
-installing yamaa. Copies, includes, inheritance
+installing yamaa. The origins and mapping order come from the validation record
+of the same workflow run; publication cannot recompute them. Copies, includes, inheritance
 and named windows require fresh resolved evidence; they are never approximated
 from authored YAML. Resolved dataset resources must be in the study's artifact
 inventory. Schema-default origins name engine schema modules, not study files.

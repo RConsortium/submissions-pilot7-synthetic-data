@@ -40,13 +40,13 @@ test("a missing retained stylesheet keeps the numbered source view explicit", ()
   assert.ok(html.includes(`src="${resource("define/candidate.html")}"`));
   assert.match(html, /<span>XML source<\/span>/);
 });
-test("legacy gaps and unequal values remain visible and escaped", () => {
+test("unsupported content and unequal values remain visible and escaped", () => {
   const legacy = structuredClone(model);
   legacy.validation.define_xml.comparison = "different";
   legacy.validation.define_xml.metadata = {
     full_reference_reproduced: false,
     field_counts: { matched: 2, converted: 1, different: 1, unsupported: 1, unresolved: 1 },
-    differences: [{ path: "/datasets/ADSL/<script>", reference: "<img onerror=alert(1)>", candidate: null, known_gap: { reason: "<inherited>" } }],
+    differences: [{ path: "/datasets/ADSL/<script>", reference: "<img onerror=alert(1)>", candidate: null }],
     unsupported: [{ kind: "legacy_results" }], unresolved: [{ path: "missing reference" }],
   };
   const html = defineComparisonView(legacy, resource);
@@ -57,7 +57,6 @@ test("legacy gaps and unequal values remain visible and escaped", () => {
   assert.match(html, /Unresolved source declarations \(1\)/);
   assert.match(html, /&lt;script&gt;/);
   assert.match(html, /&lt;img onerror=alert\(1\)&gt;/);
-  assert.match(html, /&lt;inherited&gt;/);
   assert.doesNotMatch(html, /<script>|<img /);
 });
 test("unavailable evidence never claims a match or embeds a missing resource", () => {

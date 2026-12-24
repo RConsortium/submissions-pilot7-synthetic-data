@@ -208,8 +208,10 @@ def each(function, specs: list[Path]) -> dict:
 
 
 def engine_ok(release: dict) -> str | None:
-    import yamaa
-
+    try:
+        import yamaa
+    except ModuleNotFoundError:
+        return f"yamaa is not installed; yamaa.lock pins {release['version']}"
     if yamaa.info()["version"] != release["version"]:
         return f"yamaa {yamaa.info()['version']} is installed; yamaa.lock pins {release['version']}"
     # A local build reports its version too: only the release from PyPI identifies the tag commit.

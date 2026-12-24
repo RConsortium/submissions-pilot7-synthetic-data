@@ -30,10 +30,10 @@ it against the CDISC 2.0 XSD in `.github/schemas/cdisc/`. It writes:
 The Define-XML reproduction workflow uploads these files. A successful job
 means that generation, schema validation, data comparison and the approved
 comparison scope completed. It does not mean that the legacy file is fully
-reproduced or that all metadata fields match. Unexpected differences fail the
-job; evidenced inheritance limitations remain different fields in the report.
-A failed attempt removes earlier XML and comparison artifacts before recording
-the failure.
+reproduced: unsupported and unresolved source content is listed below. All
+comparable metadata fields match, and any difference fails the job. A failed
+attempt removes earlier XML and comparison artifacts before recording the
+failure.
 
 ## Cross-version mappings
 
@@ -85,11 +85,6 @@ unresolved records. It always records `full_reference_reproduced: false`.
 - ADLBHY's legacy DomainKeys names LBSEQ, but that variable does not exist in
   the reference dataset. This is an unresolved source declaration. The data
   and XML do not gain an invented column.
-- Historical value-level metadata inherits optional parent fields in yamaa.
-  The language currently has no clear override for an omitted legacy field.
-  This produces 252 SignificantDigits differences and 96 codelist-binding
-  differences. Every original absence and inherited target value remains a
-  difference with its parent-field evidence; none is counted as matched.
 - A schema-valid document can retain received metadata that disagrees with
   the data or with business rules. The audits retain these conflicts. They
   are not complete regulatory or Define-XML business-rule validation; Derived

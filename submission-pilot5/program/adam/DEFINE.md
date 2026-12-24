@@ -58,7 +58,7 @@ logic remain active and unchanged. The ordinary validated metadata mode is
 the default for specifications that do not select reproduced mode.
 
 Faithful reproduction retains the published metadata's conflicts: fractional
-values declared integer, missing reproduced key values, blank strings absent
+values declared integer, missing key values, blank strings absent
 from codelists, and `DAYS` exceeding its declared length of 3. The generator
 audits both the derived data and the independent published data, preserving
 every conflict in separate report sections. No blank terms, corrected

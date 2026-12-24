@@ -202,7 +202,7 @@ def generate(study_name):
         reference_data["unresolved_declarations"] = original.unresolved
         reference_data["conformant"] = reference_data["conformant"] and reference_data["complete"]
         matched = comparison["comparable_metadata_equal"]
-        approved_scope = not comparison["unexpected_differences"] and not any(
+        approved_scope = matched and not any(
             u["reason"] != "Legacy DomainKeys names variables absent from its dataset" for u in comparison["unresolved"])
     else:
         reference_data = audit_data(Document(reference), reference_artifacts)
@@ -228,7 +228,7 @@ def generate(study_name):
             if dataset["artifact"]
         ],
         "limits": [
-            ("The reference uses Define-XML 1.0 and the candidate uses 2.0. Known differences and unsupported source content are reported; full reproduction is false."
+            ("The reference uses Define-XML 1.0 and the candidate uses 2.0. Unsupported source content is reported; full reproduction is false."
              if legacy else "The candidate reproduces the published Define-XML 2.0 metadata; XML byte identity is reported separately."),
             "One project and one specification per dataset produce both the Parquet data and its Define-XML metadata.",
             "Historical XPT/JSON package links are retained literally; no transport is generated or certified.",
@@ -244,7 +244,6 @@ def generate(study_name):
         result["full_reference_reproduced"] = False
         result["limits"].extend([
             "Draft ADaMRes displays/results and unbound document leaves are inventoried, not generated.",
-            "Value-level optional metadata inherits from its parent in yamaa; the legacy omission differences remain different fields.",
             "An absent LBSEQ in the reference ADLBHY DomainKeys is unresolved, not added to the data or XML.",
             "XML schema validation is not a complete business-rule or regulatory conformance assessment.",
         ])

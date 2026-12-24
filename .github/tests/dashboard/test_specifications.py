@@ -150,6 +150,20 @@ columns:
             age = next(c for c in model["columns"] if c["name"] == "AGE")
             self.assertEqual(resolve_source(model, age["derivation"]), "ADSL.AGE")
 
+    @unittest.skipUnless(importlib.util.find_spec("pyarrow"), "requires pyarrow")
+    def test_each_comparator_refuses_a_stale_resolved_specification_before_comparing(self):
+        repository = Path(__file__).resolve().parents[3]
+        for study in ["cdiscpilot01", "submission-pilot3", "submission-pilot5"]:
+            script = repository / study / "program/adam/python/compare.py"
+            module = importlib.util.spec_from_file_location("study_comparison", script)
+            comparator = importlib.util.module_from_spec(module)
+            module.loader.exec_module(comparator)
+            with self.subTest(study=study), patch("sys.argv", [str(script)]), patch(
+                    "resolved_specs.process_study", side_effect=ValueError("stale")) as check:
+                with self.assertRaisesRegex(ValueError, "stale"):
+                    comparator.main()
+                check.assert_called_once_with(repository, study, check=True)
+
     @unittest.skipUnless(importlib.util.find_spec("yamaa"), "requires yamaa")
     def test_pinned_engine_origins_locate_each_rule_in_the_layer_that_writes_it(self):
         # Seam: the engine's origin ledger, which no fixture reader composes.
