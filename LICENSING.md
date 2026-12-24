@@ -19,11 +19,11 @@ are also excluded. Original code in a study folder remains covered by MIT.
 The only exception is the CAR-T data, which carry their own MIT data notice;
 see [CAR-T OpenClinica data](#car-t-openclinica-data).
 
-The independently simulated data identified in the root README (including
-`kn189/`, `kn564/`, and `.archieve/CWMM-LAA1/`) are excluded from the root MIT
-grant too. This does not classify them as CDISC pilot data or impose CDISC
-terms on them. A separate, explicit data license or permission is needed to
-establish reuse rights where no existing data license applies.
+The independently simulated data identified in the root README (`kn189/` and
+`kn564/`) are excluded from the root MIT grant too. This does not classify them
+as CDISC pilot data or impose CDISC terms on them. A separate, explicit data
+license or permission is needed to establish reuse rights where no existing
+data license applies.
 
 ## CDISC pilot data and reference material
 
