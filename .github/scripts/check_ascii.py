@@ -20,7 +20,7 @@ SOURCE_NAMES = {
 # .claude holds Claude Code's local state and agent worktrees (full copies of the
 # repository, with their own fetched data and virtual environments). .gitignore
 # keeps it out of git and nothing in it is tracked, so it is not checked here.
-SKIPPED_ROOTS = {'.archieve', '.build', '.claude', '.git', '.venv', 'site'}
+SKIPPED_ROOTS = {'.build', '.claude', '.git', '.venv', 'site'}
 SKIPPED_DIRECTORY_NAMES = {'__pycache__', 'node_modules'}
 REFERENCE_FILES = {
     'cdiscpilot01/spec/define/define-adam.xml',
@@ -37,7 +37,7 @@ PHMPT_LOCAL = [p.split('/') for p in (
 
 
 def skip_directory(relative):
-    """Exclude archives, build output, each study's clinical data folder, and the PHMPT kit's fetched files."""
+    """Exclude build output, each study's clinical data folder, and the PHMPT kit's fetched files."""
     parts = relative.parts
     return (
         (len(parts) == 1 and parts[0] in SKIPPED_ROOTS)

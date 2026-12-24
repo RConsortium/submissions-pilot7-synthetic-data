@@ -125,7 +125,7 @@ raise SystemExit(1 if os.environ.get('TEST_CORE_MODE') == 'nonzero' else 0)
             resolve_ct(self.engine.parent, 'missingct-1900-01-01')
 
     def test_discovery_keeps_scaffolds_separate_from_core_inputs(self):
-        for name in ('scaffold', 'docs', '.archieve'):
+        for name in ('scaffold', 'docs', '.automation'):
             (self.root / name).mkdir()
         studies = discover_studies(str(self.root), ['docs', 'engine'])
         self.assertEqual(studies, ['scaffold', 'study'])
