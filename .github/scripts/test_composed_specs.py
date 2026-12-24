@@ -54,7 +54,8 @@ columns: [{name: AGE, label: Analysis age}]
             model = yaml.safe_load((root / "study/spec/yamaa/resolved/adsl.yaml").read_text())
             self.assertEqual((model["type"], "parent" in model, "include" in model), ("spec", False, False))
             self.assertEqual(model["columns"][1], {
-                "name": "AGE", "type": "int", "label": "Analysis age", "derivation": "DM.AGE"})
+                "name": "AGE", "type": "int", "label": "Analysis age",
+                "derivation": {"value": "DM.AGE"}})
             project = yamaa.project(execution_project(root, "study"))
             self.assertEqual(project.check().status, "succeeded")
             result = project.run("adam")

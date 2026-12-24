@@ -5,7 +5,7 @@ The yamaa project generates `cart-t/data/sdtm/define.xml` and
 leaves reference. Moving a copy here would break those relative links.
 This folder documents the definitions. No schema bundle is vendored here.
 
-The definitions use the native yamaa historical profile, Define-XML 2.0,
+The definitions use the native yamaa reproduced profile, Define-XML 2.0,
 and `context: Other`. They declare the archived study's target SDTMIG 3.3 /
 ADaMIG 1.3 metadata and are **not a data-conformance certification**.
 Required-but-missing data are reported separately in the review queries.

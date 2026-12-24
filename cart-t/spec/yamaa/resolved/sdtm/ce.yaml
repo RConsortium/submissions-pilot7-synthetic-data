@@ -68,19 +68,23 @@ columns:
 - name: EVENTNAME
   type: str
   label: EVENTNAME
-  derivation: CONTEXT.EventName
+  derivation:
+    value: CONTEXT.EventName
 - name: SUBJECTKEY
   type: str
   label: SUBJECTKEY
-  derivation: ODM.SubjectKey
+  derivation:
+    value: ODM.SubjectKey
 - name: ROWID
   type: int
   label: ROWID
-  derivation: CONTEXT.SourceOrdinal
+  derivation:
+    value: CONTEXT.SourceOrdinal
 - name: STUDYID
   type: str
   label: Study Identifier
-  derivation: '''CART-T-PILOT'''
+  derivation:
+    value: '''CART-T-PILOT'''
   verifications:
   - max_length:
       max: 12
@@ -98,7 +102,8 @@ columns:
 - name: DOMAIN
   type: str
   label: Domain Abbreviation
-  derivation: '''CE'''
+  derivation:
+    value: '''CE'''
   verifications:
   - max_length:
       max: 2
@@ -116,7 +121,9 @@ columns:
   type: str
   label: Unique Subject Identifier
   derivation:
-    str_template: CART-T-PILOT-{SUBJECTKEY}
+    value:
+      str_template:
+        template: CART-T-PILOT-{SUBJECTKEY}
   verifications:
   - max_length:
       max: 80
@@ -135,20 +142,22 @@ columns:
       type: Computation
       description: CART-T-PILOT followed by the globally unique ODM SubjectKey. Display
         subject ID is retained in DM.SUBJID.
-    comment: CART-T-PILOT followed by the globally unique ODM SubjectKey. Display
-      subject ID is retained in DM.SUBJID.
+    comment:
+      text: CART-T-PILOT followed by the globally unique ODM SubjectKey. Display subject
+        ID is retained in DM.SUBJID.
 - name: CESEQ
   type: int
   label: Sequence Number
   derivation:
-    row_number:
-      window:
-        group_by:
-        - USUBJID
-        order_by:
-        - variable: ROWID
-          direction: asc
-          nulls: last
+    value:
+      row_number:
+        window:
+          group_by:
+          - USUBJID
+          order_by:
+          - variable: ROWID
+            direction: asc
+            nulls: last
   submission:
     key_sequence: 3
     core: Req
@@ -166,7 +175,8 @@ columns:
 - name: CESPID
   type: str
   label: Source Group Ordinal
-  derivation: ROWID
+  derivation:
+    value: ROWID
   verifications:
   - max_length:
       max: 20
@@ -180,13 +190,15 @@ columns:
     origins:
     - type: Predecessor
       description: ROWID
-    comment: ODM SourceOrdinal (item), or first SourceOrdinal in the complete ODM
-      item-group instance. Trace to SourceOrdinal in data/odm/items.parquet and the
-      unchanged XML.
+    comment:
+      text: ODM SourceOrdinal (item), or first SourceOrdinal in the complete ODM item-group
+        instance. Trace to SourceOrdinal in data/odm/items.parquet and the unchanged
+        XML.
 - name: CETERM
   type: str
   label: Reported Term for the Clinical Event
-  derivation: CRF_DESC
+  derivation:
+    value: CRF_DESC
   verifications:
   - max_length:
       max: 200
@@ -200,12 +212,14 @@ columns:
     origins:
     - type: Predecessor
       description: CRF_DESC
-    comment: Verbatim suspected-MI description. Test text and dates outside participation
-      are retained for review, not deleted or recoded.
+    comment:
+      text: Verbatim suspected-MI description. Test text and dates outside participation
+        are retained for review, not deleted or recoded.
 - name: CECAT
   type: str
   label: Category for Clinical Event
-  derivation: '''SUSPECTED MI'''
+  derivation:
+    value: '''SUSPECTED MI'''
   verifications:
   - max_length:
       max: 40
@@ -223,12 +237,13 @@ columns:
   type: str
   label: Start Date/Time of Clinical Event
   derivation:
-    date_text:
-      source: CRF_EVENTDATE
-      forms:
-      - iso
-      - mdy_slash
-      invalid: null
+    value:
+      date_text:
+        source: CRF_EVENTDATE
+        forms:
+        - iso
+        - mdy_slash
+        invalid: null
   verifications:
   - max_length:
       max: 25
@@ -249,7 +264,8 @@ columns:
 - name: VISIT
   type: str
   label: Visit Name
-  derivation: EVENTNAME
+  derivation:
+    value: EVENTNAME
   verifications:
   - max_length:
       max: 80
@@ -285,14 +301,20 @@ rows:
   filter: SOURCE_FORM = 'F_SUSPECTEDMI' AND (SOURCE_GROUP = 'IG_SUSPE_EVENT' AND CRF_DESC
     IS NOT NULL)
   derivations:
-    SOURCE_GROUP: ODM.ItemGroupOID
+    SOURCE_GROUP:
+      value: ODM.ItemGroupOID
     CRF_DESC:
-      odm: ODM.I_SUSPE_DESC
+      value:
+        odm:
+          item: ODM.I_SUSPE_DESC
     CRF_EVENTDATE:
-      odm: ODM.I_SUSPE_EVENTDATE
-    SOURCE_FORM: ODM.FormOID
+      value:
+        odm:
+          item: ODM.I_SUSPE_EVENTDATE
+    SOURCE_FORM:
+      value: ODM.FormOID
 submission:
-  mode: historical
+  mode: reproduced
   artifact: ce.xpt
   has_no_data: false
   label: Clinical Events
@@ -301,5 +323,6 @@ submission:
   repeating: true
   reference_data: false
   non_standard: false
-  comment: Review draft metadata. Historical mode keeps declarations separate from
-    incomplete data; this is not a validated submission. See spec/review/decisions.md.
+  comment:
+    text: Review draft metadata. Historical mode keeps declarations separate from
+      incomplete data; this is not a validated submission. See spec/review/decisions.md.
