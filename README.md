@@ -79,7 +79,7 @@ MIT notices:
 
 - the CAR-T OpenClinica export and the datasets derived from it, under the
   [OpenClinica notice](cart-t/LICENSE-OpenClinica.txt);
-- the simulated data in [`kn189/`](kn189/LICENSE), [`kn564/`](kn564/LICENSE)
-  and the archived studies in `.archieve/`, each with its own `LICENSE`.
+- the simulated data in [`kn189/`](kn189/LICENSE) and
+  [`kn564/`](kn564/LICENSE), each with its own `LICENSE`.
 
 See [LICENSING.md](LICENSING.md) for scope, sources, and reuse limits.

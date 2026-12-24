@@ -16,11 +16,11 @@ folders, data archives, and data-bearing outputs in `tlf/`, `log/`, or archived
 study output folders. Copied study documents, reference metadata (including
 Define-XML and imported spreadsheets), and extracts from third-party sources
 are also excluded. Original code in a study folder remains covered by MIT.
-Two groups of data are the exceptions. They carry their own MIT notices:
+Two groups of data are the exceptions, under MIT terms of their own:
 
 - the CAR-T data; see [CAR-T OpenClinica data](#car-t-openclinica-data);
-- the simulated data in `kn189/`, `kn564/`, and the archived studies in
-  `.archieve/`; see [Simulated study data](#simulated-study-data).
+- the simulated data in `kn189/`, `kn564/`, and five archived studies; see
+  [Simulated study data](#simulated-study-data).
 
 A separate, explicit data license or permission is needed to establish reuse
 rights where no existing data license applies.
@@ -90,30 +90,34 @@ the project's reading of the OpenClinica notice; it is not legal advice.
 
 ## Simulated study data
 
-The data of the simulated studies are licensed under MIT. Each folder has its
-own notice:
+The data of the simulated studies are licensed under MIT. KN189 and KN564 each
+have their own notice:
 
 | Study | Notice | Data covered | Excluded |
 | --- | --- | --- | --- |
 | KN189 | [`kn189/LICENSE`](kn189/LICENSE) | ODM archive in `kn189/data/odm/` and everything derived from it | `kn189/spec/source/` |
 | KN564 | [`kn564/LICENSE`](kn564/LICENSE) | ODM archive in `kn564/data/odm/` and everything derived from it | `kn564/spec/source/` |
-| EIDD-2801 | [`.archieve/EIDD-2801/LICENSE`](.archieve/EIDD-2801/LICENSE) | Data the pipeline generates | `.archieve/EIDD-2801/edc/crf_json/` |
-| ARA06 | [`.archieve/ara06/LICENSE`](.archieve/ara06/LICENSE) | Data the pipeline generates | `.archieve/ara06/edc/metadata/intake/` |
-| CATH | [`.archieve/cath/LICENSE`](.archieve/cath/LICENSE) | `.archieve/cath/odm/odm.xml` and data the pipeline generates | `.archieve/cath/edc/metadata/intake/` |
-| RAVE | [`.archieve/rave/LICENSE`](.archieve/rave/LICENSE) | Data the pipeline generates | `.archieve/rave/edc/metadata/intake/` |
 
 "Everything derived from it" covers the SDTM and ADaM datasets, whether
 committed or produced by a build (Parquet, XPT, Define-XML), including the
 copies in the study ZIP files on the project website. Those ZIP files also hold
-the excluded protocol and SAP copies. "Data the pipeline generates" covers the
-raw forms, SDTM, ADaM and TLF outputs of the archived code, including copies in
-Git history. When redistributing the data, keep the study's `LICENSE` with them.
+the excluded protocol and SAP copies. When redistributing the data, keep the
+study's `LICENSE` with them.
 
-The archived CWMM-LAA1 simulation, as it stands in Git history at
-[`195722c`](https://github.com/RConsortium/submissions-pilot7-synthetic-data/tree/195722c091f64880d48c139f95fb06df918c86ac/.archieve/CWMM-LAA1),
-has no notice of its own. Its simulated data in `output/` are licensed under the
-same MIT terms; the published trial facts and results in `data-raw/` are excluded.
-When redistributing its data, keep the root [LICENSE](LICENSE) with them.
+The same MIT terms cover the simulated data of five archived studies, as they
+stand in Git history at commit `195722c`. They have no notice of their own; keep
+the root [LICENSE](LICENSE) with any copy:
+
+| Archived study | Data covered | Excluded |
+| --- | --- | --- |
+| [CWMM-LAA1](https://github.com/RConsortium/submissions-pilot7-synthetic-data/tree/195722c091f64880d48c139f95fb06df918c86ac/.archieve/CWMM-LAA1) | `output/` | `data-raw/` |
+| [EIDD-2801](https://github.com/RConsortium/submissions-pilot7-synthetic-data/tree/195722c091f64880d48c139f95fb06df918c86ac/.archieve/EIDD-2801) | Data the pipeline generates | `edc/crf_json/` |
+| [ARA06](https://github.com/RConsortium/submissions-pilot7-synthetic-data/tree/195722c091f64880d48c139f95fb06df918c86ac/.archieve/ara06) | Data the pipeline generates | `edc/metadata/intake/` |
+| [CATH](https://github.com/RConsortium/submissions-pilot7-synthetic-data/tree/195722c091f64880d48c139f95fb06df918c86ac/.archieve/cath) | `odm/odm.xml` and data the pipeline generates | `edc/metadata/intake/` |
+| [RAVE](https://github.com/RConsortium/submissions-pilot7-synthetic-data/tree/195722c091f64880d48c139f95fb06df918c86ac/.archieve/rave) | Data the pipeline generates | `edc/metadata/intake/` |
+
+"Data the pipeline generates" covers the raw forms, SDTM, ADaM and TLF outputs of
+the archived code, including copies in Git history.
 
 EIDD-2801 has its own simulator. The other data were generated with the
 [clinical-trial-ipd-sim](https://github.com/RConsortium/pharma-skills/tree/main/clinical-trial-ipd-sim)
@@ -124,14 +128,14 @@ request, not a license condition.
 
 The skill is MIT-licensed, Copyright (c) 2026 Keiji AI, Erick Scott, Joshua
 Chen. The `index.html` in the KN189 and KN564 archives is built from its page
-template, and `.archieve/cath/odm/DAG.md` shares text with its CATH example, so
-those three notices also carry that copyright line.
+template, so those two notices also carry that copyright line. It also applies to
+the archived CATH `odm/DAG.md`, which shares text with the skill's CATH example.
 
 The MIT grant does not cover:
 
-- anything in the Excluded column, and CWMM-LAA1 `data-raw/`: protocol and SAP
-  copies, the vendored EIDD-2801 CRF templates, trial registry records,
-  published results, and the journal appendix in the RAVE folder;
+- anything in the Excluded columns: protocol and SAP copies, the vendored
+  EIDD-2801 CRF templates, trial registry records, published results, and the
+  journal appendix in the RAVE folder;
 - text quoted from those sources elsewhere, such as in `spec/review/`,
   `DAG.md` or `CRF_spec.md`;
 - rights of others in terminologies and instruments that the data name, such
