@@ -320,6 +320,8 @@ columns:
         self.write('.github/schemas/synthetic-review.schema.json', '{}')
         for section in ['sdtm', 'adam']:
             self.write(f'future-study/data/{section}/define.xml', '<ODM/>')
+        for notice in ['future-study/LICENSE', 'LICENSE', 'LICENSING.md']:
+            self.write(notice, 'Notice\n')
         report = {
             'status': 'succeeded', 'source_revision': 'commit', 'created_utc': 'now',
             'engine': {'version': '1.0'}, 'source_subjects': 3,

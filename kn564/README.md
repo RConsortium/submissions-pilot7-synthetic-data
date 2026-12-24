@@ -34,3 +34,11 @@ is not an independent reference match, regulatory validation, or human sign-off.
 
 The dashboard exports human review drafts without marking findings resolved.
 Apply approved specification/data changes and rerun before relying on an export.
+
+## License and data use
+
+The simulated ODM archive and every dataset derived from it, committed or
+built, are licensed under the [MIT License](LICENSE). Keep that notice with any
+copy of the data. Please also say that the data are simulated. The trial
+protocol and SAP are excluded. See
+[LICENSING.md](../LICENSING.md#simulated-study-data) for scope.

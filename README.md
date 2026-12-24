@@ -71,9 +71,14 @@ analysis datasets, and the ADaM feed the tables, listings, and figures.
 ## License
 
 Original Pilot 7 code and documentation are licensed under the [MIT
-License](LICENSE). Study data, including synthetic and derived datasets, and
-imported reference material are excluded from the root MIT grant. CDISC pilot
-material remains subject to CDISC's terms; existing third-party notices are
-retained. The CAR-T OpenClinica export and the datasets derived from it are the
-exception: they are distributed under MIT terms with the OpenClinica notice.
+License](LICENSE). Study data and imported reference material are excluded from
+the root MIT grant. CDISC pilot material remains subject to CDISC's terms;
+existing third-party notices are retained. Two groups of data have their own
+MIT notices:
+
+- the CAR-T OpenClinica export and the datasets derived from it, under the
+  [OpenClinica notice](cart-t/LICENSE-OpenClinica.txt);
+- the simulated data in [`kn189/`](kn189/LICENSE) and
+  [`kn564/`](kn564/LICENSE), each with its own `LICENSE`.
+
 See [LICENSING.md](LICENSING.md) for scope, sources, and reuse limits.

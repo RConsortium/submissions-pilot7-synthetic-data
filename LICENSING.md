@@ -12,18 +12,18 @@ replace existing third-party notices or grant rights in imported content.
 
 Study datasets are excluded regardless of format, location, or whether they
 are reference, synthetic, or derived datasets. This includes study `data/`
-folders, data archives, and data-bearing outputs in `tlf/`, `log/`, or archived
-study output folders. Copied study documents, reference metadata (including
-Define-XML and imported spreadsheets), and extracts from third-party sources
-are also excluded. Original code in a study folder remains covered by MIT.
-The only exception is the CAR-T data, which carry their own MIT data notice;
-see [CAR-T OpenClinica data](#car-t-openclinica-data).
+folders, data archives, and data-bearing outputs in `tlf/` or `log/`.
+Copied study documents, reference metadata (including Define-XML and imported
+spreadsheets), and extracts from third-party sources are also excluded. Original
+code in a study folder remains covered by MIT.
+Two groups of data are the exceptions, under MIT terms of their own:
 
-The independently simulated data identified in the root README (`kn189/` and
-`kn564/`) are excluded from the root MIT grant too. This does not classify them
-as CDISC pilot data or impose CDISC terms on them. A separate, explicit data
-license or permission is needed to establish reuse rights where no existing
-data license applies.
+- the CAR-T data; see [CAR-T OpenClinica data](#car-t-openclinica-data);
+- the simulated data in `kn189/` and `kn564/`; see
+  [Simulated study data](#simulated-study-data).
+
+A separate, explicit data license or permission is needed to establish reuse
+rights where no existing data license applies.
 
 ## CDISC pilot data and reference material
 
@@ -35,11 +35,10 @@ pilots that use the same study. They are not relicensed under MIT:
 
 | Study | Data and imported references | Source |
 | --- | --- | --- |
-| CDISC Pilot 01 | `cdiscpilot01/data/`, `cdiscpilot01/spec/define/` | [CDISC pilot repository](https://github.com/cdisc-org/sdtm-adam-pilot-project) |
-| Submission Pilot 3 | `submission-pilot3/data/`, `submission-pilot3/spec/define/` | [Development repository](https://github.com/RConsortium/submissions-pilot3-adam/tree/main/submission), [submission package](https://github.com/RConsortium/submissions-pilot3-adam-to-fda) |
-| Submission Pilot 5 | `submission-pilot5/data/`, `submission-pilot5/spec/define/` | [Dataset-JSON submission package](https://github.com/RConsortium/submissions-pilot5-datasetjson/tree/main/pilot5-submission) |
+| CDISC Pilot 01 | `cdiscpilot01/data/`, `cdiscpilot01/spec/define/`, `cdiscpilot01/spec/source/` | [CDISC pilot repository](https://github.com/cdisc-org/sdtm-adam-pilot-project); the SAP and `programs/pilot6/` come from the [Pilot 6 repository](https://github.com/RConsortium/submissions-pilot6-adams-tlfs) |
+| Submission Pilot 3 | `submission-pilot3/data/`, `submission-pilot3/spec/define/`, `submission-pilot3/spec/source/` | [Development repository](https://github.com/RConsortium/submissions-pilot3-adam/tree/main/submission), [submission package](https://github.com/RConsortium/submissions-pilot3-adam-to-fda) |
+| Submission Pilot 5 | `submission-pilot5/data/`, `submission-pilot5/spec/define/`, `submission-pilot5/spec/source/` | [Dataset-JSON submission package](https://github.com/RConsortium/submissions-pilot5-datasetjson/tree/main/pilot5-submission); `spec/source/` comes from the [FDA submission package](https://github.com/RConsortium/submissions-pilot5-datasetjson-to-fda) |
 | Submission Pilot 6 | `submission-pilot6/data/`, `submission-pilot6/spec/define/`, `submission-pilot6/spec/pilot6-specs.xlsx` | [Pilot 6 repository](https://github.com/RConsortium/submissions-pilot6-adams-tlfs); SDTM and ADaM data are staged from its DVC snapshot |
-| Archived CDISC references | Formerly `.archieve/cdiscpilot1_simulation/reference/`; retained only in Git history at [`d65c7cb`](https://github.com/RConsortium/submissions-pilot7-synthetic-data/tree/d65c7cb350fdf0bc10fafcaac98bbfa50027278b/.archieve/cdiscpilot1_simulation/reference) | CDISC Pilot 01 study report and extracted tables and figures |
 
 CDISC-origin content remains subject to CDISC's published terms; additional
 upstream rights and notices may apply to later-pilot contributions. See the
@@ -75,8 +74,8 @@ The following are distributed under those MIT terms:
   `cart-t/data/sdtm/` and `cart-t/data/adam/` or produced by a build (Parquet,
   XPT, Define-XML, the native item table and QC evidence);
 - the datasets of the earlier R implementation, preserved in Git history at
-  [`c46bbef`](https://github.com/RConsortium/submissions-pilot7-synthetic-data/tree/c46bbefcf00c6f9af9d1cc9b25ec5827a4315ff2/.archieve/cart-t/data), and the row counts and
-  metrics frozen from them in `cart-t/spec/review/archive-baseline.json`.
+  commit `c46bbef`, and the row counts and metrics frozen from them in
+  `cart-t/spec/review/archive-baseline.json`.
 
 Pilot 7 contributions to these derived datasets are also licensed under the
 root [MIT License](LICENSE). When redistributing any of them, keep both the
@@ -87,6 +86,43 @@ OpenClinica notice and the root MIT notice, for example by copying
 The derived datasets are a review draft, not submission-ready data, and have
 no independent reference or human statistical sign-off. This section records
 the project's reading of the OpenClinica notice; it is not legal advice.
+
+## Simulated study data
+
+The simulated data of KN189 and KN564 are licensed under MIT. Each study has its
+own notice:
+
+| Study | Notice | Data covered |
+| --- | --- | --- |
+| KN189 | [`kn189/LICENSE`](kn189/LICENSE) | ODM archive in `kn189/data/odm/` and everything derived from it |
+| KN564 | [`kn564/LICENSE`](kn564/LICENSE) | ODM archive in `kn564/data/odm/` and everything derived from it |
+
+"Everything derived from it" covers the SDTM and ADaM datasets, whether
+committed or produced by a build (Parquet, XPT, Define-XML), including the
+copies in the study ZIP files on the project website. When redistributing the
+data, keep the study's `LICENSE` with them.
+
+The data were generated with the
+[clinical-trial-ipd-sim](https://github.com/RConsortium/pharma-skills/tree/main/clinical-trial-ipd-sim)
+skill. They are not records of participants in the original trials (NCT02578680
+and NCT03142334). Say that the data are simulated when you publish or share
+them. This is a request, not a license condition.
+
+The skill is MIT-licensed, Copyright (c) 2026 Keiji AI, Erick Scott, Joshua
+Chen. The `index.html` in each ODM archive is built from its page template, so
+both notices also carry that copyright line.
+
+The MIT grant does not cover:
+
+- the trial protocols and statistical analysis plans, which ClinicalTrials.gov
+  publishes ([KN189](https://clinicaltrials.gov/study/NCT02578680),
+  [KN564](https://clinicaltrials.gov/study/NCT03142334)), including any copy in
+  Git history;
+- text quoted from them, such as in `spec/review/`;
+- rights of others in terminologies and instruments that the data name, such
+  as MedDRA, CTCAE, EORTC QLQ-C30, EQ-5D and FKSI-DRS.
+
+This section records the project's reading; it is not legal advice.
 
 ## PHMPT reproduction
 
@@ -121,11 +157,33 @@ legal advice.
   Their original copyright and license notices are preserved. Pilot 5 reuses
   the identical retained Pilot 3 stylesheets; each manifest records the
   corresponding upstream source. These imported files are not original Pilot 7
-  code and are not relicensed by the root license.
-- The earlier CAR-T R implementation, formerly `.archieve/cart-t/`, remains in
-  Git history at [`c46bbef`](https://github.com/RConsortium/submissions-pilot7-synthetic-data/tree/c46bbefcf00c6f9af9d1cc9b25ec5827a4315ff2/.archieve/cart-t) under its
-  OpenClinica MIT notice. Removing it from the tree does not change that license
-  or its copyright attribution. See [CAR-T OpenClinica data](#car-t-openclinica-data)
+  code and are not relicensed by the root license. `define2-0-0.xsl` carries its
+  own MIT notice, Copyright (c) 2013-2018 Lex Jansen.
+- The ADaM programs in each pilot's `spec/source/programs/` are unchanged copies,
+  kept as evidence for derivation reviews. Pilot 7 does not run them. They are not
+  original Pilot 7 code and are not relicensed under MIT. Each study's
+  `spec/source/manifest.json` pins their source:
+  - `submission-pilot3/spec/source/programs/`: the submission package publishes no
+    license; the [Pilot 3 development repository](https://github.com/RConsortium/submissions-pilot3-adam)
+    publishes the same files under GPL-3.0.
+  - `submission-pilot5/spec/source/programs/`: from the [Pilot 5 FDA submission
+    package](https://github.com/RConsortium/submissions-pilot5-datasetjson-to-fda),
+    under GPL-3.0.
+  - `cdiscpilot01/spec/source/programs/pilot6/`: from the Pilot 6 repository, which
+    publishes no license.
+  - `cdiscpilot01/spec/source/programs/adae.sas`: from the CDISC pilot repository,
+    under [CDISC's terms](#cdisc-pilot-data-and-reference-material).
+
+  Keep [LICENSE-GPL-3.0.txt](LICENSE-GPL-3.0.txt) with any copy of the Pilot 3 or
+  Pilot 5 programs.
+- `.github/schemas/cdisc/` holds unchanged CDISC Define-XML schemas under their own
+  [MIT notice](.github/schemas/cdisc/LICENSE).
+- `docs/overrides/partials/header.html` is adapted from [MkDocs
+  Material](https://github.com/squidfunk/mkdocs-material), Copyright (c) 2016-2025
+  Martin Donath, MIT License. The file retains that notice in full.
+- The earlier CAR-T R implementation remains in Git history at commit `c46bbef`
+  under its OpenClinica MIT notice. Removing it from the tree does not change
+  that license or its copyright attribution. See [CAR-T OpenClinica data](#car-t-openclinica-data)
   for the data it covers.
 - `docs/stylesheets/extra.css` retains the [yamaa MIT
   notice](docs/stylesheets/LICENSE-yamaa.txt).
@@ -139,9 +197,9 @@ legal advice.
   which publishes no license. They are not original Pilot 7 code, are not
   relicensed under MIT, and retain their original rights.
 - Other imported protocols, publications, registry extracts, and reference
-  documents, including those of the archived studies kept only in Git history
-  (formerly in `.archieve/`), retain their original rights and any applicable
-  terms. Public availability alone is not a data license.
+  documents, including those kept only in Git history, retain their original
+  rights and any applicable terms. Public availability alone is not a data
+  license.
 
 ## Reuse and contributions
 

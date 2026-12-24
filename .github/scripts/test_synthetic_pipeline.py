@@ -75,6 +75,8 @@ class SyntheticPipelineTests(unittest.TestCase):
         output = self.root / 'kn564/data/adam/adsl.xpt'
         output.parent.mkdir(parents=True)
         output.write_bytes(b'transport')
+        for notice in ['kn564/LICENSE', 'LICENSE', 'LICENSING.md']:
+            (self.root / notice).write_text(notice)
         record = {'status': 'succeeded', 'source_revision': 'commit',
                   'artifacts': artifact_inventory(self.root, 'kn564')}
         path = self.root / '.build/synthetic/kn564/report.json'
@@ -116,6 +118,7 @@ class SyntheticPipelineTests(unittest.TestCase):
         stage_artifacts(self.root, 'kn564', destination)
         self.assertEqual((destination / 'kn564/data/adam/adsl.xpt').read_bytes(), b'transport')
         self.assertTrue((destination / '.build/synthetic/kn564/report.json').is_file())
+        self.assertEqual((destination / 'kn564/LICENSE').read_text(), 'kn564/LICENSE')
         record = verified_report(self.root, 'kn564')
         path = self.root / 'review.zip'
         package(self.root, 'kn564', path, record)
@@ -123,3 +126,14 @@ class SyntheticPipelineTests(unittest.TestCase):
             self.assertEqual(archive.read('kn564/data/adam/adsl.xpt'), b'transport')
             self.assertIn('.github/scripts/validate_synthetic.py', archive.namelist())
             self.assertIn('.build/synthetic/kn564/report.json', archive.namelist())
+            for notice in ['kn564/LICENSE', 'LICENSE', 'LICENSING.md']:
+                self.assertEqual(archive.read(notice).decode(), notice)
+
+    def test_data_without_their_license_notice_are_not_distributed(self):
+        self.evidence()
+        record = verified_report(self.root, 'kn564')
+        (self.root / 'kn564/LICENSE').unlink()
+        with self.assertRaises(FileNotFoundError):
+            stage_artifacts(self.root, 'kn564', self.root / 'transfer')
+        with self.assertRaises(FileNotFoundError):
+            package(self.root, 'kn564', self.root / 'review.zip', record)

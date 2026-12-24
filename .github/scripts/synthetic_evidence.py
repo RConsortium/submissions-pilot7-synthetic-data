@@ -71,6 +71,8 @@ def stage_artifacts(root, study, destination):
         target = destination / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(root / relative, target)
+    # The data notice travels with the data; a missing notice fails here.
+    shutil.copyfile(root / study / 'LICENSE', destination / study / 'LICENSE')
     relative = Path('.build/synthetic') / study / 'report.json'
     target = destination / relative
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -84,6 +86,9 @@ def package(root, study, target, report):
             archive.write(root / relative, relative)
         archive.write(root / '.build/synthetic' / study / 'report.json',
                       f'.build/synthetic/{study}/report.json')
+        # The data notice travels with the data; a missing notice fails here.
+        for notice in [f'{study}/LICENSE', 'LICENSE', 'LICENSING.md']:
+            archive.write(root / notice, notice)
         guide = root / study / 'README.md'
         if guide.exists():
             archive.write(guide, f'{study}/README.md')
