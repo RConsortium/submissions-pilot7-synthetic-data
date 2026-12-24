@@ -57,7 +57,7 @@ class Resolved(NamedTuple):
 
 
 def lock() -> dict:
-    """The yamaa release and tag commit in yamaa.lock."""
+    """The yamaa release in yamaa.lock and the commit it was built from."""
     return {k: v for k, v in (line.split(":", 1) for line in (KIT / "yamaa.lock").read_text().splitlines()
                               if line and not line.startswith("#")) for v in [v.strip()]}
 
@@ -214,7 +214,7 @@ def engine_ok(release: dict) -> str | None:
         return f"yamaa is not installed; yamaa.lock pins {release['version']}"
     if yamaa.info()["version"] != release["version"]:
         return f"yamaa {yamaa.info()['version']} is installed; yamaa.lock pins {release['version']}"
-    # A local build reports its version too: only the release from PyPI identifies the tag commit.
+    # A local build reports its version too: only the release from PyPI identifies the commit.
     if importlib.metadata.distribution("yamaa").read_text("direct_url.json"):
         return "yamaa was installed from a local file or a repository, not the PyPI release yamaa.lock pins"
     return None

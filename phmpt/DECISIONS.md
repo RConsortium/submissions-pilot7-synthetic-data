@@ -205,17 +205,18 @@ layers, recorded difference, inputs, rerun. *Files:* `README.md`, `inputs/`,
 `results/`.
 
 **The engine is a yamaa release** (2026-11-28). *Scope:* every result.
-`yamaa.lock` names a released yamaa version and the commit of its release
-tag; `reproduce.sh setup` and CI install that version from PyPI instead of
-building a commit with Rust. The first release pinned is 0.9.0 (tag commit
+`yamaa.lock` names a released yamaa version and the commit its PyPI files were
+built from; `reproduce.sh setup` and CI install that version from PyPI instead
+of building a commit with Rust. The first release pinned is 0.9.0 (tag commit
 `d8c6947`), which replaced main at `ac826f0`; every study was rerun with it,
 and the pages name the version and the commit with the results.
 Updated 2026-12-24: the release pinned is 1.0.0, the one every study in this
-repository uses. It resolves all 186 specs to the same content as 0.9.0. The
-committed results were collected with 0.9.0 and keep that label until the next
-full rerun; CI compares a 1.0.0 rerun of every cut with them. *Files:*
-`yamaa.lock`, `reproduce.sh`, `.github/workflows/phmpt-check.yml`,
-`scripts/site/collect_results.py`.
+repository uses. It resolves all 186 specs to the same content as 0.9.0, and a
+full rerun with it gave the same results: only the version, commit and date
+labels changed. Its tag `yamaa-v1.0.0` moved that day from `afbb8ce` to
+`7d19b3e` with no change to the package sources; the lock keeps `afbb8ce`, the
+commit the PyPI files were built from. *Files:* `yamaa.lock`, `reproduce.sh`,
+`.github/workflows/phmpt-check.yml`, `scripts/site/collect_results.py`.
 
 **Resolved specs are committed** (2026-11-28). *Scope:* every dataset and
 helper spec. Beside its layers, each spec is saved as yamaa composes it
