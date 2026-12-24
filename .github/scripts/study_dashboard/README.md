@@ -56,6 +56,8 @@ docs/assets/dashboard/
   report.js, comments.js, ui.js           evidence, discussions, and shared primitives
   issues.js                              concise issues, progressive traces and check aliases
   trace-review.js                        expanded evidence and per-finding human review
+  review-form.js                         the Human Review form every finding uses
+  review-ledger.js                       reviewer progress and the Markdown hand-over
   review-drafts.js                       browser-local assessments bound to reviewed evidence
 docs/stylesheets/dashboard.css           responsive layout and light/dark themes
 .github/tests/dashboard/                 artifact, extension, module, and browser checks
@@ -80,8 +82,12 @@ Their protocol and SAP are linked, not copied: `external_documents` in
 citation in `findings.json` names it with a PDF page. The build checks that the
 document and page exist; `python .github/scripts/check_protocol_quotes.py`
 downloads the PDFs and compares the quoted text.
-The frontend `synthetic-development.js` renders coverage and unresolved findings
-and exports browser-local human review drafts without applying them.
+The frontend `synthetic-development.js` renders coverage and unresolved findings.
+Its findings use the same review model as the consistency findings: the
+`review-form.js` form, the `review-drafts.js` store, the GitHub composer and the
+Markdown hand-over in `review-ledger.js`. A finding that lists `choices` asks
+which option the reviewer recommends instead of which source is right. Reviews
+are never applied to `findings.json`.
 After validating both synthetic studies, `python .github/scripts/export_synthetic_review.py`
 packages a portable review in `.build/kn189-kn564-review.zip`. It embeds the same
 production components and exact study manifests, with source and download files
@@ -463,7 +469,7 @@ source/readiness manifests under `synthetic/` in the evidence bundle.
 report metrics, study tables, workflow readiness, and archive inventories.
 KN189 and KN564 use `workspace.py` and the same linked specification/data
 dashboard as the pilot studies. Their Analysis development tab retains build
-evidence, downloads, findings and browser-local review drafts. Synthetic build
+evidence, downloads, findings and their Human Review forms. Synthetic build
 records carry engine-resolved specification packets; publication verifies their
 source texts and input/output inventories before exporting a workspace.
 Availability is separate from derivation and comparison success. Original

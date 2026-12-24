@@ -32,7 +32,7 @@ and XP for subsequent therapies. SUPPDM and SUPPAE retain original text when
 standard codes are mapped. Units are not invented. The proposed metadata
 versions, baseline convention, safety rules, and strata remain review decisions.
 
-The dashboard can export a human review draft. Exported notes do not update
+Reviewers record and share their assessments in the dashboard. A review does not update
 the register or datasets until reviewed changes are applied and the study is rebuilt.
 
 ## License and data use

@@ -30,5 +30,11 @@ Select **Submit review on GitHub** after both decisions. Sign in if asked,
 check the prefilled assessment, then select **Start discussion** to publish
 it. Opening the GitHub form does not submit your review.
 
+To hand over several assessments at once, use **Copy your reviews** or
+**Download your reviews** above the findings.
+
 [Open the pilot study report](../studies/index.md) to review another pilot study.
+The **Analysis development** tab of [KN189](../studies/kn189.md) and
+[KN564](../studies/kn564.md) uses the same form; where a finding lists options,
+it also asks **Which option do you recommend?**
 To review a PHMPT finding, use the [PHMPT review page](../phmpt/review/index.md).

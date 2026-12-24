@@ -56,3 +56,9 @@ test("the ledger document lists every started assessment with its status and ski
     assert.ok(text.includes(fragment), fragment);
   assert.doesNotMatch(text, /ADAE\.NONE|giscus=session/);
 });
+
+test("an offline copy never puts its local file path into a shared review", () => {
+  const text = reviewComment(model, issue, review, "file:///Users/reviewer/review.html#finding-X");
+  assert.ok(text.includes(issue.id));
+  assert.doesNotMatch(text, /file:|reviewer|Open finding context/);
+});

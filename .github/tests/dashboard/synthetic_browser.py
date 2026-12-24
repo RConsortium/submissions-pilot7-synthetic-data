@@ -1,17 +1,20 @@
-"""Exercise genuine synthetic build evidence and browser-local review drafts."""
+"""Exercise genuine synthetic build evidence and the shared human review form."""
 
 import argparse
 from functools import partial
 from http.server import ThreadingHTTPServer
-import json
 from pathlib import Path
 from threading import Thread
+from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 from browser import PREFIX, PreviewHandler
 
 
-def check_study(page, study, expected_findings, expected_datasets, screenshots=None):
+NOTE = 'AUTOMATED UI TEST - pending human review'
+
+
+def check_study(page, study, expected_findings, expected_datasets, screenshots=None, offline=False):
     expect(page.locator('[data-finding-id]')).to_have_count(expected_findings)
     expect(page.get_by_role('table', name='Built synthetic datasets').locator('tbody tr')).to_have_count(expected_datasets)
     expect(page.locator('.synthetic-development')).to_contain_text('Human analysis review pending')
@@ -25,17 +28,44 @@ def check_study(page, study, expected_findings, expected_datasets, screenshots=N
     finding = page.locator('[data-finding-id]').first
     identifier = finding.get_attribute('data-finding-id')
     finding.locator('summary').first.click()
-    finding.locator('[data-review-choice]').select_option(index=1)
-    finding.locator('[data-review-notes]').fill('AUTOMATED UI TEST - pending human review')
-    expect(page.locator('[data-review-state]')).to_contain_text('saved in this browser')
+    # The same form, wording and hand-over as every pilot finding.
+    form = finding.locator('form.trace-human-review')
+    expect(form.locator('h3')).to_have_text('Human Review')
+    expect(form.locator('legend')).to_have_text([
+        'Do you agree with this finding? Required', 'Is this finding critical to the analysis? Required',
+        'Which option do you recommend? Optional'])
+    ledger = page.locator('.synthetic-development .review-ledger')
+    expect(ledger).to_contain_text(f'0 of {expected_findings} reviewed in this tab')
+    expect(ledger.get_by_role('button', name='Download your reviews')).to_be_disabled()
+    form.get_by_role('radio', name='Agree', exact=True).check()
+    expect(finding.locator('[data-development-review]')).to_have_text('Your review: Draft')
+    form.get_by_role('radio', name='Critical', exact=True).check()
+    option = form.locator('[name="option"]').first
+    option.check()
+    chosen = option.input_value()
+    form.locator('textarea[name="comment"]').fill(NOTE)
+    expect(finding.locator('[data-development-review]')).to_have_text('Your review: Saved locally')
+    expect(ledger).to_contain_text(f'1 of {expected_findings} reviewed in this tab')
+    page.evaluate("window.open = (url) => { window.openedReview = url; return {}; }")
+    if offline:
+        page.evaluate("Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {writeText: async (text) => { window.copiedReview = text; }}})")
+        form.get_by_role('button', name='Copy review', exact=True).click()
+        expect(form.locator('.trace-review-feedback')).to_contain_text('Review copied')
+        shared = page.evaluate('window.copiedReview')
+    else:
+        form.get_by_role('button', name='Submit review on GitHub', exact=True).click()
+        shared = parse_qs(urlsplit(page.evaluate('window.openedReview')).query)['body'][0]
+        assert f'/studies/{study}/?v=' in shared and f'#finding-{identifier})' in shared, shared
+    for text in ['**Agreement:** Agree', '**Criticality:** Critical', f'**Recommended option:** {chosen}', NOTE, f'**Finding:** `{identifier}`']:
+        assert text in shared, shared
     with page.expect_download() as download:
-        page.locator('[data-review-export]').click()
-    payload = json.loads(Path(download.value.path()).read_text())
-    assert payload['study'] == study
-    assert payload['state'] == 'human_review_draft_not_applied'
-    assert payload['decisions'][identifier]['notes'] == 'AUTOMATED UI TEST - pending human review'
+        ledger.get_by_role('button', name='Download your reviews').click()
+    assert download.value.suggested_filename.startswith(f'{study}-analysis-review-') and download.value.suggested_filename.endswith('.md')
+    document = Path(download.value.path()).read_text()
+    assert document.startswith('# Review of ') and document.count('\n## ') == 1 and NOTE in document, document
     page.reload()
-    expect(page.locator(f'[data-review-notes="{identifier}"]')).to_have_value('AUTOMATED UI TEST - pending human review')
+    expect(page.locator(f'[data-finding-id="{identifier}"] textarea[name="comment"]')).to_have_value(NOTE)
+    expect(ledger).to_contain_text(f'1 of {expected_findings} reviewed in this tab')
     if screenshots:
         screenshots.mkdir(parents=True, exist_ok=True)
         page.screenshot(path=str(screenshots / f'{study}-desktop.png'), full_page=True)
@@ -99,7 +129,7 @@ def main():
                     requests = []
                     offline.on('request', lambda request: requests.append(request.url))
                     offline.goto(local_origin + '/' + args.offline_review.name)
-                    check_study(offline, 'kn189', 17, 27)
+                    check_study(offline, 'kn189', 17, 27, offline=True)
                     offline.locator('#study').select_option('kn564')
                     expect(offline.locator('[data-finding-id]')).to_have_count(19)
                     expect(offline.get_by_role('heading', name='KN564 study review')).to_be_visible()
@@ -116,7 +146,7 @@ def main():
         server.shutdown()
         server.server_close()
         worker.join()
-    print('Synthetic browser checks passed: both studies, measured findings, filters, linked citations, downloads, draft persistence/export, phone layout and portable review with no external requests.')
+    print('Synthetic browser checks passed: both studies, measured findings, filters, linked citations, downloads, shared review form and Markdown hand-over, phone layout and portable review with no external requests.')
 
 
 if __name__ == '__main__':

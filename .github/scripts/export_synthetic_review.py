@@ -3,6 +3,7 @@
 import base64
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 
@@ -11,7 +12,10 @@ from study_dashboard.synthetic import build_synthetic
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def module_url(source):
+def module_url(path):
+    """Inline a dashboard module together with the sibling modules it imports."""
+    source = re.sub(r'(\bfrom )"\./([\w-]+\.js)"',
+                    lambda m: m[1] + json.dumps(module_url(path.with_name(m[2]))), path.read_text())
     return 'data:text/javascript;base64,' + base64.b64encode(source.encode()).decode()
 
 
@@ -24,9 +28,7 @@ def export(root=ROOT):
     records = build_synthetic(root, destination / 'review-assets', revision)
     models = [json.loads((destination / 'review-assets' / row['url']).read_text()) for row in records]
     assets = root / 'docs/assets/dashboard'
-    ui = module_url((assets / 'ui.js').read_text())
-    source = (assets / 'synthetic-development.js').read_text().replace('"./ui.js"', json.dumps(ui))
-    development = module_url(source)
+    development = module_url(assets / 'synthetic-development.js')
     css = (root / 'docs/stylesheets/dashboard.css').read_text()
     payload = json.dumps(models, ensure_ascii=True).replace('<', '\\u003c')
     html = '''<!doctype html><html lang="en"><meta charset="utf-8">
@@ -39,8 +41,8 @@ header{border-bottom:2px solid #245b83;padding-bottom:1rem}header select{font:in
 ''' + css + '''</style><header><h1>KN189 / KN564 analysis review</h1>
 <p>Development outputs from synthetic data. Review open findings before primary analysis use.</p>
 <label for="study">Study </label><select id="study"><option value="kn189">KN189 - 616 subjects</option><option value="kn564">KN564 - 994 subjects</option></select>
-<p>Search findings, inspect protocol/SAP quotations, enter decision drafts and export notes. This HTML opens offline; retain the adjacent review-assets folder for source and download links.</p></header>
-<main id="review" class="study-report synthetic-report md-typeset"></main>
+<p>Search findings, inspect protocol/SAP quotations, record your assessment under Human Review, then copy or download your reviews. This HTML opens offline; retain the adjacent review-assets folder for source and download links.</p></header>
+<main id="review" class="study-dashboard study-report synthetic-report md-typeset"></main>
 <script type="module">
 import {developmentReport,mountDevelopment} from ''' + json.dumps(development) + ''';
 const models=''' + payload + ''';
@@ -53,7 +55,7 @@ show();
     (destination / 'review.html').write_text(html)
     (destination / 'README.txt').write_text(
         'Open review.html in a browser. Keep review-assets beside it for source and download links.\n'
-        'No server or external scripts are required. Review drafts are local to the browser until exported.\n'
+        'No server or external scripts are required. Reviews stay in the browser until you copy or download them.\n'
         'The study ZIPs include XPT/Parquet, both Define-XML files, yamaa specifications, source and build evidence.\n'
         'A successful development build is not approval for confirmatory analysis or regulatory submission.\n')
     archive = shutil.make_archive(str(root / '.build/kn189-kn564-review'), 'zip', destination)
