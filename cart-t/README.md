@@ -4,7 +4,7 @@ This study standardizes the CART2020 OpenClinica test export from its original
 ODM XML, committed at `data/odm/car-t-openclinica.xml`. It produces ten SDTM
 datasets, nine exploratory ADaM datasets, SAS XPT exports, separate SDTM and
 ADaM Define-XML 2.0 files, and dataset QC logs. The earlier R implementation
-is preserved in Git history at [`c46bbef`](https://github.com/RConsortium/submissions-pilot7-synthetic-data/tree/c46bbefcf00c6f9af9d1cc9b25ec5827a4315ff2/.archieve/cart-t).
+is preserved in Git history at commit `c46bbef`.
 
 SDTM specifications read ODM XML directly. Native yamaa row grouping and
 item expressions perform the clinical reshaping. No per-form staging tables

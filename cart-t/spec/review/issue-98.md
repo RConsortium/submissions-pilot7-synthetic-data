@@ -39,7 +39,7 @@ QC evidence, not TLFs.
 The archive has 278 COMPLETED and 312 SCREEN FAILURE records because its DS
 program infers terminal outcomes from randomization/eligibility workflow
 presence. See the archived
-[`program/sdtm/ds.R`](https://github.com/RConsortium/submissions-pilot7-synthetic-data/blob/c46bbefcf00c6f9af9d1cc9b25ec5827a4315ff2/.archieve/cart-t/program/sdtm/ds.R),
+`program/sdtm/ds.R` in Git history at `c46bbef`,
 the section beginning "Layer 4: terminal disposition event for every subject" (the rules assign COMPLETED to randomized
 subjects without an early termination). These counts are not independently
 confirmed disposition observations in the ODM. The refactor retains the two

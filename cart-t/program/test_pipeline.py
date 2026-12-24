@@ -98,11 +98,8 @@ class NativeODMTests(unittest.TestCase):
              inventory["sdtm_input"]),
             (original, ["car-t-openclinica.xml"], "car-t-openclinica.xml"))
 
-    def test_committed_source_is_read_in_place_and_archive_is_ignored(self):
+    def test_committed_source_is_read_in_place(self):
         repository = self.study / "repository"
-        archive = repository / ".archieve/cart-t/car-t-openclinica.xml"
-        archive.parent.mkdir(parents=True)
-        archive.write_bytes(snapshot(event(1, "old") + event(2, "older")))
         study = repository / "cart-t"
         source = study / "data/odm/car-t-openclinica.xml"
         source.parent.mkdir(parents=True)

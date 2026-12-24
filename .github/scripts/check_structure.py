@@ -59,7 +59,7 @@ def annotate(level: str, path: str, message: str) -> None:
 def discover_studies(root: str, non_study_dirs: list[str]) -> list[str]:
     """Top-level directories that are not dot-directories and not excluded.
 
-    Dot-directories (.github, .automation, .archieve, .git) are skipped by
+    Dot-directories (.github, .automation, .git) are skipped by
     the leading-dot rule, so archiving a study by renaming it out of the way
     also removes it from this check.
     """

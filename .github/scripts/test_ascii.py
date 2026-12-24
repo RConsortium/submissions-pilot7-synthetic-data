@@ -52,9 +52,9 @@ class AsciiTests(unittest.TestCase):
         self.write('docs/guide.md', 'ASCII text -> OK\n')
         self.assertEqual([path.as_posix() for path in source_files(self.root)], ['docs/guide.md'])
 
-    def test_preserves_reference_data_archives_and_build_output(self):
+    def test_preserves_reference_data_and_build_output(self):
         names = (
-            '.archieve/old/README.md', '.git/hooks/helper.py',
+            '.git/hooks/helper.py',
             '.venv/package.py', '.build/validation/study.json',
             'site/index.html', 'docs/evidence/study.json',
             'study/data/sdtm/labels.csv', 'core-report-SDTM.json',

@@ -7,8 +7,8 @@ and 8,959 item-group instances across eight StudyOID partitions and 17
 populated forms.
 
 It is the single committed copy of the source XML. Its bytes are unchanged
-since it was first committed (Git blob `8cb98b2`); it was later kept in
-`.archieve/cart-t/` and moved here. `program/odm/prepare.py` reads it in place.
+since it was first committed (Git blob `8cb98b2`).
+`program/odm/prepare.py` reads it in place.
 The source consists of ASCII bytes and character entity references; its
 US-ASCII declaration is handled directly by the native yamaa reader.
 SDTM specifications read the unchanged XML directly.
@@ -20,14 +20,14 @@ against the native item Parquet during the full build. The Parquet is QC
 evidence, not a clinical derivation input.
 
 The earlier R programs and YAML, preserved in Git history at
-[`c46bbef`](https://github.com/RConsortium/submissions-pilot7-synthetic-data/tree/c46bbefcf00c6f9af9d1cc9b25ec5827a4315ff2/.archieve/cart-t), are historical mapping evidence.
+`c46bbef`, are historical mapping evidence.
 The new clinical derivations use the XML and new executable specifications, not
 archived RDS or XPT values. The audit and the issue #98 verifier compare with
 archived row counts and metrics frozen in `spec/review/archive-baseline.json`.
 Neither uses archived values as clinical derivation inputs.
 OpenClinica CodeList definitions in the XML resolve CM codes and terminology
 spellings. Laboratory fixed units follow the archived LB form specification
-([`spec/sdtm/lb.yaml`](https://github.com/RConsortium/submissions-pilot7-synthetic-data/blob/c46bbefcf00c6f9af9d1cc9b25ec5827a4315ff2/.archieve/cart-t/spec/sdtm/lb.yaml))
+(`spec/sdtm/lb.yaml` at `c46bbef`)
 and are flagged for confirmation.
 
 | Populated form | Refactor coverage |
