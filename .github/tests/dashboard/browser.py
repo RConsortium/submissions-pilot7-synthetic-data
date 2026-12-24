@@ -1131,7 +1131,7 @@ def check(browser, base, site_dir, screenshots):
         capture(page, screenshots, name + "-workspace.png")
         page.get_by_role("button", name="Analysis development", exact=True).click()
         expect(page.locator(".synthetic-development")).to_contain_text("Human analysis review pending")
-        expect(page.get_by_role("link", name="Retained protocol and SAP", exact=True)).to_be_visible()
+        expect(page.locator(".synthetic-downloads").get_by_role("link", name="(ClinicalTrials.gov)")).to_be_visible()
         capture(page, screenshots, name + "-development.png")
         page.get_by_role("link", name="All synthetic studies", exact=True).click()
         expect(page.locator("#synthetic-dashboard h1")).to_have_text("Synthetic data report")

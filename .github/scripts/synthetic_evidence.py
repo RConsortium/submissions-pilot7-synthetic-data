@@ -27,6 +27,26 @@ def artifact_inventory(root, study):
             for p in sorted(set(paths))}
 
 
+def source_documents(root, study):
+    """Published documents the study cites by link; the repository keeps no copy."""
+    manifest = root / study / 'spec/source/manifest.json'
+    return json.loads(manifest.read_text())['external_documents']
+
+
+def check_citations(review, documents):
+    """Every citation names a declared document and one of its pages.
+
+    check_protocol_quotes.py compares the quoted text with the published PDF.
+    """
+    pages = {document['id']: document['pages'] for document in documents}
+    for finding in review['findings']:
+        for citation in finding['citations']:
+            if citation['document'] not in pages:
+                raise ValueError(f"{finding['id']}: undeclared source document {citation['document']}")
+            if not 1 <= citation['page'] <= pages[citation['document']]:
+                raise ValueError(f"{finding['id']}: page {citation['page']} is outside {citation['document']}")
+
+
 def verified_report(root, study, revision=None):
     path = root / '.build/synthetic' / study / 'report.json'
     if not path.exists():

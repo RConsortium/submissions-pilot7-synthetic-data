@@ -318,14 +318,13 @@ columns:
                      'study_dashboard/specifications.py']:
             self.write('.github/scripts/' + name, '# execution fixture\n')
         self.write('.github/schemas/synthetic-review.schema.json', '{}')
-        self.write('future-study/spec/source/protocol-sap.mmd', 'Retained protocol\n')
         for section in ['sdtm', 'adam']:
             self.write(f'future-study/data/{section}/define.xml', '<ODM/>')
         report = {
             'status': 'succeeded', 'source_revision': 'commit', 'created_utc': 'now',
             'engine': {'version': '1.0'}, 'source_subjects': 3,
             'datasets': [{**d, 'section': 'adam'} for d in self.reports['future-study']['datasets']],
-            'define_xml': {}, 'reference_comparison': 'unavailable', 'human_review': 'pending',
+            'define_xml': {}, 'reference_comparison': 'unavailable', 'human_review': 'pending', 'documents': [],
             'review': {'findings': [], 'coverage': []}, 'summaries': {},
             'artifacts': artifact_inventory(self.root, 'future-study'),
         }

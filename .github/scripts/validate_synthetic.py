@@ -14,13 +14,13 @@ import yaml
 
 from synthetic_odm import stage
 from synthetic_checks import check_datasets, check_define, check_source_trace, clinical_observations, frame
-from synthetic_evidence import artifact_inventory
+from synthetic_evidence import artifact_inventory, check_citations, source_documents
 from resolved_specs import execution_project, process_study, specification_packet
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def review_register(root, study, observations):
+def review_register(root, study, observations, documents):
     base = root / study
     path = base / 'spec/review/findings.json'
     review = json.loads(path.read_text())
@@ -34,18 +34,8 @@ def review_register(root, study, observations):
     for coverage in review['coverage']:
         if set(coverage['findings']) - set(ids):
             raise ValueError(f"Unknown coverage findings: {coverage['id']}")
+    check_citations(review, documents)
     for finding in review['findings']:
-        for citation in finding['citations']:
-            source = (base / citation['document']).resolve()
-            source.relative_to(base.resolve())
-            text = source.read_text()
-            quote = citation['quote']
-            if quote not in text:
-                raise ValueError(f"{finding['id']}: source quotation not found")
-            # Exact source line references, not merely matching text elsewhere.
-            at_line = '\n'.join(text.splitlines()[citation['line']-1:])
-            if not at_line.startswith(quote):
-                raise ValueError(f"{finding['id']}: source line does not locate its quote")
         key = finding.get('measurement')
         if key and key not in observations:
             raise ValueError(f"{finding['id']}: missing measurement {key}")
@@ -78,6 +68,7 @@ def summaries(base):
 
 
 def write_markdown(base, report):
+    documents = {d['id']: d for d in report['documents']}
     lines = ['# '+report['study'].upper()+' development findings','',
              'Build status: '+report['status']+'. Human analysis approval: pending.', '',
              'All source-summary endpoints and candidate derivations remain provisional.', '',
@@ -91,7 +82,8 @@ def write_markdown(base, report):
             e=finding['evidence']
             lines += ['',f"Measured: {e['count']} / {e['denominator']} {e['unit']}; {e['subject_count']} distinct subjects."]
         for cite in finding['citations']:
-            lines += ['',f"Source: {cite['document']}:{cite['line']} ({cite['section']}).", '',
+            source = documents[cite['document']]
+            lines += ['',f"Source: [{source['title']}, page {cite['page']}]({source['url']}#page={cite['page']}) ({cite['section']}).", '',
                       '> '+cite['quote'].replace('\n','\n> ')]
     (base / 'log/findings.md').write_text('\n'.join(lines)+'\n',encoding='ascii',errors='xmlcharrefreplace')
 
@@ -137,7 +129,8 @@ def validate(study, root=ROOT):
         report['define_xml']={section:check_define(root,base,section,
             [d['domain'] for d in report['datasets'] if d['section']==section]) for section in ['sdtm','adam']}
         observations=clinical_observations(root,study)
-        report['review']=review_register(root,study,observations)
+        report['documents']=source_documents(root,study)
+        report['review']=review_register(root,study,observations,report['documents'])
         report['observations']=observations
         report['summaries']=summaries(base)
         report['status']='succeeded'

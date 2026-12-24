@@ -82,8 +82,7 @@ def main():
                 assert href.startswith(origin + '/evidence/dashboard/synthetic/' + study)
                 assert page.request.get(href).ok
                 citation = page.locator('.synthetic-finding blockquote a').first.get_attribute('href')
-                source = page.request.get(citation)
-                assert source.ok and 'id="L' in source.text()
+                assert citation.startswith('https://cdn.clinicaltrials.gov/large-docs/') and '#page=' in citation, citation
             assert not errors, errors
             context.close()
             if args.offline_review:
@@ -117,7 +116,7 @@ def main():
         server.shutdown()
         server.server_close()
         worker.join()
-    print('Synthetic browser checks passed: both studies, measured findings, filters, retained citations, downloads, draft persistence/export, phone layout and portable review with no external requests.')
+    print('Synthetic browser checks passed: both studies, measured findings, filters, linked citations, downloads, draft persistence/export, phone layout and portable review with no external requests.')
 
 
 if __name__ == '__main__':
