@@ -22,7 +22,7 @@ To learn more about the R consortium Submissions Working Group, visit [here](htt
 
 ## Synthetic Trial Data
 
-All data under `.archieve/CWMM-LAA1/`, `kn189/`, and `kn564/` was generated
+All data under `kn189/` and `kn564/` was generated
 using the [clinical-trial-ipd-sim](https://github.com/RConsortium/pharma-skills/tree/main/clinical-trial-ipd-sim) skill,
 based on the original protocol.
 
