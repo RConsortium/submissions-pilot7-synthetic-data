@@ -11,7 +11,7 @@ FDA released the submitted SDTM, ADaM and Define-XML of 4 COVID-19 vaccine trial
 </div>
 <!-- phmpt-headline:end -->
 
-yamaa 0.9.0 (`d8c6947`), results collected 2026-11-28.
+yamaa 1.0.0 (`afbb8ce`), results collected 2026-12-24.
 
 ## Scope
 

@@ -1,6 +1,6 @@
 # Methods
 
-How each result is checked, and how the specs that produce it are organised. The five steps, and what AI drafting was given, are on the [overview](index.md#workflow); what the results are counted on is the [analysis set](analysis-set.md). yamaa 0.9.0 (`d8c6947`); terms: [glossary](glossary.md).
+How each result is checked, and how the specs that produce it are organised. The five steps, and what AI drafting was given, are on the [overview](index.md#workflow); what the results are counted on is the [analysis set](analysis-set.md). yamaa 1.0.0 (`afbb8ce`); terms: [glossary](glossary.md).
 
 ## Comparison
 

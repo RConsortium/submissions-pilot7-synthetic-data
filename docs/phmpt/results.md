@@ -1,6 +1,6 @@
 # Results
 
-The results in numbers, by study and by cut, counted on the [analysis set](analysis-set.md). The [overview](index.md) draws them as charts; each study page lists every dataset, its result and the reason recorded for each difference. yamaa 0.9.0 (`d8c6947`), results collected 2026-11-28; terms: [glossary](glossary.md).
+The results in numbers, by study and by cut, counted on the [analysis set](analysis-set.md). The [overview](index.md) draws them as charts; each study page lists every dataset, its result and the reason recorded for each difference. yamaa 1.0.0 (`afbb8ce`), results collected 2026-12-24; terms: [glossary](glossary.md).
 
 ## By study
 

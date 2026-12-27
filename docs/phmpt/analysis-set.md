@@ -1,6 +1,6 @@
 # Analysis set
 
-Every result is counted on an analysis set fixed from the release before any comparison, like an analysis population: a value is in it when the release holds every input the value is derived from and a submitted value to compare it with. Whether a value reproduces plays no part. This page gives the set level by level, from the studies PHMPT released down to cells, then lists what it leaves out and why, and the problems of the submitted files, which stay in it. Each absent input is recorded, with the owner's decision and the reason, in `results/differences.yaml`. yamaa 0.9.0 (`d8c6947`), results collected 2026-11-28; terms: [glossary](glossary.md).
+Every result is counted on an analysis set fixed from the release before any comparison, like an analysis population: a value is in it when the release holds every input the value is derived from and a submitted value to compare it with. Whether a value reproduces plays no part. This page gives the set level by level, from the studies PHMPT released down to cells, then lists what it leaves out and why, and the problems of the submitted files, which stay in it. Each absent input is recorded, with the owner's decision and the reason, in `results/differences.yaml`. yamaa 1.0.0 (`afbb8ce`), results collected 2026-12-24; terms: [glossary](glossary.md).
 
 ## Summary
 

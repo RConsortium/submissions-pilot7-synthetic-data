@@ -148,7 +148,7 @@ def cut_rows(adam: dict):
 
 # ---------------------------------------------------------------- what each dataset reads
 def engine(meta: dict) -> str:
-    """The yamaa that produced the results: its release and the commit of the release tag
+    """The yamaa that produced the results: its release and the commit it was built from
     (`yamaa_version` and `yamaa_commit` of results/*.json, from yamaa.lock)."""
     commit = f"`{meta['yamaa_commit']}`"
     return f"yamaa {meta['yamaa_version']} ({commit})" if meta.get("yamaa_version") else f"yamaa {commit}"
